@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="120" viewBox="170 80 1340 120" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="170" y="80" width="1340" height="120" fill="#FFFFFF"/>
+<rect x="200" y="110" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="300" y="136" text-anchor="middle">u_rd_req_sync</text>
+<text x="300" y="158" text-anchor="middle">m_vlsit_csr_sync</text>
+<rect x="560" y="110" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="660" y="136" text-anchor="middle">u_rd_ack_sync</text>
+<text x="660" y="158" text-anchor="middle">m_vlsit_csr_sync</text>
+<rect x="920" y="110" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1020" y="136" text-anchor="middle">u_wr_req_sync</text>
+<text x="1020" y="158" text-anchor="middle">m_vlsit_csr_sync</text>
+<rect x="1280" y="110" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1380" y="136" text-anchor="middle">u_wr_ack_sync</text>
+<text x="1380" y="158" text-anchor="middle">m_vlsit_csr_sync</text>
+</svg>

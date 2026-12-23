@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Redraw the waveform figures of the specification from the simulation (R-033, R-017, R-058).
-Reads waveforms_sim/<stem>.vcd (legal scale, synthesis branch) and writes ../../figures/<stem>.json (WaveJSON) and
+Reads waveforms_sim/<stem>.vcd (legal scale, synthesis branch) and writes ../../spec/figures/<stem>.json (WaveJSON) and
 prints an ASCII view for review. A cell is one clock cycle (APB or master clock) or one bit clock; signals are named as
 in the RTL. The rows follow the plan of section 10.3.   usage: wf_figures.py [stem-substring] [--write]"""
 import json, os, sys
@@ -79,7 +79,7 @@ FIG = {
     "wf_006_pcm_tdm_mask": dict(clk="dut.o_bclk_tx", grid="bit", anchor=("dut.o_ws_tx", "1", 1), cell=2, ncell=38, rows=[
         ("o_bclk_tx", "CLK", ""), ("o_ws_tx", "dut.o_ws_tx", "b"), ("o_sdo_oe", "dut.o_sdo_oe", "b"), ("o_sdo_0", "dut.o_sdo_0", "b")],
         head="WF-006 OP-005 PCM short frame with four slots, one masked slot (success)",
-        foot="Cell = one bit clock, four 8-bit slots, slot mask 0xD (slot 1 masked), tri-state bit set, words 0xC3, 0x5A, 0x96 for slots 0, 2 and 3. Preset 3: frame sync of one bit, one bit before slot 0. In the masked slot the enable o_sdo_oe is low (the line is released) and o_sdo_0 stays 0."),
+        foot="Cell = one bit clock, four 8-bit slots, slot mask 0xD (slot 1 masked), tri-state bit set, words 0xC3, 0x5A, 0x96 for slots 0, 2 and 3. Preset 3: frame sync of one bit, one bit before slot 0. In the masked slot the enable o_sdo_oe is low (the line is released) and o_sdo_0 stays 0; it is also low before the first frame, while the unit does not own the line."),
 }
 
 
@@ -87,7 +87,7 @@ from wf_figures2 import FIG2
 FIG.update(FIG2)
 
 
-def build(stem, cfg, write):
+def build(stem, cfg, write, check=False):
     vcd = os.path.join(W.SIM, stem + ".vcd")
     sigs = W.parse_vcd(vcd)
     clk = sigs[G + cfg["clk"]]
@@ -120,12 +120,22 @@ def build(stem, cfg, write):
         if data: r["data"] = data
         sig.append(r)
     fig = {"signal": sig, "head": {"text": cfg["head"]}, "foot": {"text": cfg["foot"]}, "config": {"hscale": 1}}
+    if check:
+        old = json.load(open(os.path.join(W.SPEC_FIG, stem + ".json"), encoding="utf-8"))
+        bad = [r["name"] for r, o in zip(sig, old["signal"]) if r != o]
+        if len(sig) != len(old["signal"]): bad.append("number of rows")
+        print("%-26s %s" % (stem, "MATCH" if not bad else "DIFFERENT: " + ", ".join(bad)))
+        return not bad
     for r in sig: print("  %-22s %s %s" % (r["name"], r["wave"], r.get("data", "")))
-    if write: json.dump(fig, open(os.path.join(V, "..", "figures", stem + ".json"), "w"), indent=1)
+    if write: json.dump(fig, open(os.path.join(W.SPEC_FIG, stem + ".json"), "w"), indent=1)
 
 
 if __name__ == "__main__":
     pat = next((a for a in sys.argv[1:] if not a.startswith("--")), "")
+    if "--check" in sys.argv:                          # the figures of the specification against the simulated windows
+        res = [build(stem, cfg, False, True) for stem, cfg in FIG.items() if pat in stem]
+        print("figures: %d, different: %d" % (len(res), len([r for r in res if not r])))
+        sys.exit(0 if all(res) else 1)
     for stem, cfg in FIG.items():
         if pat in stem:
             print("==", stem); build(stem, cfg, "--write" in sys.argv)

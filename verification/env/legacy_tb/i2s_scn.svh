@@ -143,6 +143,7 @@ task automatic rx_scn(input string tag, input int fmt, input int nslot, input in
       nw = wpf * nframes;
       nsamp = nframes * en * LINES;
       for (int i = 0; i < nsamp; i++) begin samp[i] = ((wf_fix_n > 0) ? wf_fix[i % wf_fix_n] : rnd32()) & dmk(data_w); drx.src_q.push_back(samp[i]); end
+      drx.src_limit = 1;
       if (ipm) begin drx.run = 1; unit_en(1, (1 << C_ROLE)); end
       else begin unit_en(1, 0); wait_apb(20); drx.run = 1; end
       t = 0; r_ = 0;

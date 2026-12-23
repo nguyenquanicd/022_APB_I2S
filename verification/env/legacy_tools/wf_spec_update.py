@@ -4,8 +4,8 @@ image link) and the plan date. usage: wf_spec_update.py [--date YYYY-MM-DD]"""
 import json, os, re, sys
 
 V = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SPEC = os.path.join(V, "..", "spec", "VLSIT_APB_I2S_HDS.md")
-FIG = os.path.join(V, "..", "spec", "figures")
+SPEC = os.path.join(V, "..", "..", "spec", "VLSIT_APB_I2S_HDS.md")
+FIG = os.path.join(V, "..", "..", "spec", "figures")
 
 
 def dump(d):

@@ -1,0 +1,41 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_apb",
+   "wave": "p........................."
+  },
+  {
+   "name": "i_apb_pwrite",
+   "wave": "00111000000000000000000000"
+  },
+  {
+   "name": "i2s_tx_line.en",
+   "wave": "=...=.....................",
+   "data": [
+    "F",
+    "1"
+   ]
+  },
+  {
+   "name": "i2s_tx_sts.level",
+   "wave": "=...=.....................",
+   "data": [
+    "3",
+    "0"
+   ]
+  },
+  {
+   "name": "i2s_tx_sts.busy",
+   "wave": "00001111111111111110000000"
+  }
+ ],
+ "head": {
+  "text": "WF-021 OP-021 Line enable register write (corner)"
+ },
+ "foot": {
+  "text": "Cell = one APB clock cycle, unit off, three words in the FIFO. A write of the line register changes the word order, so the FIFO of the unit is flushed; the busy flag is high until the flush is done."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

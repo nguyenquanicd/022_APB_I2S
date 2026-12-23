@@ -3,8 +3,10 @@ localparam logic [15:0] R_VERSION = 16'h0000, R_CAP = 16'h0004, R_GCTRL = 16'h00
                         R_IRAW = 16'h0010, R_IEN = 16'h0014, R_IINJ = 16'h0018, R_ISTS = 16'h001C;
 localparam logic [15:0] TX_BASE = 16'h0100, RX_BASE = 16'h0200;
 localparam logic [15:0] R_CTRL = 16'h00, R_FRAME = 16'h04, R_SYNC = 16'h08, R_CLK = 16'h0C, R_MASK = 16'h10,
-                        R_FIFO = 16'h14, R_STS = 16'h18, R_DATA = 16'h1C, R_TMO = 16'h20;
+                        R_FIFO = 16'h14, R_STS = 16'h18, R_DATA = 16'h1C, R_TMO = 16'h20,
+                        R_LINE = 16'h24, R_SIL = 16'h28;
+localparam logic [15:0] R_CAP2 = 16'h0020;
 // control bits
-localparam int C_EN = 0, C_SRST = 1, C_FLUSH = 2, C_ROLE = 4, C_SHR = 5, C_ONDEM = 6, C_AUTO = 7, C_TRI = 8, C_DMA = 9;
+localparam int C_EN = 0, C_SRST = 1, C_FLUSH = 2, C_ROLE = 4, C_SHR = 5, C_ONDEM = 6, C_AUTO = 7, C_TRI = 8, C_DMA = 9, C_MONO = 10, C_MUTE = 11, C_SEXT = 11, C_PADZ = 12, C_GRP = 13;
 // interrupt cause bits
-localparam int I_TXWM = 0, I_TXUND = 1, I_TXOVR = 2, I_RXWM = 3, I_RXOVR = 4, I_SYNC = 5, I_HUNG = 6, I_FRM = 7;
+localparam int I_TXWM = 0, I_TXUND = 1, I_TXOVR = 2, I_RXWM = 3, I_RXOVR = 4, I_SYNC = 5, I_HUNG = 6, I_FRM = 7, I_SIL = 8;

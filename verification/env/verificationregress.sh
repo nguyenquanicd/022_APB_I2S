@@ -1,40 +1,54 @@
 #!/bin/sh
-# Full regression of the APB I2S testbench. usage: regress.sh [quick]
-#   cdc    : synthesis branch + metastability model with seeds 1, 2, 3 (logs/cdc/)
-#   matrix : build configurations of the design parameters (logs/matrix/)
-# Every log ends with "assertion failures: N, assertions never exercised: M" and is labelled SIM-BRANCH.
+# Full regression of the APB I2S testbench. usage: verificationregress.sh [quick]
+#   cdc     : metastability model with seeds 1, 2, 3 and the synthesis branch (logs/cdc/)
+#   matrix  : build configurations of the design parameters (logs/matrix/)
+#   illegal : illegal parameter sets are rejected at elaboration (logs/illegal.txt)
+# The test groups A to L are built and run separately, PAR of them at the same time. logs/summary.txt has one line per run;
+# the exit code is 0 only when every run passed. An assertion that a group does not reach is counted in the log of that
+# group as "never exercised"; another group may reach it. The builds stay in build/ (see the target clean).
+# Environment: see verificationbuild.sh; N = iterations of the random test (default 20); GRPS = test groups (default all);
+#              PAR = parallel jobs (default 4)
 HERE=$(cd "$(dirname "$0")" && pwd)
-SH="sh"
-export PATH="/c/Users/PC/Tools/msys64/ucrt64/bin:/c/Users/PC/Tools/msys64/usr/bin:/c/Tools/oss-cad-suite/bin:/c/Tools/oss-cad-suite/lib:$PATH"
-mkdir -p "$HERE/logs/cdc" "$HERE/logs/matrix"
-SUM="$HERE/logs/summary.txt"
-: > "$SUM"
+OUT=${I2S_OUT:-$HERE}
+SUM="$OUT/logs/summary.txt"
 N=${N:-20}
-run_one() {   # name logfile seed extra-plusargs
-  "$HERE/build/$1/Vtb_i2s.exe" +TEST=ALL +SEED=$3 +N=$N $4 > "$2" 2>&1
-  res=$(grep -E "^RESULT:" "$2" | tail -1)
-  fails=$(grep -E "^assertion failures:" "$2" | tail -1)
-  echo "$1 seed=$3 $4 : $res | $fails" >> "$SUM"
+if [ "$1" = "--job" ]; then   # --job DIR NAME GROUP SEEDS args...   one build and its runs
+  dir=$2; nm=$3; g=$4; seeds=$5; shift 5
+  if ! sh "$HERE/verificationbuild.sh" "${nm}_$g" "--group=$g" "$@" > /dev/null; then echo "$nm group $g : BUILD FAILED" >> "$SUM"; exit 0; fi
+  for s in $(echo "$seeds" | tr ',' ' '); do
+    L="$OUT/logs/$dir/${nm}_${g}_seed$s.log"
+    MS="+AFIFO_MSYNC_SEED=$s +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=$s"
+    [ "$nm" = "full_syn" ] && MS=""
+    "$OUT/build/${nm}_$g/Vtb_i2s" +TEST=ALL +SEED=$s +N=$N $MS > "$L" 2>&1
+    v=FAILED
+    grep -q "failed checks: 0," "$L" && ! grep -qE "ASSERT FAIL|CHECK FAIL|^TIMEOUT" "$L" && v=PASSED
+    echo "$nm group $g seed $s : $v | $(grep -E '^checks:' "$L" | tail -1)" >> "$SUM"
+  done
+  exit 0
+fi
+mkdir -p "$OUT/logs/cdc" "$OUT/logs/matrix"
+: > "$SUM"
+LIST="$OUT/logs/jobs.txt"
+: > "$LIST"
+cfg() {   # dir name seeds args...
+  d=$1; nm=$2; sd=$3; shift 3
+  for g in ${GRPS:-A B C D E F G H I J K L}; do echo "$d $nm $g $sd $*" >> "$LIST"; done
 }
-# ---- CDC branches of the full build
-$SH "$HERE/build.sh" full
-for s in 1 2 3; do
-  run_one full "$HERE/logs/cdc/metastable_seed$s.log" $s "+AFIFO_MSYNC_SEED=$s +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=$s"
-done
-$SH "$HERE/build.sh" full_syn --syn
-run_one full_syn "$HERE/logs/cdc/synthesis.log" 1 ""
-[ "$1" = "quick" ] && exit 0
-# ---- configuration matrix
-cfg() {   # name args...
-  nm=$1; shift
-  $SH "$HERE/build.sh" "$nm" "$@"
-  run_one "$nm" "$HERE/logs/matrix/${nm}_seed1.log" 1 "+AFIFO_MSYNC_SEED=1 +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=1"
-}
-cfg lines2  -GLINES=2 -GDEPTH=8
-cfg dual    -GLINES=4 -GDEPTH=64
-cfg mic     -GTX_EN=0 -GLINES=4 -GDEPTH=32 -GMASTER_EN=0 -GONDEM_EN=0
-cfg min     -GFMT_EXT_EN=0 -GMAX_SLOTS=2 -GPACK_EN=0 -GMASTER_EN=0 -GONDEM_EN=0 -GTRI_EN=0 -GHUNG_EN=0 -GDMA_EN=0 -GDEPTH=4
-cfg rxonly  -GTX_EN=0
-cfg txonly  -GRX_EN=0
-cfg sync3   -GSYNC_DEPTH=3
-echo "done" >> "$SUM"
+cfg cdc full 1,2,3
+cfg cdc full_syn 1 --syn
+if [ "$1" != "quick" ]; then
+  cfg matrix lines2  1 -GLINES=2 -GDEPTH=8
+  cfg matrix dual    1 -GLINES=4 -GDEPTH=64
+  cfg matrix mic     1 -GTX_EN=0 -GLINES=4 -GDEPTH=32 -GMASTER_EN=0 -GONDEM_EN=0
+  cfg matrix min     1 -GFMT_EXT_EN=0 -GMAX_SLOTS=2 -GPACK_EN=0 -GMASTER_EN=0 -GONDEM_EN=0 -GTRI_EN=0 -GHUNG_EN=0 -GDMA_EN=0 -GDEPTH=4
+  cfg matrix rxonly  1 -GTX_EN=0
+  cfg matrix txonly  1 -GRX_EN=0
+  cfg matrix sync3   1 -GSYNC_DEPTH=3
+  cfg matrix off     1 -GLINE_EN=0 -GAUD_EN=0 -GLPBK_EN=0
+fi
+# a blank at the end of a line would join it with the next one (xargs -L)
+sed 's/ *$//' "$LIST" | xargs -P "${PAR:-4}" -L1 sh "$HERE/verificationregress.sh" --job
+if [ "$1" != "quick" ]; then sh "$HERE/verificationillegal.sh" | tee "$OUT/logs/illegal.txt" | tail -1 >> "$SUM"; fi
+bad=$(grep -c "FAILED" "$SUM")
+echo "runs not passed: $bad" | tee -a "$SUM"
+[ "$bad" -eq 0 ]

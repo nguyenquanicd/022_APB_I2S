@@ -1,0 +1,49 @@
+{
+ "signal": [
+  {
+   "name": "o_bclk_tx",
+   "wave": "p....................................................................."
+  },
+  {
+   "name": "o_ws_tx",
+   "wave": "1000000001111111100000000111111110000000011111111000000001111111100000"
+  },
+  {
+   "name": "i2s_tx_ctrl.mute",
+   "wave": "0000000000000000000000000111111111111111110000000000000000000000000000"
+  },
+  {
+   "name": "reg_mute",
+   "wave": "0000000000000000000000000000000000111111111111111100000000000000000000"
+  },
+  {
+   "name": "w_tx_level",
+   "wave": "=..=.......=.......=.......=.......=.......=.......=.......=.......=..",
+   "data": [
+    "12",
+    "11",
+    "10",
+    "9",
+    "8",
+    "7",
+    "6",
+    "5",
+    "4",
+    "3"
+   ]
+  },
+  {
+   "name": "o_sdo_0",
+   "wave": "0010100001101000101010001110100100000000000000000010100111101010001010"
+  }
+ ],
+ "head": {
+  "text": "WF-018 OP-018 Mute while the unit runs (corner)"
+ },
+ "foot": {
+  "text": "Cell = one bit clock, 8-bit slots. The mute bit written inside a frame takes effect at the next frame boundary (reg_mute): the muted frames send zeros, the words are still taken from the FIFO (w_tx_level falls) and the frame sync does not change."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

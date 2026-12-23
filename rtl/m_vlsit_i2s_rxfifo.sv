@@ -14,7 +14,8 @@
  *                pulse of the master domain resets the pointers of all lines through the software
  *                reset of the library FIFO; o_flush_done pulses in the APB domain through an event
  *                synchronizer when the reset has finished. The read enable is one-hot, and the
- *                lines are written together, so the lines stay in lockstep.
+ *                enabled lines are written together, so they stay in lockstep. A disabled line
+ *                stores no words and is not looked at.
  * Decisions    : DEC-002, DEC-008, DEC-014, DEC-015, ASM-015, REQ-FUNC-013, REQ-FUNC-030, MEM-002
  */
 `timescale 1ns/1ps
@@ -35,6 +36,7 @@ module m_vlsit_i2s_rxfifo #(
   localparam logic [31:0] LPARA_PTR_W = $clog2(PARA_I2S_FIFO_DEPTH) + 32'd1,
   localparam logic [31:0] LPARA_CNT_W = 32'd12,
   localparam logic [31:0] LPARA_WORD_W = 32'd32,
+  localparam logic [31:0] LPARA_NLINE_W = 32'd3,
   localparam logic [31:0] LPARA_SYNC_TYPE = 32'd2
 ) (
   // Master clock domain: write side
@@ -44,6 +46,7 @@ module m_vlsit_i2s_rxfifo #(
   input  wire  [PARA_I2S_LINES*LPARA_WORD_W-1:0] i_wr_data,
   input  wire                                    i_flush,
   input  wire  [5:0]                             i_words_pf,
+  input  wire  [PARA_I2S_LINES-1:0]              i_line_mclk,
   output logic [PARA_I2S_LINES-1:0]              o_wr_full,
   output logic                                   o_wr_room,
 
@@ -54,7 +57,8 @@ module m_vlsit_i2s_rxfifo #(
   output logic [PARA_I2S_LINES*LPARA_WORD_W-1:0] o_rd_data,
   output logic [PARA_I2S_LINES-1:0]              o_rd_empty,
   output logic                                   o_flush_done,
-  output logic [LPARA_CNT_W-1:0]                 o_level
+  output logic [LPARA_CNT_W-1:0]                 o_level,
+  input  wire  [LPARA_NLINE_W-1:0]               i_nline_apb
 );
 
   // Internal signal declarations
@@ -102,8 +106,9 @@ module m_vlsit_i2s_rxfifo #(
       reg_busy_d <= w_busy_any;
   end
 
-  // Accepted slot push: every line is written and none is full (the deserializer checks this).
-  assign w_push_acc = &(i_wr_en & ~o_wr_full);
+  // Accepted slot push: the enabled lines are written together and none of them is full (the
+  // deserializer checks this).
+  assign w_push_acc = |(i_wr_en & ~o_wr_full);
 
   // Push count and its Gray code (master domain): one count per pushed slot of all lines.
   assign w_pcnt_nxt  = w_push_acc ? (reg_pcnt + 1'b1) : reg_pcnt;
@@ -145,8 +150,9 @@ module m_vlsit_i2s_rxfifo #(
     end
   end
 
-  // Words pushed so far: the push count times the number of lines, truncated to the count width.
-  assign w_push_words = LPARA_CNT_W'(PARA_I2S_LINES * w_pbin_s);
+  // Words pushed so far: the push count times the number of enabled lines, truncated to the count
+  // width.
+  assign w_push_words = LPARA_CNT_W'(i_nline_apb * w_pbin_s);
 
   // Accepted read: a line is read and it is not empty (the library empty flag includes the
   // software reset block). The read enable is one-hot.
@@ -199,12 +205,12 @@ module m_vlsit_i2s_rxfifo #(
   );
 
   // Threshold of the room check: the occupancy of a line at or above depth - words_pf + 1 means
-  // that a whole frame does not fit. A frame larger than the FIFO never has room.
-  assign w_full_thr_val = ({26'd0, i_words_pf} > PARA_I2S_FIFO_DEPTH) ? '0 :
+  // that a whole frame does not fit. A frame larger than the FIFO has room when the FIFO is empty.
+  assign w_full_thr_val = ({26'd0, i_words_pf} > PARA_I2S_FIFO_DEPTH) ? LPARA_PTR_W'(32'd1) :
                           LPARA_PTR_W'(PARA_I2S_FIFO_DEPTH - {26'd0, i_words_pf} + 32'd1);
 
-  // Room: no frame needed, or every line has room for a whole frame.
-  assign o_wr_room = (i_words_pf == 6'd0) | ~(|w_full_thr);
+  // Room: no frame needed, or every enabled line has room for a whole frame.
+  assign o_wr_room = (i_words_pf == 6'd0) | ~(|(w_full_thr & i_line_mclk));
 
   // One library FIFO per data line.
   for (genvar gen_line_idx = 0; gen_line_idx < PARA_I2S_LINES; gen_line_idx++) begin : gen_line

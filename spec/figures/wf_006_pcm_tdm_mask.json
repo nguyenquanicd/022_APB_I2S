@@ -10,7 +10,7 @@
   },
   {
    "name": "o_sdo_oe",
-   "wave": "00111111111000000001111111111111111111"
+   "wave": "00011111111000000001111111111111111111"
   },
   {
    "name": "o_sdo_0",
@@ -21,7 +21,7 @@
   "text": "WF-006 OP-005 PCM short frame with four slots, one masked slot (success)"
  },
  "foot": {
-  "text": "Cell = one bit clock, four 8-bit slots, slot mask 0xD (slot 1 masked), tri-state bit set, words 0xC3, 0x5A, 0x96 for slots 0, 2 and 3. Preset 3: frame sync of one bit, one bit before slot 0. In the masked slot the enable o_sdo_oe is low (the line is released) and o_sdo_0 stays 0."
+  "text": "Cell = one bit clock, four 8-bit slots, slot mask 0xD (slot 1 masked), tri-state bit set, words 0xC3, 0x5A, 0x96 for slots 0, 2 and 3. Preset 3: frame sync of one bit, one bit before slot 0. In the masked slot the enable o_sdo_oe is low (the line is released) and o_sdo_0 stays 0; it is also low before the first frame, while the unit does not own the line."
  },
  "config": {
   "hscale": 1

@@ -423,7 +423,7 @@
       "name": "Interrupt output (CLK-APB)",
       "category": "custom",
       "active": "IP -> interrupt controller",
-      "signals": "IP -> interrupt controller: o_int_i2s"
+      "signals": "IP -> interrupt controller: o_int_i2s, o_int_i2s_tx, o_int_i2s_rx"
     },
     {
       "id": "DMA",

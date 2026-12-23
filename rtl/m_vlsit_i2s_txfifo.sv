@@ -13,7 +13,8 @@
  *                flush the write count is set to the synchronized pop count, so the level is 0. A
  *                flush pulse resets the pointers of all lines through the software reset of the
  *                library FIFO; o_flush_done pulses when the reset has finished. The write enable of
- *                the lines is one-hot.
+ *                the lines is one-hot. A disabled line takes no words and is not looked at: the
+ *                level counts the enabled lines only.
  * Decisions    : DEC-002, DEC-008, DEC-014, DEC-015, ASM-015, REQ-FUNC-013, REQ-FUNC-030, MEM-001
  */
 `timescale 1ns/1ps
@@ -33,7 +34,8 @@ module m_vlsit_i2s_txfifo #(
   parameter logic [31:0] PARA_I2S_SYNC_DEPTH = 2,
   localparam logic [31:0] LPARA_PTR_W = $clog2(PARA_I2S_FIFO_DEPTH) + 32'd1,
   localparam logic [31:0] LPARA_CNT_W = 32'd12,
-  localparam logic [31:0] LPARA_WORD_W = 32'd32
+  localparam logic [31:0] LPARA_WORD_W = 32'd32,
+  localparam logic [31:0] LPARA_NLINE_W = 32'd3
 ) (
   // APB clock domain: write side
   input  wire                                    i_clk_apb,
@@ -45,6 +47,7 @@ module m_vlsit_i2s_txfifo #(
   input  wire                                    i_flush,
   output logic                                   o_flush_done,
   output logic [LPARA_CNT_W-1:0]                 o_level,
+  input  wire  [LPARA_NLINE_W-1:0]               i_nline_apb,
 
   // Master clock domain: read side
   input  wire                                    i_clk_mclk,
@@ -52,6 +55,7 @@ module m_vlsit_i2s_txfifo #(
   input  wire  [PARA_I2S_LINES-1:0]              i_rd_en,
   input  wire                                    i_pop_slot,
   input  wire  [5:0]                             i_words_pf,
+  input  wire  [PARA_I2S_LINES-1:0]              i_line_mclk,
   output logic [PARA_I2S_LINES*LPARA_WORD_W-1:0] o_rd_data,
   output logic [PARA_I2S_LINES-1:0]              o_rd_empty,
   output logic                                   o_rd_ready
@@ -112,8 +116,9 @@ module m_vlsit_i2s_txfifo #(
     end
   end
 
-  // Words popped so far: the pop count times the number of lines, truncated to the count width.
-  assign w_pop_words = LPARA_CNT_W'(PARA_I2S_LINES * w_pbin_s);
+  // Words popped so far: the pop count times the number of enabled lines, truncated to the count
+  // width.
+  assign w_pop_words = LPARA_CNT_W'(i_nline_apb * w_pbin_s);
 
   // Next write count: counts accepted writes; after a flush it is set to the popped words, so the
   // level is 0 (the pop count is stable when the flush has finished).
@@ -169,12 +174,13 @@ module m_vlsit_i2s_txfifo #(
   );
 
   // Threshold of the whole-frame check: occupancy of a line at or below words_pf - 1 means that a
-  // whole frame is not there. A frame larger than the FIFO never becomes ready.
-  assign w_empty_thr_val = ({26'd0, i_words_pf} > PARA_I2S_FIFO_DEPTH) ? {LPARA_PTR_W{1'b1}} :
+  // whole frame is not there. A frame larger than the FIFO is ready when the FIFO is full.
+  assign w_empty_thr_val = ({26'd0, i_words_pf} > PARA_I2S_FIFO_DEPTH) ?
+                           LPARA_PTR_W'(PARA_I2S_FIFO_DEPTH - 32'd1) :
                            (i_words_pf == 6'd0) ? '0 : LPARA_PTR_W'(i_words_pf - 6'd1);
 
-  // Ready: no frame needed, or every line holds at least a whole frame.
-  assign o_rd_ready = (i_words_pf == 6'd0) | ~(|w_empty_thr);
+  // Ready: no frame needed, or every enabled line holds at least a whole frame.
+  assign o_rd_ready = (i_words_pf == 6'd0) | ~(|(w_empty_thr & i_line_mclk));
 
   // Output mapping of the overflow pulse: any line dropped a word.
   assign o_overflow = |w_ovf;

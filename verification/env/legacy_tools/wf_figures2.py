@@ -1,4 +1,4 @@
-"""Figure configurations of WF-007 to WF-017 (legal scale). Imported by wf_figures.py."""
+"""Figure configurations of WF-007 to WF-021 (legal scale). Imported by wf_figures.py."""
 FIG2 = {
     "wf_007_mask_change": dict(clk="dut.i_bclk_rx", grid="bit", anchor=("dut.i_ws_rx", "1", 1), cell=2, ncell=72, rows=[
         ("i_bclk_rx", "CLK", ""), ("i_ws_rx", "dut.i_ws_rx", "b"), ("i_sdi_0", "dut.i_sdi_0", "b"),
@@ -14,12 +14,12 @@ FIG2 = {
         ("o_bclk_tx", "dut.o_bclk_tx", "b"), ("o_ws_tx", "dut.o_ws_tx", "b")],
         head="WF-008 OP-001 Unit start: snapshot and first frame (success)",
         foot="Cell = one master clock cycle (the enable bit is written in the APB domain and sampled here). The rising enable sends one configuration snapshot to the master domain; the engine goes to ARM, then RUN, the bit clock output is enabled and the frame sync falls."),
-    "wf_009_tx_underrun_auto": dict(clk="dut.o_bclk_tx", grid="bit", anchor=("dut.gen_tx.w_und", "1", 1), cell=18, ncell=75, rows=[
+    "wf_009_tx_underrun_auto": dict(clk="dut.o_bclk_tx", grid="bit", anchor=("dut.gen_tx.w_starve", "1", 1), cell=18, ncell=75, rows=[
         ("o_bclk_tx", "CLK", ""), ("o_ws_tx", "dut.o_ws_tx", "b"),
         ("w_fsm_frame_state", "dut.gen_tx.u_frame_0.reg_fsm_frame_current_state", "s"), ("w_tx_level", "dut.w_tx_level", "n"),
-        ("w_und", "dut.gen_tx.w_und", "u"), ("i2s_irq_raw.tx_und", "dut.u_csr_i2s.o_i2s_irq_raw_tx_und", "b"), ("o_sdo_0", "dut.o_sdo_0", "b")],
+        ("w_starve", "dut.gen_tx.w_starve", "u"), ("i2s_irq_raw.tx_und", "dut.u_csr_i2s.o_i2s_irq_raw_tx_und", "b"), ("o_sdo_0", "dut.o_sdo_0", "b")],
         head="WF-009 OP-007 Transmit underrun with automatic restart (error)",
-        foot="Cell = one bit clock, auto restart on, 8-bit slots. The FIFO holds one frame (two words); when it is empty at the start of the next frame, zeros are sent, the cause tx_und is set, the unit leaves the frame and waits in ARM; two words written later restart it at a frame boundary."),
+        foot="Cell = one bit clock, auto restart on, 8-bit slots. The FIFO holds one frame (two words). When it is empty at the start of the next frame, whole frames of zeros are sent, the cause tx_und is set once, and the bit clock and the frame sync keep running; the frame that starts after two words were written carries them, on the same frame grid."),
     "wf_010_rx_overrun_err": dict(clk="dut.i_bclk_rx", grid="bit", anchor=("dut.gen_rx.w_ovr", "1", 1), cell=24, ncell=60, rows=[
         ("i_bclk_rx", "CLK", ""), ("w_rx_push_try", "dut.gen_rx.u_rxdes.w_push_ev", "u"), ("w_rx_level", "dut.w_rx_level", "n"),
         ("w_ovr", "dut.gen_rx.w_ovr", "u"), ("w_fsm_frame_state", "dut.gen_rx.u_frame_1.reg_fsm_frame_current_state", "s"),
@@ -66,4 +66,29 @@ FIG2 = {
         ("o_bclk_tx", "dut.o_bclk_tx", "b"), ("o_sdo_0", "dut.o_sdo_0", "b")],
         head="WF-017 OP-017 Reset assertion and release on both domains (corner)",
         foot="Cells are APB clock cycles (13 ns); the master clock is 10 ns. Assertion is asynchronous; each internal reset releases on the second clock edge of its domain. Outputs are low while the reset is active."),
+    "wf_018_mute": dict(clk="dut.o_bclk_tx", grid="bit", anchor=("dut.o_ws_tx", "0", 1), cell=1, ncell=70, rows=[
+        ("o_bclk_tx", "CLK", ""), ("o_ws_tx", "dut.o_ws_tx", "b"), ("i2s_tx_ctrl.mute", "dut.u_csr_i2s.o_i2s_tx_ctrl_mute", "b"),
+        ("reg_mute", "dut.gen_tx.u_frame_0.reg_mute", "b"), ("w_tx_level", "dut.w_tx_level", "n"), ("o_sdo_0", "dut.o_sdo_0", "b")],
+        head="WF-018 OP-018 Mute while the unit runs (corner)",
+        foot="Cell = one bit clock, 8-bit slots. The mute bit written inside a frame takes effect at the next frame boundary (reg_mute): the muted frames send zeros, the words are still taken from the FIFO (w_tx_level falls) and the frame sync does not change."),
+    "wf_019_loopback": dict(clk="clk_mclk", anchor=("dut.gen_tx.u_frame_0.reg_fsm_frame_current_state", "1", 1), cell=2, ncell=100, rows=[
+        ("i_clk_mclk", "CLK", ""), ("i2s_ctrl.lpbk", "dut.u_csr_i2s.o_i2s_ctrl_lpbk", "b"), ("w_tx_level", "dut.w_tx_level", "n"),
+        ("w_pop_slot", "dut.gen_tx.w_pop_slot", "u"), ("w_rx_push", "dut.gen_rx.u_rxdes.o_wr_en", "u"),
+        ("w_rx_level", "dut.w_rx_level", "n"), ("o_bclk_tx_oe", "dut.o_bclk_tx_oe", "b"), ("o_sdo_oe", "dut.o_sdo_oe", "b")],
+        head="WF-019 OP-019 Internal loopback (success)",
+        foot="Cell = one master clock cycle, divider 2, two 8-bit slots. The receiver uses the clock of the transmitter and samples its data inside the IP: every word popped from the transmit FIFO is pushed into the receive FIFO, while the output enables of the serial pins stay low."),
+    "wf_020_group_start": dict(clk="clk_mclk", anchor=("dut.u_csr_i2s.o_i2s_tx_ctrl_en", "1", 1), cell=2, ncell=60, rows=[
+        ("i_clk_mclk", "CLK", ""), ("i2s_tx_ctrl.en", "dut.u_csr_i2s.o_i2s_tx_ctrl_en", "b"), ("i2s_rx_ctrl.en", "dut.u_csr_i2s.o_i2s_rx_ctrl_en", "b"),
+        ("i2s_sts.tx_busy", "dut.u_csr_i2s.i_i2s_tx_sts_busy", "b"),
+        ("w_fsm_frame_state (tx)", "dut.gen_tx.u_frame_0.reg_fsm_frame_current_state", "s"),
+        ("w_fsm_frame_state (rx)", "dut.gen_rx.u_frame_1.reg_fsm_frame_current_state", "s"),
+        ("o_bclk_tx_oe", "dut.o_bclk_tx_oe", "b"), ("o_bclk_rx_oe", "dut.o_bclk_rx_oe", "b"),
+        ("o_ws_tx", "dut.o_ws_tx", "b"), ("o_ws_rx", "dut.o_ws_rx", "b")],
+        head="WF-020 OP-020 Group start of both units (success)",
+        foot="Cell = one master clock cycle. The group bit is set in both units. The transmitter is enabled first, reads busy and waits without driving a pin; after the receiver is enabled both engines leave OFF in the same cycle and the frame syncs change together."),
+    "wf_021_line_write": dict(clk="clk_apb", anchor=("dut.i_apb_pwrite", "1", 1), cell=2, ncell=26, rows=[
+        ("i_clk_apb", "CLK", ""), ("i_apb_pwrite", "dut.i_apb_pwrite", "b"), ("i2s_tx_line.en", "dut.u_csr_i2s.o_i2s_tx_line_en", "h"),
+        ("i2s_tx_sts.level", "dut.u_csr_i2s.i_i2s_tx_sts_level", "n"), ("i2s_tx_sts.busy", "dut.u_csr_i2s.i_i2s_tx_sts_busy", "b")],
+        head="WF-021 OP-021 Line enable register write (corner)",
+        foot="Cell = one APB clock cycle, unit off, three words in the FIFO. A write of the line register changes the word order, so the FIFO of the unit is flushed; the busy flag is high until the flush is done."),
 }

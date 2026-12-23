@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="780" viewBox="180 70 1520 780" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="180" y="70" width="1520" height="780" fill="#FFFFFF"/>
+<rect x="630" y="100" width="180" height="120" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="720" y="156" text-anchor="middle">u_csr_i2s</text>
+<text x="720" y="178" text-anchor="middle">register block</text>
+<rect x="250" y="350" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="340" y="376" text-anchor="middle">u_irq</text>
+<text x="340" y="398" text-anchor="middle">interrupts</text>
+<rect x="620" y="320" width="200" height="120" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="720" y="376" text-anchor="middle">u_regctl</text>
+<text x="720" y="398" text-anchor="middle">register control</text>
+<rect x="990" y="350" width="260" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1120" y="376" text-anchor="middle">u_dmahs_tx, u_dmahs_rx</text>
+<text x="1120" y="398" text-anchor="middle">DMA handshake</text>
+<rect x="210" y="550" width="260" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="340" y="576" text-anchor="middle">u_cfgsync_tx</text>
+<text x="340" y="598" text-anchor="middle">configuration crossing</text>
+<rect x="630" y="550" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="720" y="576" text-anchor="middle">u_txfifo</text>
+<text x="720" y="598" text-anchor="middle">transmit FIFO</text>
+<rect x="1030" y="540" width="180" height="80" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1120" y="576" text-anchor="middle">u_rxfifo</text>
+<text x="1120" y="598" text-anchor="middle">receive FIFO</text>
+<rect x="1410" y="550" width="260" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1540" y="576" text-anchor="middle">u_cfgsync_rx</text>
+<text x="1540" y="598" text-anchor="middle">configuration crossing</text>
+<rect x="220" y="720" width="240" height="80" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="340" y="756" text-anchor="middle">u_frame_0</text>
+<text x="340" y="778" text-anchor="middle">transmit frame engine</text>
+<rect x="630" y="730" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="720" y="756" text-anchor="middle">u_txser</text>
+<text x="720" y="778" text-anchor="middle">serializer</text>
+<rect x="1030" y="720" width="180" height="80" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1120" y="756" text-anchor="middle">u_rxdes</text>
+<text x="1120" y="778" text-anchor="middle">deserializer</text>
+<rect x="1420" y="720" width="240" height="80" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1540" y="756" text-anchor="middle">u_frame_1</text>
+<text x="1540" y="778" text-anchor="middle">receive frame engine</text>
+<path d="M 760 220 L 760 290 L 690 290 L 690 320" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="690,320 684,308 696,308" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 620 380 L 450 380 L 450 320 L 340 320 L 340 350" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="340,350 334,338 346,338" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 820 380 L 970 380 L 970 320 L 1120 320 L 1120 350" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1120,350 1114,338 1126,338" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 720 440 L 720 550" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="720,550 714,538 726,538" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1030 580 L 840 580 L 840 386 A 6 6 0 0 1 840 374 L 840 270 L 766 270 A 6 6 0 0 0 754 270 L 750 270 L 750 284 A 6 6 0 0 0 750 296 L 750 320" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="750,320 744,308 756,308" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 630 160 L 230 160 L 230 520 L 340 520 L 340 550" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="340,550 334,538 346,538" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 720 220 L 720 250 L 754 250 A 6 6 0 0 1 766 250 L 1540 250 L 1540 550" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1540,550 1534,538 1546,538" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 340 610 L 340 720" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="340,720 334,708 346,708" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1540 610 L 1540 720" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1540,720 1534,708 1546,708" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 460 760 L 610 760 L 610 700 L 680 700 L 680 730" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="680,730 674,718 686,718" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 720 610 L 720 730" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="720,730 714,718 726,718" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1420 760 L 1240 760 L 1240 820 L 1010 820 L 1010 690 L 1120 690 L 1120 720" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1120,720 1114,708 1126,708" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1210 760 L 1230 760 L 1230 510 L 1120 510 L 1120 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1120,540 1114,528 1126,528" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

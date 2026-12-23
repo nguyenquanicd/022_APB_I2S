@@ -1,0 +1,40 @@
+# injected bug (legacy_tools/mutate.py), test group that detects it, build arguments
+# M08 is not detected: it is equivalent as long as the DMA controller follows the handshake.
+M01 A
+M02 A
+M03 F
+M04 D
+M05 D
+M06 C
+M07 E
+M08 F
+M09 D
+M10 D
+M11 B
+M12 B
+M13 E
+M14 E
+M15 G
+M16 F
+M17 A
+M18 J
+M19 I
+M20 I
+M21 J
+M22 J
+M23 J
+M24 J
+M25 J
+M26 J
+M27 J
+M28 J
+M29 K
+M30 K
+M31 K -GLINES=2 -GDEPTH=8
+M32 K
+M33 L
+M34 L
+M35 L
+M36 L
+M37 J
+M38 J

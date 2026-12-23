@@ -67,7 +67,11 @@ module i2s_apb_chk #(
     logic [9:0] x;
     begin
       x = a[9:0];
+`ifdef BASE_V10
       is_mapped = (x <= 10'h01C) || (x >= 10'h100 && x <= 10'h120) || (x >= 10'h200 && x <= 10'h220);
+`else
+      is_mapped = (x <= 10'h020) || (x >= 10'h100 && x <= 10'h124) || (x >= 10'h200 && x <= 10'h228);
+`endif
     end
   endfunction
 

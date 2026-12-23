@@ -5,8 +5,8 @@ before (round 1, waveform_compare_round1.md). Run after wf_figures.py --write an
 import json, os, shutil
 
 V = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SIM = os.path.join(V, "waveforms_sim")
-FIG = os.path.join(V, "..", "spec", "figures")
+SIM = os.path.join(os.environ.get("I2S_OUT") or V, "waveforms_sim")
+FIG = os.path.join(V, "..", "..", "spec", "figures")
 WAS = {
     "wf_001_apb_rw": "the register events were drawn in the PREADY cycle; the RTL gives them one cycle earlier (first access cycle)",
     "wf_002_apb_error": "PSLVERR was drawn for the completion cycle only; the RTL holds it until the next SETUP phase (generator DEV-001)",

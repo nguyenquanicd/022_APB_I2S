@@ -13,7 +13,8 @@
  *                each unit and of both units: one request pulse, then it waits for the flush-done
  *                pulse of the FIFO and clears the self-clearing bits through the hardware-clear
  *                ports of the CSR. It builds the empty and full flags and the masked level of each
- *                unit.
+ *                unit. Disabled lines are left out of the word order and of the capacity; a write
+ *                to a line enable register flushes the FIFO of its unit.
  * Decisions    : DEC-002, ASM-005, ASM-019, REQ-FUNC-025, REQ-FUNC-030, REQ-IF-008, REQ-REG-006,
  *                OP-011, OP-015
  */
@@ -40,14 +41,20 @@ module m_vlsit_i2s_regctl #(
   // Parameter values: power of 2 from 2 to 256; default is 16.
   // Parameter unit: count
   parameter logic [31:0] PARA_I2S_FIFO_DEPTH = 16,
+  // Parameter Description: enable per data line built in.
+  // Parameter values: 0 or 1; default is 1.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_I2S_LINE_EN = 1,
   localparam logic [31:0] LPARA_ADDR_W      = 32'd16,
   localparam logic [31:0] LPARA_WORD_W      = 32'd32,
   localparam logic [31:0] LPARA_LVL_W       = 32'd12,
   localparam logic [31:0] LPARA_TX_DATA_OFF = 32'h11C,
   localparam logic [31:0] LPARA_RX_DATA_OFF = 32'h21C,
-  localparam logic [31:0] LPARA_TX_CAP      = PARA_I2S_TX_LINES * PARA_I2S_FIFO_DEPTH,
-  localparam logic [31:0] LPARA_RX_CAP      = PARA_I2S_RX_LINES * PARA_I2S_FIFO_DEPTH,
-  localparam logic [31:0] LPARA_LINE_W      = 32'd2
+  localparam logic [31:0] LPARA_TX_LINE_OFF = 32'h124,
+  localparam logic [31:0] LPARA_RX_LINE_OFF = 32'h224,
+  localparam logic [31:0] LPARA_LINE_W      = 32'd2,
+  localparam logic [31:0] LPARA_NLINE_W     = 32'd3,
+  localparam logic [31:0] LPARA_MAX_LINES   = 32'd4
 ) (
   // Clock and reset
   input  wire                                       i_clk_apb,
@@ -66,6 +73,10 @@ module m_vlsit_i2s_regctl #(
   input  wire                                       i_rx_en,
   input  wire                                       i_tx_busy_s,
   input  wire                                       i_rx_busy_s,
+  input  wire  [LPARA_MAX_LINES-1:0]                i_tx_line,
+  input  wire  [LPARA_MAX_LINES-1:0]                i_rx_line,
+  output logic [LPARA_NLINE_W-1:0]                  o_tx_nline,
+  output logic [LPARA_NLINE_W-1:0]                  o_rx_nline,
   output logic                                      o_tx_wm_cond,
   output logic                                      o_rx_wm_cond,
   output logic                                      o_tx_busy,
@@ -122,6 +133,18 @@ module m_vlsit_i2s_regctl #(
   logic [LPARA_LINE_W-1:0] w_rx_line_nxt;
   logic w_tx_acc;
   logic w_rx_acc;
+  logic [LPARA_LINE_W-1:0] w_tx_line_sel;
+  logic [LPARA_MAX_LINES-1:0] w_tx_line_up;
+  logic [LPARA_MAX_LINES-1:0] w_rx_line_up;
+  logic [LPARA_MAX_LINES-1:0] w_tx_line_cand;
+  logic [LPARA_MAX_LINES-1:0] w_rx_line_cand;
+  logic [LPARA_LINE_W-1:0] w_rx_line_sel;
+  logic w_tx_line_ev;
+  logic w_rx_line_ev;
+  logic reg_tx_line_req;
+  logic reg_rx_line_req;
+  logic w_tx_hold;
+  logic w_rx_hold;
 
   logic reg_tx_pend;
   logic reg_rx_pend;
@@ -143,7 +166,12 @@ module m_vlsit_i2s_regctl #(
                       (i_reg_wr_addr == LPARA_TX_DATA_OFF[LPARA_ADDR_W-1:0]);
   // Read event of the receive data register; reads are ignored while a flush is pending.
   assign w_rx_rd_ev = (PARA_I2S_RX_EN != 32'd0) & i_reg_rd_en &
-                      (i_reg_rd_addr == LPARA_RX_DATA_OFF[LPARA_ADDR_W-1:0]) & ~reg_rx_pend;
+                      (i_reg_rd_addr == LPARA_RX_DATA_OFF[LPARA_ADDR_W-1:0]) & ~w_rx_hold;
+  // Write events of the line enable registers: they request a flush of the unit.
+  assign w_tx_line_ev = (PARA_I2S_LINE_EN != 32'd0) & (PARA_I2S_TX_EN != 32'd0) & i_reg_wr_en &
+                        (i_reg_wr_addr == LPARA_TX_LINE_OFF[LPARA_ADDR_W-1:0]);
+  assign w_rx_line_ev = (PARA_I2S_LINE_EN != 32'd0) & (PARA_I2S_RX_EN != 32'd0) & i_reg_wr_en &
+                        (i_reg_wr_addr == LPARA_RX_LINE_OFF[LPARA_ADDR_W-1:0]);
 
   // Push strobe: the CSR data field is loaded one cycle after the write event, so the push is
   // taken in the cycle after the event (ASM-005). Control state, reset to 0.
@@ -157,11 +185,43 @@ module m_vlsit_i2s_regctl #(
   // Hardware clear of the write-only data field after the push.
   assign o_hw_clr_tx_data = reg_tx_push;
 
-  // Line enables: one-hot, the line that holds the next word in the fixed order.
+  // Number of enabled lines of each unit.
+  always_comb begin : p_com_nline
+    o_tx_nline = '0;
+    o_rx_nline = '0;
+    for (int idx = 0; idx < LPARA_MAX_LINES; idx++) begin
+      if (i_tx_line[idx])
+        o_tx_nline = o_tx_nline + 1'b1;
+      if (i_rx_line[idx])
+        o_rx_nline = o_rx_nline + 1'b1;
+    end
+  end
+
+  // Line of the next word: the lowest enabled line at or above the pointer, or else the lowest
+  // enabled line. The loops run downwards, so the lowest candidate is assigned last.
+  assign w_tx_line_up   = i_tx_line & ({LPARA_MAX_LINES{1'b1}} << reg_tx_line);
+  assign w_rx_line_up   = i_rx_line & ({LPARA_MAX_LINES{1'b1}} << reg_rx_line);
+  assign w_tx_line_cand = (|w_tx_line_up) ? w_tx_line_up : i_tx_line;
+  assign w_rx_line_cand = (|w_rx_line_up) ? w_rx_line_up : i_rx_line;
+  always_comb begin : p_com_line_sel
+    w_tx_line_sel = '0;
+    w_rx_line_sel = '0;
+    for (int idx = PARA_I2S_TX_LINES - 1; idx >= 0; idx--) begin
+      if (w_tx_line_cand[idx])
+        w_tx_line_sel = LPARA_LINE_W'(idx);
+    end
+    for (int idx = PARA_I2S_RX_LINES - 1; idx >= 0; idx--) begin
+      if (w_rx_line_cand[idx])
+        w_rx_line_sel = LPARA_LINE_W'(idx);
+    end
+  end
+
+  // Line enables: one-hot, the line that holds the next word in the fixed order. Without an enabled
+  // line the word is dropped.
   always_comb begin : p_com_tx_wr_en
     o_tx_wr_en = '0;
     for (int idx = 0; idx < PARA_I2S_TX_LINES; idx++) begin
-      o_tx_wr_en[idx] = reg_tx_push & (reg_tx_line == LPARA_LINE_W'(idx));
+      o_tx_wr_en[idx] = reg_tx_push & i_tx_line[idx] & (w_tx_line_sel == LPARA_LINE_W'(idx));
     end
   end
 
@@ -169,7 +229,7 @@ module m_vlsit_i2s_regctl #(
   always_comb begin : p_com_rx_rd_en
     o_rx_rd_en = '0;
     for (int idx = 0; idx < PARA_I2S_RX_LINES; idx++) begin
-      o_rx_rd_en[idx] = w_rx_rd_ev & (reg_rx_line == LPARA_LINE_W'(idx));
+      o_rx_rd_en[idx] = w_rx_rd_ev & i_rx_line[idx] & (w_rx_line_sel == LPARA_LINE_W'(idx));
     end
   end
 
@@ -178,9 +238,9 @@ module m_vlsit_i2s_regctl #(
   always_comb begin : p_com_rx_data
     o_rx_data = '0;
     for (int idx = 0; idx < PARA_I2S_RX_LINES; idx++) begin
-      if (reg_rx_line == LPARA_LINE_W'(idx))
+      if (i_rx_line[idx] && (w_rx_line_sel == LPARA_LINE_W'(idx)))
         o_rx_data = i_rx_rdata[idx*LPARA_WORD_W +: LPARA_WORD_W] &
-                    {LPARA_WORD_W{~i_rx_empty[idx] & ~reg_rx_pend}};
+                    {LPARA_WORD_W{~i_rx_empty[idx] & ~w_rx_hold}};
     end
   end
 
@@ -205,13 +265,13 @@ module m_vlsit_i2s_regctl #(
     if (i_tx_flush_done)
       w_tx_line_nxt = '0;
     else if (w_tx_acc)
-      w_tx_line_nxt = (reg_tx_line == LPARA_LINE_W'(PARA_I2S_TX_LINES - 32'd1)) ? '0 :
-                      (reg_tx_line + 1'b1);
+      w_tx_line_nxt = (w_tx_line_sel == LPARA_LINE_W'(PARA_I2S_TX_LINES - 32'd1)) ? '0 :
+                      (w_tx_line_sel + 1'b1);
     if (i_rx_flush_done)
       w_rx_line_nxt = '0;
     else if (w_rx_acc)
-      w_rx_line_nxt = (reg_rx_line == LPARA_LINE_W'(PARA_I2S_RX_LINES - 32'd1)) ? '0 :
-                      (reg_rx_line + 1'b1);
+      w_rx_line_nxt = (w_rx_line_sel == LPARA_LINE_W'(PARA_I2S_RX_LINES - 32'd1)) ? '0 :
+                      (w_rx_line_sel + 1'b1);
   end
 
   // Line pointer flops: control state, asynchronously reset to 0.
@@ -225,12 +285,29 @@ module m_vlsit_i2s_regctl #(
     end
   end
 
-  // Request of a unit: its own reset or flush bit, or the global reset. A request is issued once,
-  // when no earlier request of the unit is pending.
+  // Request of a line enable write: kept until it is issued. Control state, reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_line_req
+    if (!i_rst_n_apb) begin
+      reg_tx_line_req <= 1'b0;
+      reg_rx_line_req <= 1'b0;
+    end else begin
+      reg_tx_line_req <= w_tx_line_ev | (reg_tx_line_req & ~w_tx_issue);
+      reg_rx_line_req <= w_rx_line_ev | (reg_rx_line_req & ~w_rx_issue);
+    end
+  end
+
+  // A unit with a flush pending or requested by a line enable write: its level reads 0.
+  assign w_tx_hold = reg_tx_pend | reg_tx_line_req;
+  assign w_rx_hold = reg_rx_pend | reg_rx_line_req;
+
+  // Request of a unit: its own reset or flush bit, a line enable write, or the global reset. A
+  // request is issued once, when no earlier request of the unit is pending.
   assign w_tx_glob  = i_glob_srst & ~reg_glob_tx;
   assign w_rx_glob  = i_glob_srst & ~reg_glob_rx;
-  assign w_tx_req   = (PARA_I2S_TX_EN != 32'd0) & (i_tx_srst | i_tx_flush | w_tx_glob);
-  assign w_rx_req   = (PARA_I2S_RX_EN != 32'd0) & (i_rx_srst | i_rx_flush | w_rx_glob);
+  assign w_tx_req   = (PARA_I2S_TX_EN != 32'd0) & (i_tx_srst | i_tx_flush | w_tx_glob |
+                                                 reg_tx_line_req);
+  assign w_rx_req   = (PARA_I2S_RX_EN != 32'd0) & (i_rx_srst | i_rx_flush | w_rx_glob |
+                                                 reg_rx_line_req);
   assign w_tx_issue = w_tx_req & ~reg_tx_pend;
   assign w_rx_issue = w_rx_req & ~reg_rx_pend;
 
@@ -296,15 +373,15 @@ module m_vlsit_i2s_regctl #(
   // can poll it to know when the FIFO accepts words again (ASM-019).
   assign o_tx_wm_cond = (PARA_I2S_TX_EN != 32'd0) & (o_tx_level <= i_tx_wm);
   assign o_rx_wm_cond = (PARA_I2S_RX_EN != 32'd0) & (o_rx_level >= i_rx_wm);
-  assign o_tx_busy    = (PARA_I2S_TX_EN != 32'd0) & (i_tx_en | i_tx_busy_s | reg_tx_pend);
-  assign o_rx_busy    = (PARA_I2S_RX_EN != 32'd0) & (i_rx_en | i_rx_busy_s | reg_rx_pend);
+  assign o_tx_busy    = (PARA_I2S_TX_EN != 32'd0) & (i_tx_en | i_tx_busy_s | w_tx_hold);
+  assign o_rx_busy    = (PARA_I2S_RX_EN != 32'd0) & (i_rx_en | i_rx_busy_s | w_rx_hold);
 
   // Level and flags of the logical FIFOs; the level reads 0 while a flush is pending.
-  assign o_tx_level = reg_tx_pend ? '0 : i_tx_level;
+  assign o_tx_level = w_tx_hold ? '0 : i_tx_level;
   assign o_tx_empty = (o_tx_level == '0);
-  assign o_tx_full  = (o_tx_level >= LPARA_TX_CAP[LPARA_LVL_W-1:0]);
-  assign o_rx_level = reg_rx_pend ? '0 : i_rx_level;
+  assign o_tx_full  = (o_tx_level >= LPARA_LVL_W'(o_tx_nline * PARA_I2S_FIFO_DEPTH));
+  assign o_rx_level = w_rx_hold ? '0 : i_rx_level;
   assign o_rx_empty = (o_rx_level == '0);
-  assign o_rx_full  = (o_rx_level >= LPARA_RX_CAP[LPARA_LVL_W-1:0]);
+  assign o_rx_full  = (o_rx_level >= LPARA_LVL_W'(o_rx_nline * PARA_I2S_FIFO_DEPTH));
 
 endmodule

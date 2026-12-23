@@ -4,7 +4,7 @@ cause and the decision of every DIFFERENT row are the analysis of this file (R-0
 import json, os
 
 V = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SIM = os.path.join(V, "waveforms_sim")
+SIM = os.path.join(os.environ.get("I2S_OUT") or V, "waveforms_sim")
 cd = json.load(open(os.path.join(SIM, "compare_data.json")))
 
 PLAN = {

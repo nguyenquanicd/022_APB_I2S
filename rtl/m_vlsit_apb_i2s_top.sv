@@ -73,10 +73,22 @@ module m_vlsit_apb_i2s_top #(
   // Parameter values: 2 or 3; default is 2.
   // Parameter unit: count
   parameter logic [31:0] PARA_I2S_SYNC_DEPTH = 2,
+  // Parameter Description: enable per data line.
+  // Parameter values: 0 or 1; default is 1. With 0 all built lines are always used.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_I2S_LINE_EN = 1,
+  // Parameter Description: mute, mono, sign extension and silence detection.
+  // Parameter values: 0 or 1; default is 1.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_I2S_AUD_EN = 1,
+  // Parameter Description: internal loopback from the transmitter to the receiver.
+  // Parameter values: 0 or 1; default is 1. Needs both units.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_I2S_LPBK_EN = 1,
   localparam logic [31:0] LPARA_ADDR_W = 32'd16,
   localparam logic [31:0] LPARA_DATA_W = 32'd32,
   localparam logic [31:0] LPARA_LVL_W  = 32'd12,
-  localparam logic [31:0] LPARA_IRQ_N  = 32'd8,
+  localparam logic [31:0] LPARA_IRQ_N  = 32'd9,
   localparam logic [31:0] LPARA_MAX_LINES = 32'd4,
   localparam logic [31:0] LPARA_WORD_W = 32'd32,
   // Capability constants of the build, read through the capability register.
@@ -94,7 +106,12 @@ module m_vlsit_apb_i2s_top #(
   localparam logic [31:0] LPARA_CAP_MAX_SLOT = (PARA_I2S_FMT_EXT_EN != 32'd0) ? PARA_I2S_MAX_SLOTS : 32'd2,
   localparam logic [31:0] LPARA_CAP_DEPTH_L2 = $clog2(PARA_I2S_FIFO_DEPTH),
   localparam logic [31:0] LPARA_CAP_TX_LINES = (PARA_I2S_TX_EN != 32'd0) ? PARA_I2S_TX_LINES : 32'd0,
-  localparam logic [31:0] LPARA_CAP_RX_LINES = (PARA_I2S_RX_EN != 32'd0) ? PARA_I2S_RX_LINES : 32'd0
+  localparam logic [31:0] LPARA_CAP_RX_LINES = (PARA_I2S_RX_EN != 32'd0) ? PARA_I2S_RX_LINES : 32'd0,
+  localparam logic [31:0] LPARA_CAP_LINE    = (PARA_I2S_LINE_EN != 32'd0) ? 32'd1 : 32'd0,
+  localparam logic [31:0] LPARA_CAP_AUD     = (PARA_I2S_AUD_EN != 32'd0) ? 32'd1 : 32'd0,
+  localparam logic [31:0] LPARA_CAP_LPBK    = ((PARA_I2S_LPBK_EN != 32'd0) &&
+                                               (PARA_I2S_TX_EN != 32'd0) &&
+                                               (PARA_I2S_RX_EN != 32'd0)) ? 32'd1 : 32'd0
 ) (
   // Clocks and resets
   input  wire                     i_clk_apb,
@@ -152,8 +169,30 @@ module m_vlsit_apb_i2s_top #(
   output logic                    o_dma_rx_single,
 
   // Interrupt
-  output logic                    o_int_i2s
+  output logic                    o_int_i2s,
+  output logic                    o_int_i2s_tx,
+  output logic                    o_int_i2s_rx
 );
+
+  // Elaboration checks: an illegal parameter set selects a module that does not exist, so the build
+  // stops and the module name tells the parameter.
+  if ((PARA_I2S_TX_EN == 32'd0) && (PARA_I2S_RX_EN == 32'd0)) begin : gen_chk_unit
+    m_vlsit_i2s_illegal_tx_en_rx_en u_illegal_unit ();
+  end
+  if ((PARA_I2S_TX_LINES < 32'd1) || (PARA_I2S_TX_LINES > 32'd4) ||
+      (PARA_I2S_RX_LINES < 32'd1) || (PARA_I2S_RX_LINES > 32'd4)) begin : gen_chk_lines
+    m_vlsit_i2s_illegal_lines u_illegal_lines ();
+  end
+  if ((PARA_I2S_FIFO_DEPTH < 32'd2) || (PARA_I2S_FIFO_DEPTH > 32'd256) ||
+      ((PARA_I2S_FIFO_DEPTH & (PARA_I2S_FIFO_DEPTH - 32'd1)) != 32'd0)) begin : gen_chk_depth
+    m_vlsit_i2s_illegal_fifo_depth u_illegal_depth ();
+  end
+  if ((PARA_I2S_MAX_SLOTS < 32'd2) || (PARA_I2S_MAX_SLOTS > 32'd32)) begin : gen_chk_slots
+    m_vlsit_i2s_illegal_max_slots u_illegal_slots ();
+  end
+  if ((PARA_I2S_SYNC_DEPTH < 32'd2) || (PARA_I2S_SYNC_DEPTH > 32'd3)) begin : gen_chk_sync
+    m_vlsit_i2s_illegal_sync_depth u_illegal_sync ();
+  end
 
   // Resets synchronized in each domain
   logic w_rst_n_apb;
@@ -166,6 +205,12 @@ module m_vlsit_apb_i2s_top #(
   logic [LPARA_ADDR_W-1:0] w_reg_wr_addr;
   logic w_i2s_ctrl_frm_sel;
   logic w_i2s_ctrl_srst;
+  logic w_i2s_ctrl_lpbk;
+  logic w_i2s_tx_ctrl_grp;
+  logic w_i2s_tx_ctrl_padz;
+  logic w_i2s_tx_ctrl_mute;
+  logic w_i2s_tx_ctrl_mono;
+  logic [3:0] w_i2s_tx_line_en;
   logic w_i2s_tx_ctrl_dma;
   logic w_i2s_tx_ctrl_tri;
   logic w_i2s_tx_ctrl_auto;
@@ -192,6 +237,11 @@ module m_vlsit_apb_i2s_top #(
   logic w_i2s_tx_sts_sync;
   logic [31:0] w_i2s_tx_data_data;
   logic [15:0] w_i2s_tx_tmo_tmo;
+  logic w_i2s_rx_ctrl_grp;
+  logic w_i2s_rx_ctrl_sext;
+  logic w_i2s_rx_ctrl_mono;
+  logic [3:0] w_i2s_rx_line_en;
+  logic [15:0] w_i2s_rx_sil_nfrm;
   logic w_i2s_rx_ctrl_dma;
   logic w_i2s_rx_ctrl_tri;
   logic w_i2s_rx_ctrl_auto;
@@ -225,6 +275,14 @@ module m_vlsit_apb_i2s_top #(
   logic [LPARA_IRQ_N-1:0] w_raw_wdata;
   logic w_irq_any;
 
+  // Lines in use of each unit (register clock domain) and their number, and the group start levels
+  logic [LPARA_MAX_LINES-1:0] w_tx_line;
+  logic [LPARA_MAX_LINES-1:0] w_rx_line;
+  logic [2:0] w_tx_nline;
+  logic [2:0] w_rx_nline;
+  logic w_tx_grp_rdy;
+  logic w_rx_grp_rdy;
+
   // Register control
   logic w_hw_clr_glob_srst;
   logic w_hw_clr_tx_srst;
@@ -257,7 +315,7 @@ module m_vlsit_apb_i2s_top #(
   logic [LPARA_LVL_W-1:0] w_tx_level;
   logic w_tx_flush_done;
   logic w_tx_ovr;
-  logic [3:0] w_tx_ev_apb;
+  logic [4:0] w_tx_ev_apb;
   logic [1:0] w_tx_flag_we;
   logic [1:0] w_tx_flag_wdata;
   logic w_tx_busy_s;
@@ -270,7 +328,7 @@ module m_vlsit_apb_i2s_top #(
   logic [PARA_I2S_RX_LINES-1:0] w_rx_empty;
   logic [LPARA_LVL_W-1:0] w_rx_level;
   logic w_rx_flush_done;
-  logic [3:0] w_rx_ev_apb;
+  logic [4:0] w_rx_ev_apb;
   logic [1:0] w_rx_flag_we;
   logic [1:0] w_rx_flag_wdata;
   logic w_rx_busy_s;
@@ -320,7 +378,7 @@ module m_vlsit_apb_i2s_top #(
     .o_reg_wr_en                   (w_reg_wr_en),
     .o_reg_wr_addr                 (w_reg_wr_addr),
     .i_i2s_version_major           (16'd1),
-    .i_i2s_version_minor           (16'd0),
+    .i_i2s_version_minor           (16'd1),
     .i_i2s_cap_fmt_ext             (LPARA_CAP_FMT_EXT[0]),
     .i_i2s_cap_dma                 (LPARA_CAP_DMA[0]),
     .i_i2s_cap_hung                (LPARA_CAP_HUNG[0]),
@@ -334,12 +392,19 @@ module m_vlsit_apb_i2s_top #(
     .i_i2s_cap_tx_lines            (LPARA_CAP_TX_LINES[2:0]),
     .i_i2s_cap_rx_pres             (LPARA_CAP_RX_PRES[0]),
     .i_i2s_cap_tx_pres             (LPARA_CAP_TX_PRES[0]),
+    .i_i2s_cap2_lpbk               (LPARA_CAP_LPBK[0]),
+    .i_i2s_cap2_aud                (LPARA_CAP_AUD[0]),
+    .i_i2s_cap2_line               (LPARA_CAP_LINE[0]),
+    .o_i2s_ctrl_lpbk               (w_i2s_ctrl_lpbk),
     .o_i2s_ctrl_frm_sel            (w_i2s_ctrl_frm_sel),
     .o_i2s_ctrl_srst               (w_i2s_ctrl_srst),
     .i_hw_clr_i2s_ctrl_srst        (w_hw_clr_glob_srst),
     .i_i2s_sts_irq                 (w_irq_any),
     .i_i2s_sts_rx_busy             (w_rx_busy_r),
     .i_i2s_sts_tx_busy             (w_tx_busy_r),
+    .o_i2s_irq_raw_rx_sil          (w_irq_raw[8]),
+    .i_hw_wdata_i2s_irq_raw_rx_sil (w_raw_wdata[8]),
+    .i_hw_we_i2s_irq_raw_rx_sil    (w_raw_we[8]),
     .o_i2s_irq_raw_frm             (w_irq_raw[7]),
     .i_hw_wdata_i2s_irq_raw_frm    (w_raw_wdata[7]),
     .i_hw_we_i2s_irq_raw_frm       (w_raw_we[7]),
@@ -364,6 +429,7 @@ module m_vlsit_apb_i2s_top #(
     .o_i2s_irq_raw_tx_wm           (w_irq_raw[0]),
     .i_hw_wdata_i2s_irq_raw_tx_wm  (w_raw_wdata[0]),
     .i_hw_we_i2s_irq_raw_tx_wm     (w_raw_we[0]),
+    .o_i2s_irq_en_rx_sil           (w_irq_en[8]),
     .o_i2s_irq_en_frm              (w_irq_en[7]),
     .o_i2s_irq_en_hung             (w_irq_en[6]),
     .o_i2s_irq_en_sync             (w_irq_en[5]),
@@ -372,6 +438,7 @@ module m_vlsit_apb_i2s_top #(
     .o_i2s_irq_en_tx_ovr           (w_irq_en[2]),
     .o_i2s_irq_en_tx_und           (w_irq_en[1]),
     .o_i2s_irq_en_tx_wm            (w_irq_en[0]),
+    .o_i2s_irq_inj_rx_sil          (w_irq_inj[8]),
     .o_i2s_irq_inj_frm             (w_irq_inj[7]),
     .o_i2s_irq_inj_hung            (w_irq_inj[6]),
     .o_i2s_irq_inj_sync            (w_irq_inj[5]),
@@ -380,6 +447,7 @@ module m_vlsit_apb_i2s_top #(
     .o_i2s_irq_inj_tx_ovr          (w_irq_inj[2]),
     .o_i2s_irq_inj_tx_und          (w_irq_inj[1]),
     .o_i2s_irq_inj_tx_wm           (w_irq_inj[0]),
+    .i_i2s_irq_sts_rx_sil          (w_irq_sts[8]),
     .i_i2s_irq_sts_frm             (w_irq_sts[7]),
     .i_i2s_irq_sts_hung            (w_irq_sts[6]),
     .i_i2s_irq_sts_sync            (w_irq_sts[5]),
@@ -388,6 +456,10 @@ module m_vlsit_apb_i2s_top #(
     .i_i2s_irq_sts_tx_ovr          (w_irq_sts[2]),
     .i_i2s_irq_sts_tx_und          (w_irq_sts[1]),
     .i_i2s_irq_sts_tx_wm           (w_irq_sts[0]),
+    .o_i2s_tx_ctrl_grp             (w_i2s_tx_ctrl_grp),
+    .o_i2s_tx_ctrl_padz            (w_i2s_tx_ctrl_padz),
+    .o_i2s_tx_ctrl_mute            (w_i2s_tx_ctrl_mute),
+    .o_i2s_tx_ctrl_mono            (w_i2s_tx_ctrl_mono),
     .o_i2s_tx_ctrl_dma             (w_i2s_tx_ctrl_dma),
     .o_i2s_tx_ctrl_tri             (w_i2s_tx_ctrl_tri),
     .o_i2s_tx_ctrl_auto            (w_i2s_tx_ctrl_auto),
@@ -425,6 +497,10 @@ module m_vlsit_apb_i2s_top #(
     .o_i2s_tx_data_data            (w_i2s_tx_data_data),
     .i_hw_clr_i2s_tx_data_data     (w_hw_clr_tx_data),
     .o_i2s_tx_tmo_tmo              (w_i2s_tx_tmo_tmo),
+    .o_i2s_tx_line_en              (w_i2s_tx_line_en),
+    .o_i2s_rx_ctrl_grp             (w_i2s_rx_ctrl_grp),
+    .o_i2s_rx_ctrl_sext            (w_i2s_rx_ctrl_sext),
+    .o_i2s_rx_ctrl_mono            (w_i2s_rx_ctrl_mono),
     .o_i2s_rx_ctrl_dma             (w_i2s_rx_ctrl_dma),
     .o_i2s_rx_ctrl_tri             (w_i2s_rx_ctrl_tri),
     .o_i2s_rx_ctrl_auto            (w_i2s_rx_ctrl_auto),
@@ -460,8 +536,16 @@ module m_vlsit_apb_i2s_top #(
     .i_i2s_rx_sts_empty            (w_rx_empty_r),
     .i_i2s_rx_sts_busy             (w_rx_busy_r),
     .i_i2s_rx_data_data            (w_rx_data_r),
-    .o_i2s_rx_tmo_tmo              (w_i2s_rx_tmo_tmo)
+    .o_i2s_rx_tmo_tmo              (w_i2s_rx_tmo_tmo),
+    .o_i2s_rx_line_en              (w_i2s_rx_line_en),
+    .o_i2s_rx_sil_nfrm             (w_i2s_rx_sil_nfrm)
   );
+
+  // Lines in use: the enabled lines of the build, or all of them without the line enables.
+  assign w_tx_line = ((PARA_I2S_LINE_EN != 32'd0) ? w_i2s_tx_line_en : 4'hF) &
+                     (4'hF >> (LPARA_MAX_LINES - PARA_I2S_TX_LINES));
+  assign w_rx_line = ((PARA_I2S_LINE_EN != 32'd0) ? w_i2s_rx_line_en : 4'hF) &
+                     (4'hF >> (LPARA_MAX_LINES - PARA_I2S_RX_LINES));
 
   // Register control: data register events, flush and soft reset, flags and levels.
   m_vlsit_i2s_regctl #(
@@ -469,7 +553,8 @@ module m_vlsit_apb_i2s_top #(
     .PARA_I2S_RX_EN      (PARA_I2S_RX_EN),
     .PARA_I2S_TX_LINES   (PARA_I2S_TX_LINES),
     .PARA_I2S_RX_LINES   (PARA_I2S_RX_LINES),
-    .PARA_I2S_FIFO_DEPTH (PARA_I2S_FIFO_DEPTH)
+    .PARA_I2S_FIFO_DEPTH (PARA_I2S_FIFO_DEPTH),
+    .PARA_I2S_LINE_EN    (PARA_I2S_LINE_EN)
   ) u_regctl (
     .i_clk_apb          (i_clk_apb),
     .i_rst_n_apb        (w_rst_n_apb),
@@ -483,6 +568,10 @@ module m_vlsit_apb_i2s_top #(
     .i_rx_en            (w_i2s_rx_ctrl_en),
     .i_tx_busy_s        (w_tx_busy_s),
     .i_rx_busy_s        (w_rx_busy_s),
+    .i_tx_line          (w_tx_line),
+    .i_rx_line          (w_rx_line),
+    .o_tx_nline         (w_tx_nline),
+    .o_rx_nline         (w_rx_nline),
     .o_tx_wm_cond       (w_tx_wm_cond),
     .o_rx_wm_cond       (w_rx_wm_cond),
     .o_tx_busy          (w_tx_busy_r),
@@ -522,7 +611,7 @@ module m_vlsit_apb_i2s_top #(
     .o_rx_full          (w_rx_full_r)
   );
 
-  // Interrupt logic: eight causes with raw, enable, injection and masked status.
+  // Interrupt logic: nine causes with raw, enable, injection and masked status.
   m_vlsit_i2s_irq #(
     .PARA_I2S_IRQ_N (LPARA_IRQ_N)
   ) u_irq (
@@ -541,7 +630,9 @@ module m_vlsit_apb_i2s_top #(
     .i_raw        (w_irq_raw),
     .o_sts        (w_irq_sts),
     .o_irq_any    (w_irq_any),
-    .o_int        (o_int_i2s)
+    .o_int        (o_int_i2s),
+    .o_int_tx     (o_int_i2s_tx),
+    .o_int_rx     (o_int_i2s_rx)
   );
 
   // Transmit unit: configuration crossing, FIFO, frame engine, serializer and DMA handshake.
@@ -549,7 +640,7 @@ module m_vlsit_apb_i2s_top #(
     logic w_en_s;
     logic w_flush_ev;
     logic w_srst_ev;
-    logic [3:0] w_ev_mclk;
+    logic [4:0] w_ev_mclk;
     logic w_snap_valid;
     logic w_snap_take;
     logic w_mask_valid;
@@ -572,6 +663,13 @@ module m_vlsit_apb_i2s_top #(
     logic [15:0] w_cfg_div;
     logic [15:0] w_cfg_tmo;
     logic [31:0] w_cfg_mask;
+    logic w_cfg_mono;
+    logic w_cfg_padz;
+    logic w_cfg_sext;
+    logic w_cfg_grp;
+    logic w_cfg_lpbk;
+    logic [PARA_I2S_TX_LINES-1:0] w_cfg_line;
+    logic [15:0] w_cfg_sil;
     logic [31:0] w_mask_data;
     logic w_busy_mclk;
     logic [5:0] w_words_pf;
@@ -593,16 +691,26 @@ module m_vlsit_apb_i2s_top #(
     logic w_nx_slot_en;
     logic w_nx_bit_vld;
     logic w_nx_pack_hi;
+    logic w_nx_rep;
+    logic w_nx_mute;
+    logic w_mute_s;
+    logic w_padz;
+    logic w_lpbk;
+    logic [PARA_I2S_TX_LINES-1:0] w_line;
+    logic w_skip;
+    logic w_starve;
     logic w_ev_sync;
     logic w_ev_hung;
     logic w_ev_frm;
     logic [PARA_I2S_TX_LINES-1:0] w_sdo;
 
-    // Event vector to the APB domain: underrun, sync error, hung clock, frame done.
-    assign w_ev_mclk = {w_ev_frm, w_ev_hung, w_ev_sync, w_und_q};
+    // Event vector to the APB domain: underrun, sync error, hung clock, frame done. A
+    // transmitter has no silence event.
+    assign w_ev_mclk = {1'b0, w_ev_frm, w_ev_hung, w_ev_sync, w_und_q};
 
     // Configuration crossing of the transmit unit.
     m_vlsit_i2s_cfgsync #(
+      .PARA_I2S_LINES      (PARA_I2S_TX_LINES),
       .PARA_I2S_SYNC_DEPTH (PARA_I2S_SYNC_DEPTH)
     ) u_cfgsync_tx (
       .i_clk_apb    (i_clk_apb),
@@ -627,6 +735,14 @@ module m_vlsit_apb_i2s_top #(
       .i_div        (w_i2s_tx_clk_div),
       .i_tmo        (w_i2s_tx_tmo_tmo),
       .i_mask       (w_i2s_tx_mask_mask),
+      .i_mono       (w_i2s_tx_ctrl_mono),
+      .i_padz       (w_i2s_tx_ctrl_padz),
+      .i_sext       (1'b0),
+      .i_grp        (w_i2s_tx_ctrl_grp),
+      .i_lpbk       (w_i2s_ctrl_lpbk),
+      .i_line       (w_tx_line[PARA_I2S_TX_LINES-1:0]),
+      .i_sil        (16'd0),
+      .i_mute       (w_i2s_tx_ctrl_mute),
       .i_flush_req  (w_tx_flush_req),
       .i_srst_req   (w_tx_srst_req),
       .i_flag_clr   (w_tx_flag_clr),
@@ -637,6 +753,7 @@ module m_vlsit_apb_i2s_top #(
       .i_clk_mclk   (i_clk_mclk),
       .i_rst_n_mclk (w_rst_n_mclk),
       .o_en_s       (w_en_s),
+      .o_mute_s     (w_mute_s),
       .o_flush_ev   (w_flush_ev),
       .o_srst_ev    (w_srst_ev),
       .i_ev_mclk    (w_ev_mclk),
@@ -663,6 +780,13 @@ module m_vlsit_apb_i2s_top #(
       .o_cfg_div    (w_cfg_div),
       .o_cfg_tmo    (w_cfg_tmo),
       .o_cfg_mask   (w_cfg_mask),
+      .o_cfg_mono   (w_cfg_mono),
+      .o_cfg_padz   (w_cfg_padz),
+      .o_cfg_sext   (w_cfg_sext),
+      .o_cfg_grp    (w_cfg_grp),
+      .o_cfg_lpbk   (w_cfg_lpbk),
+      .o_cfg_line   (w_cfg_line),
+      .o_cfg_sil    (w_cfg_sil),
       .o_mask_data  (w_mask_data)
     );
 
@@ -681,11 +805,13 @@ module m_vlsit_apb_i2s_top #(
       .i_flush      (w_tx_flush_req),
       .o_flush_done (w_tx_flush_done),
       .o_level      (w_tx_level),
+      .i_nline_apb  (w_tx_nline),
       .i_clk_mclk   (i_clk_mclk),
       .i_rst_n_mclk (w_rst_n_mclk),
       .i_rd_en      (w_rd_en),
       .i_pop_slot   (w_pop_slot),
       .i_words_pf   (w_words_pf),
+      .i_line_mclk  (w_line),
       .o_rd_data    (w_rd_data),
       .o_rd_empty   (w_rd_empty),
       .o_rd_ready   (w_rd_ready)
@@ -693,13 +819,18 @@ module m_vlsit_apb_i2s_top #(
 
     // Frame engine of the transmit unit (instance u_frame_0).
     m_vlsit_i2s_frame #(
+      .PARA_I2S_LINES      (PARA_I2S_TX_LINES),
       .PARA_I2S_SYNC_DEPTH (PARA_I2S_SYNC_DEPTH),
       .PARA_I2S_MASTER_EN  (PARA_I2S_MASTER_EN),
       .PARA_I2S_FMT_EXT_EN (PARA_I2S_FMT_EXT_EN),
       .PARA_I2S_PACK_EN    (PARA_I2S_PACK_EN),
       .PARA_I2S_ONDEM_EN   (PARA_I2S_ONDEM_EN),
       .PARA_I2S_HUNG_EN    (PARA_I2S_HUNG_EN),
-      .PARA_I2S_MAX_SLOTS  (PARA_I2S_MAX_SLOTS)
+      .PARA_I2S_MAX_SLOTS  (PARA_I2S_MAX_SLOTS),
+      .PARA_I2S_FIFO_DEPTH (PARA_I2S_FIFO_DEPTH),
+      .PARA_I2S_RX_UNIT    (32'd0),
+      .PARA_I2S_AUD_EN     (PARA_I2S_AUD_EN),
+      .PARA_I2S_LPBK_EN    (LPARA_CAP_LPBK)
     ) u_frame_0 (
       .i_clk_mclk      (i_clk_mclk),
       .i_rst_n_mclk    (w_rst_n_mclk),
@@ -725,10 +856,20 @@ module m_vlsit_apb_i2s_top #(
       .i_cfg_div       (w_cfg_div),
       .i_cfg_tmo       (w_cfg_tmo),
       .i_cfg_mask      (w_cfg_mask),
+      .i_cfg_mono      (w_cfg_mono),
+      .i_cfg_padz      (w_cfg_padz),
+      .i_cfg_sext      (w_cfg_sext),
+      .i_cfg_grp       (w_cfg_grp),
+      .i_cfg_lpbk      (w_cfg_lpbk),
+      .i_cfg_line      (w_cfg_line),
+      .i_cfg_sil       (w_cfg_sil),
       .i_mask_data     (w_mask_data),
       .i_en            (w_en_s),
       .i_flush_ev      (w_flush_ev),
       .i_srst_ev       (w_srst_ev),
+      .i_mute          (w_mute_s),
+      .o_grp_rdy       (w_tx_grp_rdy),
+      .i_grp_rdy       (w_rx_grp_rdy),
       .i_bclk_pin      (i_bclk_tx),
       .i_ws_pin        (i_ws_tx),
       .o_bclk          (o_bclk_tx),
@@ -747,18 +888,30 @@ module m_vlsit_apb_i2s_top #(
       .o_pack          (w_pack),
       .o_tri           (w_tri),
       .o_on            (w_on),
+      .o_padz          (w_padz),
+      .o_sext          (),
+      .o_lpbk          (w_lpbk),
+      .o_line          (w_line),
+      .o_sil           (),
       .o_tick_l        (w_tick_l),
       .o_nx_active     (w_nx_active),
       .o_nx_slot_start (w_nx_slot_start),
       .o_nx_slot_en    (w_nx_slot_en),
       .o_nx_bit_vld    (w_nx_bit_vld),
       .o_nx_pack_hi    (w_nx_pack_hi),
+      .o_nx_rep        (w_nx_rep),
+      .o_nx_mute       (w_nx_mute),
       .o_tick_s        (),
       .o_smp_active    (),
       .o_smp_slot_en   (),
       .o_smp_bit_vld   (),
       .o_smp_last      (),
       .o_smp_pack_hi   (),
+      .o_smp_rep       (),
+      .o_smp_first     (),
+      .o_smp_end       (),
+      .o_skip          (w_skip),
+      .o_starve        (w_starve),
       .o_ev_sync       (w_ev_sync),
       .o_ev_hung       (w_ev_hung),
       .o_ev_frm        (w_ev_frm),
@@ -779,11 +932,18 @@ module m_vlsit_apb_i2s_top #(
       .i_nx_slot_en    (w_nx_slot_en),
       .i_nx_bit_vld    (w_nx_bit_vld),
       .i_nx_pack_hi    (w_nx_pack_hi),
+      .i_nx_rep        (w_nx_rep),
+      .i_nx_mute       (w_nx_mute),
+      .i_skip          (w_skip),
+      .i_starve        (w_starve),
       .i_on            (w_on),
       .i_data_w        (w_data_w),
       .i_align         (w_align),
       .i_pack          (w_pack),
       .i_tri           (w_tri),
+      .i_padz          (w_padz),
+      .i_lpbk          (w_lpbk),
+      .i_line          (w_line),
       .i_rd_data       (w_rd_data),
       .i_rd_empty      (w_rd_empty),
       .o_rd_en         (w_rd_en),
@@ -810,10 +970,11 @@ module m_vlsit_apb_i2s_top #(
     assign w_tx_level      = '0;
     assign w_tx_flush_done = 1'b0;
     assign w_tx_ovr        = 1'b0;
-    assign w_tx_ev_apb     = 4'd0;
+    assign w_tx_ev_apb     = 5'd0;
     assign w_tx_flag_we    = 2'd0;
     assign w_tx_flag_wdata = 2'd0;
     assign w_tx_busy_s     = 1'b0;
+    assign w_tx_grp_rdy    = 1'b1;
     assign w_tx_eff_bclk   = 1'b0;
     assign w_tx_eff_ws     = 1'b0;
     assign w_tx_sdo4       = '0;
@@ -835,7 +996,7 @@ module m_vlsit_apb_i2s_top #(
     logic w_en_s;
     logic w_flush_ev;
     logic w_srst_ev;
-    logic [3:0] w_ev_mclk;
+    logic [4:0] w_ev_mclk;
     logic w_snap_valid;
     logic w_snap_take;
     logic w_mask_valid;
@@ -858,6 +1019,13 @@ module m_vlsit_apb_i2s_top #(
     logic [15:0] w_cfg_div;
     logic [15:0] w_cfg_tmo;
     logic [31:0] w_cfg_mask;
+    logic w_cfg_mono;
+    logic w_cfg_padz;
+    logic w_cfg_sext;
+    logic w_cfg_grp;
+    logic w_cfg_lpbk;
+    logic [PARA_I2S_RX_LINES-1:0] w_cfg_line;
+    logic [15:0] w_cfg_sil;
     logic [31:0] w_mask_data;
     logic w_busy_mclk;
     logic [5:0] w_words_pf;
@@ -877,15 +1045,27 @@ module m_vlsit_apb_i2s_top #(
     logic w_smp_bit_vld;
     logic w_smp_last;
     logic w_smp_pack_hi;
+    logic w_smp_rep;
+    logic w_smp_first;
+    logic w_smp_end;
+    logic w_sext;
+    logic w_lpbk;
+    logic [PARA_I2S_RX_LINES-1:0] w_line;
+    logic [15:0] w_sil;
+    logic w_skip;
+    logic w_starve;
+    logic w_sil_q;
     logic w_ev_sync;
     logic w_ev_hung;
     logic w_ev_frm;
 
-    // Event vector to the APB domain: overrun, sync error, hung clock, frame done.
-    assign w_ev_mclk = {w_ev_frm, w_ev_hung, w_ev_sync, w_ovr_q};
+    // Event vector to the APB domain: overrun, sync error, hung clock, frame done,
+    // silence.
+    assign w_ev_mclk = {w_sil_q, w_ev_frm, w_ev_hung, w_ev_sync, w_ovr_q};
 
     // Configuration crossing of the receive unit; no other unit can block its shared clock.
     m_vlsit_i2s_cfgsync #(
+      .PARA_I2S_LINES      (PARA_I2S_RX_LINES),
       .PARA_I2S_SYNC_DEPTH (PARA_I2S_SYNC_DEPTH)
     ) u_cfgsync_rx (
       .i_clk_apb    (i_clk_apb),
@@ -910,6 +1090,14 @@ module m_vlsit_apb_i2s_top #(
       .i_div        (w_i2s_rx_clk_div),
       .i_tmo        (w_i2s_rx_tmo_tmo),
       .i_mask       (w_i2s_rx_mask_mask),
+      .i_mono       (w_i2s_rx_ctrl_mono),
+      .i_padz       (1'b0),
+      .i_sext       (w_i2s_rx_ctrl_sext),
+      .i_grp        (w_i2s_rx_ctrl_grp),
+      .i_lpbk       (w_i2s_ctrl_lpbk),
+      .i_line       (w_rx_line[PARA_I2S_RX_LINES-1:0]),
+      .i_sil        (w_i2s_rx_sil_nfrm),
+      .i_mute       (1'b0),
       .i_flush_req  (w_rx_flush_req),
       .i_srst_req   (w_rx_srst_req),
       .i_flag_clr   (w_rx_flag_clr),
@@ -920,6 +1108,7 @@ module m_vlsit_apb_i2s_top #(
       .i_clk_mclk   (i_clk_mclk),
       .i_rst_n_mclk (w_rst_n_mclk),
       .o_en_s       (w_en_s),
+      .o_mute_s     (),
       .o_flush_ev   (w_flush_ev),
       .o_srst_ev    (w_srst_ev),
       .i_ev_mclk    (w_ev_mclk),
@@ -946,6 +1135,13 @@ module m_vlsit_apb_i2s_top #(
       .o_cfg_div    (w_cfg_div),
       .o_cfg_tmo    (w_cfg_tmo),
       .o_cfg_mask   (w_cfg_mask),
+      .o_cfg_mono   (w_cfg_mono),
+      .o_cfg_padz   (w_cfg_padz),
+      .o_cfg_sext   (w_cfg_sext),
+      .o_cfg_grp    (w_cfg_grp),
+      .o_cfg_lpbk   (w_cfg_lpbk),
+      .o_cfg_line   (w_cfg_line),
+      .o_cfg_sil    (w_cfg_sil),
       .o_mask_data  (w_mask_data)
     );
 
@@ -961,6 +1157,7 @@ module m_vlsit_apb_i2s_top #(
       .i_wr_data    (w_wr_data),
       .i_flush      (w_flush_ev),
       .i_words_pf   (w_words_pf),
+      .i_line_mclk  (w_line),
       .o_wr_full    (w_wr_full),
       .o_wr_room    (w_wr_room),
       .i_clk_apb    (i_clk_apb),
@@ -969,18 +1166,24 @@ module m_vlsit_apb_i2s_top #(
       .o_rd_data    (w_rx_rdata),
       .o_rd_empty   (w_rx_empty),
       .o_flush_done (w_rx_flush_done),
-      .o_level      (w_rx_level)
+      .o_level      (w_rx_level),
+      .i_nline_apb  (w_rx_nline)
     );
 
     // Frame engine of the receive unit (instance u_frame_1).
     m_vlsit_i2s_frame #(
+      .PARA_I2S_LINES      (PARA_I2S_RX_LINES),
       .PARA_I2S_SYNC_DEPTH (PARA_I2S_SYNC_DEPTH),
       .PARA_I2S_MASTER_EN  (PARA_I2S_MASTER_EN),
       .PARA_I2S_FMT_EXT_EN (PARA_I2S_FMT_EXT_EN),
       .PARA_I2S_PACK_EN    (PARA_I2S_PACK_EN),
       .PARA_I2S_ONDEM_EN   (PARA_I2S_ONDEM_EN),
       .PARA_I2S_HUNG_EN    (PARA_I2S_HUNG_EN),
-      .PARA_I2S_MAX_SLOTS  (PARA_I2S_MAX_SLOTS)
+      .PARA_I2S_MAX_SLOTS  (PARA_I2S_MAX_SLOTS),
+      .PARA_I2S_FIFO_DEPTH (PARA_I2S_FIFO_DEPTH),
+      .PARA_I2S_RX_UNIT    (32'd1),
+      .PARA_I2S_AUD_EN     (PARA_I2S_AUD_EN),
+      .PARA_I2S_LPBK_EN    (LPARA_CAP_LPBK)
     ) u_frame_1 (
       .i_clk_mclk      (i_clk_mclk),
       .i_rst_n_mclk    (w_rst_n_mclk),
@@ -1006,10 +1209,20 @@ module m_vlsit_apb_i2s_top #(
       .i_cfg_div       (w_cfg_div),
       .i_cfg_tmo       (w_cfg_tmo),
       .i_cfg_mask      (w_cfg_mask),
+      .i_cfg_mono      (w_cfg_mono),
+      .i_cfg_padz      (w_cfg_padz),
+      .i_cfg_sext      (w_cfg_sext),
+      .i_cfg_grp       (w_cfg_grp),
+      .i_cfg_lpbk      (w_cfg_lpbk),
+      .i_cfg_line      (w_cfg_line),
+      .i_cfg_sil       (w_cfg_sil),
       .i_mask_data     (w_mask_data),
       .i_en            (w_en_s),
       .i_flush_ev      (w_flush_ev),
       .i_srst_ev       (w_srst_ev),
+      .i_mute          (1'b0),
+      .o_grp_rdy       (w_rx_grp_rdy),
+      .i_grp_rdy       (w_tx_grp_rdy),
       .i_bclk_pin      (i_bclk_rx),
       .i_ws_pin        (i_ws_rx),
       .o_bclk          (o_bclk_rx),
@@ -1028,18 +1241,30 @@ module m_vlsit_apb_i2s_top #(
       .o_pack          (w_pack),
       .o_tri           (),
       .o_on            (w_on),
+      .o_padz          (),
+      .o_sext          (w_sext),
+      .o_lpbk          (w_lpbk),
+      .o_line          (w_line),
+      .o_sil           (w_sil),
       .o_tick_l        (),
       .o_nx_active     (),
       .o_nx_slot_start (),
       .o_nx_slot_en    (),
       .o_nx_bit_vld    (),
       .o_nx_pack_hi    (),
+      .o_nx_rep        (),
+      .o_nx_mute       (),
       .o_tick_s        (w_tick_s),
       .o_smp_active    (w_smp_active),
       .o_smp_slot_en   (w_smp_slot_en),
       .o_smp_bit_vld   (w_smp_bit_vld),
       .o_smp_last      (w_smp_last),
       .o_smp_pack_hi   (w_smp_pack_hi),
+      .o_smp_rep       (w_smp_rep),
+      .o_smp_first     (w_smp_first),
+      .o_smp_end       (w_smp_end),
+      .o_skip          (w_skip),
+      .o_starve        (w_starve),
       .o_ev_sync       (w_ev_sync),
       .o_ev_hung       (w_ev_hung),
       .o_ev_frm        (w_ev_frm),
@@ -1050,25 +1275,39 @@ module m_vlsit_apb_i2s_top #(
     m_vlsit_i2s_rxdes #(
       .PARA_I2S_LINES      (PARA_I2S_RX_LINES),
       .PARA_I2S_PACK_EN    (PARA_I2S_PACK_EN),
-      .PARA_I2S_SYNC_DEPTH (PARA_I2S_SYNC_DEPTH)
+      .PARA_I2S_SYNC_DEPTH (PARA_I2S_SYNC_DEPTH),
+      .PARA_I2S_AUD_EN     (PARA_I2S_AUD_EN),
+      .PARA_I2S_LPBK_EN    (LPARA_CAP_LPBK)
     ) u_rxdes (
       .i_clk_mclk    (i_clk_mclk),
       .i_rst_n_mclk  (w_rst_n_mclk),
       .i_sdi         (w_sdi4[PARA_I2S_RX_LINES-1:0]),
+      .i_lpbk_sd     (w_tx_sdo4[PARA_I2S_RX_LINES-1:0]),
+      .i_lpbk        (w_lpbk),
       .i_tick_s      (w_tick_s),
       .i_smp_active  (w_smp_active),
       .i_smp_slot_en (w_smp_slot_en),
       .i_smp_bit_vld (w_smp_bit_vld),
       .i_smp_last    (w_smp_last),
       .i_smp_pack_hi (w_smp_pack_hi),
+      .i_smp_rep     (w_smp_rep),
+      .i_smp_first   (w_smp_first),
+      .i_smp_end     (w_smp_end),
+      .i_skip        (w_skip),
+      .i_starve      (w_starve),
+      .i_on          (w_on),
       .i_data_w      (w_data_w),
       .i_align       (w_align),
       .i_pack        (w_pack),
+      .i_sext        (w_sext),
+      .i_line        (w_line),
+      .i_sil         (w_sil),
       .i_wr_full     (w_wr_full),
       .o_wr_en       (w_wr_en),
       .o_wr_data     (w_wr_data),
       .o_ovr         (w_ovr),
-      .o_ovr_q       (w_ovr_q)
+      .o_ovr_q       (w_ovr_q),
+      .o_sil_q       (w_sil_q)
     );
   end else begin : gen_no_rx
     // Tie-off of the absent receive unit: results and pins are 0 (DEC-019).
@@ -1076,10 +1315,11 @@ module m_vlsit_apb_i2s_top #(
     assign w_rx_empty      = '1;
     assign w_rx_level      = '0;
     assign w_rx_flush_done = 1'b0;
-    assign w_rx_ev_apb     = 4'd0;
+    assign w_rx_ev_apb     = 5'd0;
     assign w_rx_flag_we    = 2'd0;
     assign w_rx_flag_wdata = 2'd0;
     assign w_rx_busy_s     = 1'b0;
+    assign w_rx_grp_rdy    = 1'b1;
     assign w_rx_eff_bclk   = 1'b0;
     assign w_rx_eff_ws     = 1'b0;
     assign o_bclk_rx       = 1'b0;

@@ -1,46 +1,48 @@
-# APB I2S testbench (verification only). Run from this folder with GNU make (C:\Users\PC\Tools\msys64\usr\bin\make.exe)
-# or run the scripts directly with sh. PY is a Python 3 with only the standard library.
+# APB I2S testbench (verification only). Run from this folder with GNU make: make -f verificationMakefile <target>,
+# or run the scripts directly with sh. Needs Verilator 5.x (VERILATOR, default from PATH) and Python 3 (PY).
+# I2S_OUT selects the output folder of every target (default: this folder).
 #
-#   make quick      one build, the synthesis branch and three metastability seeds of the full configuration
-#   make regress    quick plus the configuration matrix (logs/cdc, logs/matrix, logs/summary.txt)
-#   make wf         the 17 waveform scenarios, WaveJSON/SVG and the comparison with the figures (waveforms_sim)
-#   make cov        build with coverage, three seeds, merged report (logs/coverage_report.md)
-#   make mutants    17 injected-bug copies of the RTL and the suite against each (logs/mutants.txt)
-#   make evidence   vlsit_sim_evidence.py check of the waveform evidence and the CDC logs
-#   make clean      remove build/ and the generated logs
+#   quick      three metastability seeds and the synthesis branch of the full configuration
+#   regress    quick plus the configuration matrix and the illegal builds (logs/summary.txt)
+#   illegal    TEST-036 only
+#   wf         the 21 waveform scenarios and the comparison with the figures (waveforms_sim)
+#   cov        build with coverage, three seeds, merged report (logs/coverage_report.md)
+#   mutants    injected-bug copies of the RTL and the suite against each (logs/mutants.txt)
+#   clean      remove the generated folders
 
 SH        ?= sh
-PY        ?= C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe
-SKILL     ?= C:/Users/PC/.claude/skills/vlsit-rtl-generator/scripts
-SPEC      ?= ../spec/VLSIT_APB_I2S_HDS.md
-COVTOOLS  ?= C:/Tools/oss-cad-suite/bin
+PY        ?= python3
+VERILATOR ?= verilator
+VCOV      ?= verilator_coverage
+I2S_OUT   ?= $(CURDIR)
+GRPS      ?= A B C D E F G H I J K L
+export PY VERILATOR I2S_OUT GRPS
 
-.PHONY: quick regress wf cov mutants evidence clean
+.PHONY: quick regress illegal wf cov mutants clean
 
 quick:
-	$(SH) ./regress.sh quick
+	$(SH) ./verificationregress.sh quick
 
 regress:
-	$(SH) ./regress.sh
+	$(SH) ./verificationregress.sh
+
+illegal:
+	$(SH) ./verificationillegal.sh
 
 wf:
-	PY="$(PY)" $(SH) ./run_wf.sh
-	$(PY) tools/wf_report.py
-	for f in waveforms_sim/wf_*.json; do $(PY) C:/Users/PC/.claude/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py render $$f --out waveforms_sim/$$(basename $$f .json).svg --force; done
+	$(SH) ./verificationrun_wf.sh
 
 cov:
-	$(SH) ./build.sh cov --cov
-	mkdir -p logs/cov
-	cd logs/cov && for s in 1 2 3; do ../../build/cov/Vtb_i2s.exe +TEST=ALL +SEED=$$s +N=40 +AFIFO_MSYNC_SEED=$$s +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=$$s > cov_run_s$$s.log 2>&1; cp coverage.dat coverage_s$$s.dat; done
-	cd logs/cov && $(COVTOOLS)/verilator_coverage_bin.exe --write merged.dat coverage_s1.dat coverage_s2.dat coverage_s3.dat
-	$(PY) tools/cov_report.py logs/cov/merged.dat > logs/coverage_report.md
+	mkdir -p $(I2S_OUT)/logs/cov
+	for g in $(GRPS); do $(SH) ./verificationbuild.sh cov_$$g --cov --group=$$g || exit 1; \
+	  for s in 1 2 3; do $(I2S_OUT)/build/cov_$$g/Vtb_i2s +TEST=ALL +SEED=$$s +N=40 +AFIFO_MSYNC_SEED=$$s +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=$$s \
+	    +verilator+coverage+file+$(I2S_OUT)/logs/cov/coverage_$${g}_s$$s.dat > $(I2S_OUT)/logs/cov/cov_run_$${g}_s$$s.log 2>&1; done; done
+	cd $(I2S_OUT)/logs/cov && $(VCOV) --write merged.dat coverage_*_s*.dat
+	$(PY) legacy_tools/cov_report.py $(I2S_OUT)/logs/cov/merged.dat > $(I2S_OUT)/logs/coverage_report.md
 
 mutants:
-	$(PY) tools/mutate.py make
-	$(SH) ./run_mutants.sh
-
-evidence:
-	$(PY) $(SKILL)/vlsit_sim_evidence.py check $(SPEC) waveforms_sim --logs logs/cdc
+	$(PY) legacy_tools/mutate.py make
+	$(SH) ./verificationrun_mutants.sh
 
 clean:
-	rm -rf build mutants logs/cdc logs/matrix logs/wf logs/mutants logs/cov logs/summary.txt
+	rm -rf $(I2S_OUT)/build $(I2S_OUT)/mutants $(I2S_OUT)/waveforms_sim $(I2S_OUT)/logs
