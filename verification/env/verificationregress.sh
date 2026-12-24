@@ -3,7 +3,7 @@
 #   cdc     : metastability model with seeds 1, 2, 3 and the synthesis branch (logs/cdc/)
 #   matrix  : build configurations of the design parameters (logs/matrix/)
 #   illegal : illegal parameter sets are rejected at elaboration (logs/illegal.txt)
-# The test groups A to L are built and run separately, PAR of them at the same time. logs/summary.txt has one line per run;
+# The test groups A to M are built and run separately, PAR of them at the same time. logs/summary.txt has one line per run;
 # the exit code is 0 only when every run passed. An assertion that a group does not reach is counted in the log of that
 # group as "never exercised"; another group may reach it. The builds stay in build/ (see the target clean).
 # Environment: see verificationbuild.sh; N = iterations of the random test (default 20); GRPS = test groups (default all);
@@ -32,7 +32,7 @@ LIST="$OUT/logs/jobs.txt"
 : > "$LIST"
 cfg() {   # dir name seeds args...
   d=$1; nm=$2; sd=$3; shift 3
-  for g in ${GRPS:-A B C D E F G H I J K L}; do echo "$d $nm $g $sd $*" >> "$LIST"; done
+  for g in ${GRPS:-A B C D E F G H I J K L M}; do echo "$d $nm $g $sd $*" >> "$LIST"; done
 }
 cfg cdc full 1,2,3
 cfg cdc full_syn 1 --syn

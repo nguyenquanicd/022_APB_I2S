@@ -15,7 +15,7 @@ PY        ?= python3
 VERILATOR ?= verilator
 VCOV      ?= verilator_coverage
 I2S_OUT   ?= $(CURDIR)
-GRPS      ?= A B C D E F G H I J K L
+GRPS      ?= A B C D E F G H I J K L M
 export PY VERILATOR I2S_OUT GRPS
 
 .PHONY: quick regress illegal wf cov mutants clean

@@ -197,7 +197,7 @@ State of each requirement: trigger, observable result, clock, configuration, sou
 | ID | Requirement using shall/should/may | Source | Applies to | Verification method |
 |---|---|---|---|---|
 | REQ-FUNC-001 | After reset both units shall be stopped: the data outputs shall be low, every output enable low, and the bit clock and frame sync outputs low. | REF-006 §3.0; DEC-006 | All | Reset test |
-| REQ-FUNC-002 | The transmit unit and the receive unit shall start and stop independently; setting the enable bit shall latch the configuration of the unit, and a later change of a configuration register shall not affect the running unit, except the slot mask. | DEC-006 | All | Simulation |
+| REQ-FUNC-002 | The transmit unit and the receive unit shall start and stop independently; setting the enable bit shall latch the configuration of the unit, and a later change of a configuration register shall not affect the running unit, except the slot mask. When the enable bit is cleared and set again before the unit has stopped, any number of times and at any ratio of the two clocks, the unit shall stop at the end of its frame and start with the register values present at that start. | DEC-006 | All | Simulation |
 | REQ-FUNC-003 | A frame shall consist of nslot slots of slot_w bit clocks; each slot shall carry data_w valid bits MSB first, in two's complement, and the rest of the slot shall be zero (transmit) or ignored (receive). | REF-006 §3.1; REF-008 §58.3.3 | All | Simulation |
 | REQ-FUNC-004 | The Philips I2S preset shall make the frame sync active low for the first half of the frame (left channel) and high for the second half, and shall change the frame sync one bit clock before the MSB. | REF-006 §3.0, §3.1, §3.2 | Preset 1 | Simulation, waveform check |
 | REQ-FUNC-005 | The left-justified preset shall be the I2S preset with the frame sync changing together with the MSB. | REF-007 §28.5.2 | Preset 2 | Simulation |
@@ -222,7 +222,7 @@ State of each requirement: trigger, observable result, clock, configuration, sou
 | REQ-FUNC-024 | The frame-done cause shall be set at the end of every frame of the unit chosen by the frame-source bit. | DEC-003 | All | Simulation Version 1.1 adds the cause rx_sil and two outputs (DEC-025, DEC-029). |
 | REQ-FUNC-025 | The unit soft reset and the global soft reset shall reset the state, the FIFO and the status flags and keep the configuration. | REF-008 §58.3.8 | All | Simulation |
 | REQ-FUNC-026 | The busy flag of a unit shall be high from the enable until the unit has finished its last frame after a disable. | DEC-006 | All | Simulation |
-| REQ-FUNC-027 | A disabled unit shall finish the frame it is in before it stops. | REF-008 §58.3.1 | All | Simulation |
+| REQ-FUNC-027 | A disabled unit shall finish the frame it is in before it stops. A master that has already started the frame sync of the next frame shall send that frame completely before it stops. | REF-008 §58.3.1 | All | Simulation |
 | REQ-FUNC-028 | With the DMA enable bit set, each unit shall raise its request while its watermark condition holds, keep it until the acknowledge, drop it when the acknowledge is high, and raise it again after the acknowledge falls only if the condition still holds. | REF-001 §2.11.1.10 | PARA_I2S_DMA_EN = 1 | Simulation |
 | REQ-FUNC-029 | The single signal of a direction shall be high while the transmit FIFO has at least one free word or the receive FIFO at least one valid word, shall be low while the acknowledge is high, and shall return when the acknowledge falls if the condition holds. | REF-001 §2.11.1.10.2 | PARA_I2S_DMA_EN = 1 | Simulation |
 | REQ-FUNC-030 | A write to the transmit data register shall push one word; a write to a full FIFO shall be dropped and set the transmit overrun cause; a read of the receive data register shall pop one word; a read of an empty FIFO shall return 0. | DEC-002 | All | Simulation |
@@ -256,7 +256,7 @@ State of each requirement: trigger, observable result, clock, configuration, sou
 | REQ-RESET-001 | `i_rst_n_apb` shall reset the APB-domain logic and all registers; `i_rst_n_mclk` shall reset the master clock domain logic; both shall assert asynchronously and release synchronously inside the IP. | DEC-007 | All | Reset test |
 | REQ-RESET-002 | After reset the FIFOs shall be empty and the status flags clear. | DEC-006 | All | Reset test |
 | REQ-CDC-001 | FIFO data shall cross between the clock domains through a Gray-pointer asynchronous FIFO or an equivalent approved structure. | DEC-008 | All | CDC analysis |
-| REQ-CDC-002 | The configuration of a unit shall cross to the master clock domain as one snapshot through a handshake when the unit is enabled; the slot mask shall cross at each frame boundary through a handshake. | DEC-008 | All | CDC analysis |
+| REQ-CDC-002 | The configuration of a unit shall cross to the master clock domain as one snapshot through a handshake when the unit is enabled and stopped; the slot mask shall cross at each frame boundary through a handshake. | DEC-008 | All | CDC analysis |
 | REQ-CDC-003 | Events and flags of the master clock domain shall cross to the APB domain through pulse or level synchronizers of PARA_I2S_SYNC_DEPTH stages. | DEC-008 | All | CDC analysis |
 | REQ-CDC-004 | No combinational logic shall be placed between a source flop and the first synchronizer stage. | REF-003 CLK-01 | All | Lint, CDC analysis |
 | REQ-PARAM-001 | Illegal parameter combinations (section 8) shall be rejected at elaboration. | Section 8 | All | Elaboration |
@@ -880,7 +880,7 @@ Fixed architectural choices (section 20): the CSR is the generated APB4 block wi
 
 ### 5.3 Transaction and dataflow
 
-**Configuration and start.** Software programs the registers of a unit (frame, sync, clock, mask, FIFO, timeout), fills the transmit FIFO, and sets the enable bit of the unit. The rising edge of the enable bit sends one snapshot of all configuration fields to the master domain through a handshake; the frame engine leaves OFF only when the snapshot has arrived.
+**Configuration and start.** Software programs the registers of a unit (frame, sync, clock, mask, FIFO, timeout), fills the transmit FIFO, and sets the enable bit of the unit. The rising edge of the enable bit sends one snapshot of all configuration fields to the master domain through a handshake; the frame engine leaves OFF only when the snapshot has arrived. When the enable bit is set again while the unit is still stopping, the snapshot waits in the APB domain until the unit has stopped, so it carries the newest register values; clearing the enable bit cancels a waiting start.
 
 **Transmit path.** Software writes the samples of a frame to the transmit data register; each write pushes a word, spread over the lines in the fixed order. At each enabled slot the serializer pops one word per line, takes the data_w valid bits (or two packed samples), shifts them out MSB first on the launch edge of the bit clock, and pads the rest of the slot with zeros. A masked slot is skipped. An empty FIFO sends zeros and raises the underrun cause; with automatic restart the check is made once, at the start of the frame, for all its words (REQ-FUNC-032).
 
@@ -1279,7 +1279,7 @@ With auto restart on, an underrun or overrun causes no transition: the unit stay
 
 | Operation ID | Inputs / preconditions | Processing semantics | Result / completion | Latency / ordering |
 |---|---|---|---|---|
-| OP-001 | Configuration written; enable bit set | The rising edge of the enable sends a snapshot of the configuration to the master domain; `frame` leaves OFF when it arrives | Unit armed | Snapshot latency of the synchronizer, about 2 x PARA_I2S_SYNC_DEPTH cycles |
+| OP-001 | Configuration written; enable bit set | The rising edge of the enable sends a snapshot of the configuration to the master domain; `frame` leaves OFF when it arrives. A unit that is still stopping gets the snapshot after its stop | Unit armed | Snapshot latency of the synchronizer, about 2 x PARA_I2S_SYNC_DEPTH cycles |
 | OP-002 | Enable bit cleared | The unit finishes the running frame and returns to OFF; busy falls | Unit stopped | End of the current frame |
 | OP-003 | Transmit unit running, master | Frame engine counts bits, makes bit clock and frame sync, serializer shifts words out MSB first on the launch edge, pads with zeros | Frame sent | One word per line at each enabled slot start |
 | OP-004 | Receive unit running, slave | Frame engine detects frame start from the external sync, deserializer samples on the sample edge, pushes one word per line at each enabled slot | Words in the FIFO | Word pushed at the end of each enabled slot |
@@ -1495,7 +1495,7 @@ Time base of the waveforms: the cell of each figure is named in its caption (one
   {"name": "i_clk_mclk", "wave": "p..........................................."},
   {"name": "i2s_tx_ctrl.en", "wave": "00111111111111111111111111111111111111111111"},
   {"name": "w_snap_valid", "wave": "00000000100000000000000000000000000000000000"},
-  {"name": "w_en_s", "wave": "00001111111111111111111111111111111111111111"},
+  {"name": "w_en_s", "wave": "00000111111111111111111111111111111111111111"},
   {"name": "w_fsm_frame_state", "wave": "=........=...=..............................", "data": ["OFF", "ARM", "RUN"]},
   {"name": "i2s_sts.tx_busy", "wave": "00111111111111111111111111111111111111111111"},
   {"name": "o_bclk_tx_oe", "wave": "00000000001111111111111111111111111111111111"},
@@ -1659,10 +1659,10 @@ Time base of the waveforms: the cell of each figure is named in its caption (one
 {"signal": [
   {"name": "i_clk_mclk", "wave": "p................................................................................................................................."},
   {"name": "w_en_s", "wave": "1111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"},
-  {"name": "w_fsm_frame_state", "wave": "=....=.................................................=..........................................................................", "data": ["RUN", "STOP", "OFF"]},
-  {"name": "i2s_sts.tx_busy", "wave": "1111111111111111111111111111111111111111111111111111111110000000000000000000000000000000000000000000000000001111111111111111100000"},
-  {"name": "w_flush_ev", "wave": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000"},
-  {"name": "w_tx_level", "wave": "=........................=...................................................................................=..............==....", "data": ["3", "2", "0", "2", "0"]}
+  {"name": "w_fsm_frame_state", "wave": "=....=...............................................=............................................................................", "data": ["RUN", "STOP", "OFF"]},
+  {"name": "i2s_sts.tx_busy", "wave": "1111111111111111111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000111111111111111110000000"},
+  {"name": "w_flush_ev", "wave": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000"},
+  {"name": "w_tx_level", "wave": "=......................=...................................................................................=..............==......", "data": ["3", "2", "0", "2", "0"]}
  ],
  "head": {"text": "WF-016 OP-002 and OP-015 Unit stop, busy and flush (corner)"},
  "foot": {"text": "Cell = one master clock cycle. Clearing the enable finishes the running frame (STOP), busy falls at its end, and a flush empties the FIFO; busy is high again while the flush is pending (ASM-019)."},
@@ -2062,6 +2062,12 @@ Levels: block simulation of each module and of the top with a serial BFM that pl
 | TEST-036 | REQ-PARAM-001 | Elaborate 12 illegal and 6 legal parameter sets | Illegal sets rejected, legal sets accepted | Elaboration | Script |
 | TEST-037 | REQ-FUNC-025, REQ-FUNC-026 | Stop the bit clock of a slave, disable it, then write the soft reset | Busy until the soft reset | Directed | All |
 | TEST-038 | REQ-PARAM-002 | Use the version 1.1 fields of a build without the options | No effect | Directed | Options off |
+| TEST-040 | REQ-FUNC-002, REQ-FUNC-026, REQ-FUNC-027, REQ-CDC-002 | Disable a running master and enable it again once or twice before its frame ends, also with an APB clock about five times faster than the master clock and at 0 to 60 APB cycles after the start; take a waiting enable back | The unit runs with the configuration of the last enable | Directed | All with a master |
+| TEST-041 | REQ-FUNC-004 | Run the reserved frame formats 6 and 7 in both roles | Philips frames | Directed | All |
+| TEST-042 | REQ-FUNC-022, REQ-ERR-001 | Leave out one frame sync of a slave | Sync flag and cause; the stream goes on at the next frame sync | Directed | All |
+| TEST-043 | REQ-FUNC-023 | Stop the bit clock of a slave longer than the timeout, then restart it | Hung flag and cause; no loss | Directed | All |
+| TEST-044 | REQ-FUNC-014, REQ-FUNC-015, REQ-FUNC-026 | Disable a unit in the error state; flush an enabled receiver in the error state | Busy falls; a new stream starts with the first slot | Directed | All |
+| TEST-045 | REQ-FUNC-027 | Disable a master at every place of a frame, formats 0 to 5, both units | Every frame sync has its complete frame | Directed | All with a master |
 
 Cover reset and release, minimum and maximum parameters, back-to-back frames, simultaneous push and pop, errors, invalid programming values and boundary FIFO levels in every test that applies.
 
@@ -2192,7 +2198,7 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | Requirement ID | RTL module/location | Test/property | Verification method / analysis | Configuration |
 |---|---|---|---|---|
 | REQ-FUNC-001 | u_frame_0, u_frame_1, u_txser | TEST-001 | Reset test | All |
-| REQ-FUNC-002 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1 | TEST-002 | Simulation | All |
+| REQ-FUNC-002 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1 | TEST-002, TEST-040 | Simulation | All |
 | REQ-FUNC-003 | u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-003, TEST-004 | Simulation | All |
 | REQ-FUNC-004 | u_frame_0, u_frame_1 | TEST-003 | Simulation, waveform check | Preset 1 |
 | REQ-FUNC-005 | u_frame_0, u_frame_1 | TEST-005 | Simulation | Preset 2 |
@@ -2217,7 +2223,7 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | REQ-FUNC-024 | u_irq, u_cfgsync_tx, u_cfgsync_rx | TEST-016 | Simulation | All |
 | REQ-FUNC-025 | u_regctl, u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1 | TEST-020 | Simulation | All |
 | REQ-FUNC-026 | u_frame_0, u_frame_1 | TEST-002 | Simulation | All |
-| REQ-FUNC-027 | u_frame_0, u_frame_1 | TEST-002 | Simulation | All |
+| REQ-FUNC-027 | u_frame_0, u_frame_1 | TEST-002, TEST-040, TEST-045 | Simulation | All |
 | REQ-FUNC-028 | u_dmahs_tx, u_dmahs_rx | TEST-017 | Simulation | PARA_I2S_DMA_EN = 1 |
 | REQ-FUNC-029 | u_dmahs_tx, u_dmahs_rx | TEST-017 | Simulation | PARA_I2S_DMA_EN = 1 |
 | REQ-FUNC-030 | u_regctl, u_txfifo, u_rxfifo | TEST-007 | Simulation | All |
@@ -2251,7 +2257,7 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | REQ-RESET-001 | u_rstsync_apb, u_rstsync_mclk | TEST-001 | Reset test | All |
 | REQ-RESET-002 | u_rstsync_apb, u_rstsync_mclk, u_txfifo, u_rxfifo | TEST-001 | Reset test | All |
 | REQ-CDC-001 | u_cfgsync_tx, u_cfgsync_rx, u_txfifo, u_rxfifo | TEST-021 | CDC analysis | All |
-| REQ-CDC-002 | u_cfgsync_tx, u_cfgsync_rx, u_txfifo, u_rxfifo | TEST-021 | CDC analysis | All |
+| REQ-CDC-002 | u_cfgsync_tx, u_cfgsync_rx, u_txfifo, u_rxfifo | TEST-021, TEST-040 | CDC analysis | All |
 | REQ-CDC-003 | u_cfgsync_tx, u_cfgsync_rx, u_txfifo, u_rxfifo | TEST-021 | CDC analysis | All |
 | REQ-CDC-004 | u_cfgsync_tx, u_cfgsync_rx, u_txfifo, u_rxfifo | TEST-021 | Lint, CDC analysis | All |
 | REQ-PARAM-001 | m_vlsit_apb_i2s_top | TEST-022, TEST-036 | Elaboration | All |

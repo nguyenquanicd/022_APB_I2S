@@ -290,6 +290,7 @@ module m_vlsit_i2s_frame #(
   logic w_started;
   logic w_wrapped;
   logic w_cont_ok;
+  logic w_commit_run;
   logic w_go_now;
   logic w_need_ready;
   logic w_ready_ok;
@@ -551,6 +552,9 @@ module m_vlsit_i2s_frame #(
   // (early formats) or the decision of this tick (late formats); a slave continues unless the
   // frame sync was missed.
   assign w_cont_ok = w_master ? (w_early ? reg_commit : w_go_now) : ~w_miss;
+  // Frame sync of the next frame already sent (early formats of a master): that frame follows even
+  // when the enable has fallen since (BUG-011).
+  assign w_commit_run = w_master & w_early & reg_commit;
 
   // Frame sync window and checks of a slave: the active edge is expected in the bit that follows
   // the launch tick of the window position. A missing edge or an edge outside the window is a
@@ -639,9 +643,9 @@ module m_vlsit_i2s_frame #(
             end
           end else begin
             w_wrapped = 1'b1;
-            if (reg_fsm_frame_current_state == ENUM_ST_STOP) begin
+            if ((reg_fsm_frame_current_state == ENUM_ST_STOP) && !w_commit_run) begin
               w_state_pre = ENUM_ST_OFF;
-            end else if (w_cont_ok && i_en) begin
+            end else if (w_cont_ok && (i_en || w_commit_run)) begin
               w_slot_nxt = 6'd0;
               w_bit_nxt  = 6'd0;
               w_mask_take_c = i_mask_valid;

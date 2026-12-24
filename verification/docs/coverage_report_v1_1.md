@@ -1,0 +1,32 @@
+# Code coverage (Verilator, --coverage-line --coverage-toggle, merged over the runs of logs/cov)
+
+Status: `baseline_only` (no target was set by the designer). Metrics: line, branch and toggle; Verilator records branch points with the line instrumentation (they are part of the line column) and has no separate condition metric. Toggle counts each rising and falling transition of a bit as one point.
+
+| Scope | Line | Branch | Toggle |
+|---|---|---|---|
+| DUT own RTL (rtl/*.sv) | 450 / 453 = 99.3% | n/a | 7456 / 9368 = 79.6% |
+| generated CSR (APB-CSR-Generator) | 160 / 160 = 100.0% | n/a | 2829 / 4878 = 58.0% |
+| reused library (000_Common, 001, 010) | 181 / 197 = 91.9% | n/a | 4283 / 6620 = 64.7% |
+| testbench | 1016 / 1341 = 75.8% | n/a | 901 / 1658 = 54.3% |
+
+DUT own RTL, a point counted once and covered when any instance reaches it: line 323 / 325 = 99.4%, toggle 6455 / 7974 = 81.0%.
+
+## Per file of the DUT own RTL
+
+| File | Line | Branch | Toggle |
+|---|---|---|---|
+| m_vlsit_apb_i2s_top.sv | n/a | n/a | 1821 / 2408 = 75.6% |
+| m_vlsit_i2s_cfgsync.sv | 26 / 26 = 100.0% | n/a | 1038 / 1238 = 83.8% |
+| m_vlsit_i2s_dmahs.sv | 20 / 21 = 95.2% | n/a | 30 / 30 = 100.0% |
+| m_vlsit_i2s_frame.sv | 254 / 256 = 99.2% | n/a | 2108 / 2788 = 75.6% |
+| m_vlsit_i2s_irq.sv | 6 / 6 = 100.0% | n/a | 197 / 208 = 94.7% |
+| m_vlsit_i2s_regctl.sv | 61 / 61 = 100.0% | n/a | 370 / 546 = 67.8% |
+| m_vlsit_i2s_rxdes.sv | 25 / 25 = 100.0% | n/a | 674 / 740 = 91.1% |
+| m_vlsit_i2s_rxfifo.sv | 24 / 24 = 100.0% | n/a | 348 / 440 = 79.1% |
+| m_vlsit_i2s_txfifo.sv | 21 / 21 = 100.0% | n/a | 344 / 440 = 78.2% |
+| m_vlsit_i2s_txser.sv | 13 / 13 = 100.0% | n/a | 526 / 530 = 99.2% |
+
+## Uncovered line and branch points of the DUT own RTL
+
+- `m_vlsit_i2s_dmahs.sv`: 70(l)
+- `m_vlsit_i2s_frame.sv`: 673(l)

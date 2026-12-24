@@ -5,7 +5,7 @@
 // Plusargs: +TEST=<name|ALL> +SEED=<n> +N=<random iterations> +APB_PS=<apb period in ps>
 //           +WF=<n> (waveform scenario, writes waveforms_sim/<stem>.vcd) +PROTECT=<0|1>
 // The macro BASE_V10 builds the testbench for the RTL of version 1.0 (before/after runs). The macros GRP_A to
-// GRP_L select test groups for small parallel builds; without one of them every group is built.
+// GRP_M select test groups for small parallel builds; without one of them every group is built.
 `ifndef GRP_SEL
   `define GRP_A
   `define GRP_B
@@ -19,6 +19,7 @@
   `define GRP_J
   `define GRP_K
   `define GRP_L
+  `define GRP_M
   `define GRP_W
 `endif
 module tb_i2s #(
@@ -339,6 +340,7 @@ module tb_i2s #(
   logic dma_en_tx = 0, dma_en_rx = 0;       // shadow of the DMA enable bits written by the tests
   `include "i2s_tests.svh"
   `include "i2s_feat.svh"
+  `include "i2s_cov.svh"
 
   // ---------------------------------------------------------------- DMA protocol checks (SVA-006)
   int dma_hit [1:6];

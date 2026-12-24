@@ -1,0 +1,407 @@
+# apb_i2s - Bug Report - rtl_change
+
+| Item | Value |
+|---|---|
+| Document | `bug_report/vlsit_apb_i2s_rtl_change.md` |
+| IP | VLSIT APB I2S |
+| Top module and RTL baseline | `m_vlsit_apb_i2s_top`; version 1.0 for BUG-001 to BUG-009, commit `91dfab2` for BUG-010 to BUG-012 |
+| Version | 1.1 |
+| Date | 2026-12-25 |
+| Author | AI agent (Claude Opus 5.6) |
+| Evidence documents | `rtl_ip_report.md`, `verification/docs/verificationREADME.md`, `spec/VLSIT_APB_I2S_HDS.md` |
+
+**How to read this report.** It holds the bugs found by the step `rtl_change`. Each bug has one table and appears in no other step report. The overall report in the `spec/` folder lists the bugs of all steps with their history. The author fills the analysis rows, writes `Pending` in `Engineer Confirmation` and leaves `Engineer`, `Date` and `Resolution` empty; only the engineer who decides fills them.
+
+Allowed `Engineer Confirmation` values: `Pending` (author), `Fix RTL`, `Fix SDC`, `Fix setup`, `Update document`, `Waive`, `Need more info`.
+
+Allowed `Classification` values: `RTL defect`, `Specification defect`, `Specification ambiguity`, `Constraint defect`, `Testbench defect`, `Tool or flow issue`, `Not a defect`.
+
+Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
+
+## 1. Index
+
+| Bug ID | Title | Severity | Classification | Proposed action | Engineer Confirmation | Status |
+|---|---|---|---|---|---|---|
+| BUG-001 | Restart after an error leaves the frame grid | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-002 | Data line is driven outside the frame with tri-state selected | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-003 | A frame larger than the FIFO never starts | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-004 | Illegal parameter sets are accepted | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-005 | File list is not complete | Low | Tool or flow issue | Fix setup | Fix setup | Closed |
+| BUG-006 | Verification scripts do not run in the present folder structure | Low | Tool or flow issue | Fix setup | Fix setup | Closed |
+| BUG-007 | A disabled slave with a stopped bit clock stays busy | Low | Specification ambiguity | Update document | Update document | Closed |
+| BUG-008 | Slot order is lost after an error in the middle of a frame | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-009 | First frame of a master is not visible in one clock setting | Low | RTL defect | Waive | Waive | Closed |
+| BUG-010 | A quick disable and enable runs with an old configuration | Medium | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-011 | A frame sync is sent without its frame | Medium | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-012 | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | Need more info | Pending | Open |
+
+## 2. Summary
+
+| Item | Count |
+|---|---|
+| Bugs | 12 |
+| Critical | 1 |
+| High | 2 |
+| Medium | 3 |
+| Low | 6 |
+| Pending confirmation | 1 |
+| Engineer confirmed | 11 |
+| Closed | 9 |
+
+## 3. Bugs
+
+### BUG-001 Restart after an error leaves the frame grid
+
+| Field | Value |
+|---|---|
+| ID | BUG-001 |
+| Title | Restart after an error leaves the frame grid |
+| Source ID | rtl_ip_report.md#PD-001 |
+| Found on | 2026-12-23 |
+| Level | block |
+| Found by | Probe; TEST-024 |
+| Testcase | TEST-024, version 1.0, default build |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/run_b3_I_s1.log:97` |
+| Reproduction | Master with `auto` = 1; let the transmit FIFO run empty once, then refill it |
+| Symptom | 5 of 8 frame starts were off the 128-cycle frame grid |
+| Expected | Restart at a frame boundary (REQ-FUNC-014, REQ-FUNC-015) |
+| Root-cause analysis | Version 1.0, `rtl/m_vlsit_i2s_frame.sv:591`: an error in a running frame sends the engine to ARM at once, and ARM starts a new frame as soon as data are ready |
+| Evidence | Probe with three refill times; TEST-024 on version 1.0 |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | High: clocks and frame syncs seen by the other device become irregular |
+| Proposed action | Fix RTL: admit or skip a frame as a whole and stay in RUN (F-01); TEST-024 |
+| Conclusion | The engine restarted in the middle of the frame grid; corrected with F-01. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-23 |
+| Resolution | commit `91dfab2`; fails before: version 1.0 run of TEST-024; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
+| Status | Closed |
+
+### BUG-002 Data line is driven outside the frame with tri-state selected
+
+| Field | Value |
+|---|---|
+| ID | BUG-002 |
+| Title | Data line is driven outside the frame with tri-state selected |
+| Source ID | rtl_ip_report.md#PD-002 |
+| Found on | 2026-12-23 |
+| Level | block |
+| Found by | Probe; TEST-026 |
+| Testcase | TEST-026, version 1.0, default build |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/run_b3_J_s1.log:97` |
+| Reproduction | Set `tri` = 1 and watch the output enable while the unit waits or is in the error state |
+| Symptom | The output enable was high in 1000 of 1000 cycles without a frame |
+| Expected | The line is released when the unit does not own it (REQ-FUNC-020) |
+| Root-cause analysis | Version 1.0, `rtl/m_vlsit_i2s_txser.sv:108`: the output enable is low only in a masked slot of a running frame |
+| Evidence | Probe; TEST-026 on version 1.0 |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | High: two drivers on a shared data line |
+| Proposed action | Fix RTL: enable the output only in owned slots (F-02); TEST-026 |
+| Conclusion | The line was not released outside a frame; corrected with F-02. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-23 |
+| Resolution | commit `91dfab2`; fails before: version 1.0 run of TEST-026; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
+| Status | Closed |
+
+### BUG-003 A frame larger than the FIFO never starts
+
+| Field | Value |
+|---|---|
+| ID | BUG-003 |
+| Title | A frame larger than the FIFO never starts |
+| Source ID | rtl_ip_report.md#PD-003 |
+| Found on | 2026-12-23 |
+| Level | block |
+| Found by | Probe; TEST-027 |
+| Testcase | TEST-027, version 1.0, default build |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/run_b3_J_s1.log:105` |
+| Reproduction | 32 slots, FIFO depth 16, on-demand mode; fill the FIFO |
+| Symptom | No frame starts although the FIFO is full; with 16 slots the frame starts |
+| Expected | A frame starts, or the limit is documented |
+| Root-cause analysis | Version 1.0, `rtl/m_vlsit_i2s_txfifo.sv:173` and `rtl/m_vlsit_i2s_rxfifo.sv:203`: a frame larger than the FIFO never becomes ready |
+| Evidence | Probe; TEST-027 on version 1.0 |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: no stream in this setting |
+| Proposed action | Fix RTL: limit the thresholds to the FIFO depth; TEST-027 |
+| Conclusion | The threshold could not be reached; corrected. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-23 |
+| Resolution | commit `91dfab2`; fails before: version 1.0 run of TEST-027; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
+| Status | Closed |
+
+### BUG-004 Illegal parameter sets are accepted
+
+| Field | Value |
+|---|---|
+| ID | BUG-004 |
+| Title | Illegal parameter sets are accepted |
+| Source ID | rtl_ip_report.md#PD-004 |
+| Found on | 2026-12-23 |
+| Level | unit |
+| Found by | Source search; TEST-036 |
+| Testcase | TEST-036, 18 parameter sets |
+| Seed | not applicable |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p2/illegal.txt` |
+| Reproduction | Elaborate the top module with an illegal parameter set |
+| Symptom | Version 1.0 accepts all 12 illegal sets |
+| Expected | Illegal parameters are rejected (REQ-PARAM-001) |
+| Root-cause analysis | Version 1.0, `rtl/m_vlsit_apb_i2s_top.sv:20`: no elaboration check exists |
+| Evidence | TEST-036 on version 1.0 and 1.1 |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Low: a wrong build is not noticed |
+| Proposed action | Fix RTL: add elaboration checks; TEST-036 |
+| Conclusion | The check was missing; added. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-23 |
+| Resolution | commit `91dfab2`; TEST-036: 12 sets rejected, 6 legal sets accepted (`logs/p2/illegal.txt`) |
+| Status | Closed |
+
+### BUG-005 File list is not complete
+
+| Field | Value |
+|---|---|
+| ID | BUG-005 |
+| Title | File list is not complete |
+| Source ID | rtl_ip_report.md#PD-005 |
+| Found on | 2026-12-23 |
+| Level | tool |
+| Found by | Baseline build |
+| Testcase | not applicable |
+| Seed | not applicable |
+| Log | not run |
+| Reproduction | Build with `rtl/filelist.f` only |
+| Symptom | Three library files of `000_Common` are missing |
+| Expected | The file list is complete |
+| Root-cause analysis | `rtl/filelist.f` does not name `m_vlsit_afifo_cell_sync.sv`, `m_vlsit_rst_sync.sv` and `m_vlsit_event_sync.sv` |
+| Evidence | The baseline build needed the three files |
+| Classification | Tool or flow issue |
+| Confidence | FACT |
+| Severity | Low: the build fails until the files are added |
+| Proposed action | Fix setup: add the three files |
+| Conclusion | The file list was incomplete; corrected. |
+| Engineer Confirmation | Fix setup |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-23 |
+| Resolution | commit `91dfab2`; the regression of 2026-12-24 uses the file list as delivered (`logs/p2`) |
+| Status | Closed |
+
+### BUG-006 Verification scripts do not run in the present folder structure
+
+| Field | Value |
+|---|---|
+| ID | BUG-006 |
+| Title | Verification scripts do not run in the present folder structure |
+| Source ID | rtl_ip_report.md#PD-006 |
+| Found on | 2026-12-23 |
+| Level | tool |
+| Found by | Baseline run |
+| Testcase | not applicable |
+| Seed | not applicable |
+| Log | not run |
+| Reproduction | Start the scripts of `verification/env` |
+| Symptom | Old folder names and the tool paths of another machine |
+| Expected | The environment runs |
+| Root-cause analysis | `verification/env/verificationbuild.sh` and the scripts beside it have fixed paths |
+| Evidence | Source; the baseline needed new scripts |
+| Classification | Tool or flow issue |
+| Confidence | FACT |
+| Severity | Low: no evidence can be produced again |
+| Proposed action | Fix setup: correct paths and tool names |
+| Conclusion | The scripts were not portable; corrected. |
+| Engineer Confirmation | Fix setup |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-23 |
+| Resolution | commit `91dfab2`; the runs of 2026-12-24 use `verificationbuild.sh`, `verificationrun_wf.sh` and `verificationillegal.sh` (`logs/p2`) |
+| Status | Closed |
+
+### BUG-007 A disabled slave with a stopped bit clock stays busy
+
+| Field | Value |
+|---|---|
+| ID | BUG-007 |
+| Title | A disabled slave with a stopped bit clock stays busy |
+| Source ID | rtl_ip_report.md#PD-007 |
+| Found on | 2026-12-23 |
+| Level | block |
+| Found by | Probe; TEST-037 |
+| Testcase | TEST-037 |
+| Seed | 1 |
+| Log | not run: the test passes on version 1.0, because it uses the soft reset |
+| Reproduction | Disable a slave whose bit clock has stopped |
+| Symptom | `busy` is still 1 after 20000 cycles; the soft reset clears it |
+| Expected | The recovery is documented |
+| Root-cause analysis | `rtl/m_vlsit_i2s_frame.sv:533` (version 1.0): the state STOP advances only with the bit clock, so the frame cannot end |
+| Evidence | Probe; TEST-037 |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: software that polls `busy` without a time-out hangs |
+| Proposed action | Update document: describe the recovery in step S14; TEST-037 covers it |
+| Conclusion | The behavior is a consequence of the external clock; the recovery was not documented. |
+| Engineer Confirmation | Update document |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-23 |
+| Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, step S14 and ERR-005; commit `91dfab2` |
+| Status | Closed |
+
+### BUG-008 Slot order is lost after an error in the middle of a frame
+
+| Field | Value |
+|---|---|
+| ID | BUG-008 |
+| Title | Slot order is lost after an error in the middle of a frame |
+| Source ID | rtl_ip_report.md#PD-008 |
+| Found on | 2026-12-23 |
+| Level | block |
+| Found by | Probe; TEST-025 |
+| Testcase | TEST-025, version 1.0, default build |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/run_b3_I_s1.log:149` |
+| Reproduction | `auto` = 1; underrun or overrun in the middle of a frame |
+| Symptom | Transmit: all 10 later samples in the wrong channel. Receive: 7 of 23 words in the wrong slot position |
+| Expected | The slot order is kept (INV-001, REQ-FUNC-012) |
+| Root-cause analysis | Version 1.0, `rtl/m_vlsit_i2s_frame.sv:591` and `rtl/m_vlsit_i2s_txser.sv:91`: the frame is left in the middle, and the words that come late are used as the first slots of the next frame |
+| Evidence | Probes for both directions; TEST-025 on version 1.0 |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Critical: left and right stay exchanged until a flush |
+| Proposed action | Fix RTL: admit or skip a frame as a whole (F-01); TEST-025 |
+| Conclusion | An error shifted all later samples; corrected with F-01. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-23 |
+| Resolution | commit `91dfab2`; fails before: version 1.0 run of TEST-025; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
+| Status | Closed |
+
+### BUG-009 First frame of a master is not visible in one clock setting
+
+| Field | Value |
+|---|---|
+| ID | BUG-009 |
+| Title | First frame of a master is not visible in one clock setting |
+| Source ID | rtl_ip_report.md#PD-009 |
+| Found on | 2026-12-23 |
+| Level | block |
+| Found by | TEST-033 |
+| Testcase | TEST-033 |
+| Seed | 1 |
+| Log | not run: TEST-033 compares this case from the second frame |
+| Reproduction | Master, divider 1, inverted bit clock, active-low frame sync; start the unit |
+| Symptom | A receiver misses the first frame; all later frames are correct |
+| Expected | A receiver can detect the first frame |
+| Root-cause analysis | `rtl/m_vlsit_i2s_frame.sv:451-457`, flop `reg_mbclk`: with this setting the idle level of the frame sync is not visible before the first frame |
+| Evidence | Loopback probe on version 1.0 and 1.1 |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Low: one frame after a start, in this setting only |
+| Proposed action | Waive: document as ASM-023; dividers of 2 and more are not affected |
+| Conclusion | The defect affects one frame in one setting and is accepted as a limitation. |
+| Engineer Confirmation | Waive |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-23 |
+| Resolution | Waiver ASM-023 of the specification. Reason: one frame in one setting. Risk: the first frame after a start is lost. Reopen when a product needs divider 1 with an inverted bit clock and an active-low frame sync |
+| Status | Closed |
+
+### BUG-010 A quick disable and enable runs with an old configuration
+
+| Field | Value |
+|---|---|
+| ID | BUG-010 |
+| Title | A quick disable and enable runs with an old configuration |
+| Source ID | rtl_ip_report.md#PD-010 |
+| Found on | 2026-12-24 |
+| Level | block |
+| Found by | TEST-040 |
+| Testcase | TEST-040, RTL of commit `91dfab2`, default build |
+| Seed | 1, 2, 3 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/grpM/run_before2_s1.log:103` |
+| Reproduction | `verificationbuild.sh` with `--group=M` and `--rtl=` and the folder with the RTL of commit `91dfab2`; disable a running unit, enable it with B, disable it and enable it with C before its frame ends |
+| Symptom | The unit runs with B (frame period 256 instead of 128 master clocks). With a fast APB clock the disable can be missed, and even one new configuration is not used |
+| Expected | Every enable latches the configuration (REQ-FUNC-002) |
+| Root-cause analysis | RTL of `91dfab2`, `rtl/m_vlsit_i2s_cfgsync.sv:171`: the snapshot of the first new enable is sent while the unit still runs and waits in the handshake; the enable crosses as a level, so a short low time can be missed |
+| Evidence | TEST-040 before: 61, 57 and 61 of 183 checks fail |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: the unit runs with a wrong format until the next stop |
+| Proposed action | Fix RTL: hold a new enable until the unit has stopped (C1 to C4); TEST-040, injected bugs M39 to M41 |
+| Conclusion | A new enable was sent too early; corrected with plan version 2. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-24 |
+| Resolution | Corrected in the working tree, not committed. Fails before: `logs/grpM/run_before2_s1.log`; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
+| Status | Fixed - awaiting regression |
+
+### BUG-011 A frame sync is sent without its frame
+
+| Field | Value |
+|---|---|
+| ID | BUG-011 |
+| Title | A frame sync is sent without its frame |
+| Source ID | rtl_ip_report.md#PD-011 |
+| Found on | 2026-12-24 |
+| Level | block |
+| Found by | Probe; TEST-045 |
+| Testcase | TEST-045, RTL of commit `91dfab2`, default build |
+| Seed | 1, 2, 3 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/grpM/run_before2_s1.log:176` |
+| Reproduction | Master with an early format (0, 1, 3, 5); disable it during the last bit of a frame |
+| Symptom | 2 frame syncs but 34 bit clocks: the second frame is missing |
+| Expected | A frame follows every frame sync (REQ-FUNC-027 as extended) |
+| Root-cause analysis | RTL of `91dfab2`, `rtl/m_vlsit_i2s_frame.sv:641-649`: the state STOP goes to OFF at the end of the bit although `reg_commit` says that the next frame sync was sent |
+| Evidence | TEST-045 before: 8 of 25 checks fail |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: a receiver waits for a frame that does not come |
+| Proposed action | Fix RTL: complete the announced frame (C5); TEST-045, injected bug M42 |
+| Conclusion | The engine ignored its own decision; corrected with plan version 2. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-24 |
+| Resolution | Corrected in the working tree, not committed. Fails before: `logs/grpM/run_before2_s1.log`; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
+| Status | Fixed - awaiting regression |
+
+### BUG-012 One frame sync too many after an overrun at the frame boundary
+
+| Field | Value |
+|---|---|
+| ID | BUG-012 |
+| Title | One frame sync too many after an overrun at the frame boundary |
+| Source ID | none |
+| Found on | 2026-12-24 |
+| Level | block |
+| Found by | TEST-045, observation without a check |
+| Testcase | TEST-045, default build |
+| Seed | 1, 2, 3 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p2/full_M_s1.log:113` |
+| Reproduction | Receiving master, format 1, `auto` = 0, one enabled slot, FIFO not read |
+| Symptom | 18 frame syncs for depth 16; the overrun cause is set |
+| Expected | 17 frame syncs: 16 stored frames and the one that overruns (REQ-FUNC-027 describes only the disable) |
+| Root-cause analysis | Read from the source, not traced in a simulation: in an early format the frame sync of the next frame is sent with the last bit of the running frame. The overrun appears when the last word of that frame is written (`rtl/m_vlsit_i2s_rxdes.sv:152`), and the engine then goes to ERR at once (`rtl/m_vlsit_i2s_frame.sv:661`, `:697`), without the frame it has announced |
+| Evidence | The same number before and after the correction of BUG-010 and BUG-011 |
+| Classification | RTL defect |
+| Confidence | INFERENCE |
+| Severity | Low: the unit has stopped with an error anyway; a transmitting device sees one frame sync without a frame |
+| Proposed action | Need more info: decide whether the announced frame must be completed before the stop. If yes, the change is in `rtl/m_vlsit_i2s_frame.sv`, and the observation of TEST-045 becomes a check |
+| Conclusion | The count points to a frame sync without its frame; it was outside the approved plan and is not corrected. |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Open |
+
+## 4. Closing rules
+
+- `Fix RTL`: the bug closes when the Resolution names the commit and the run IDs of the test failing before and passing after the fix.
+- `Fix SDC`, `Fix setup`: the bug closes when the Resolution names the commit and the run or report that is clean after the change.
+- `Update document`: the bug closes when the Resolution names the document and its new revision.
+- `Waive`: the bug closes when the Resolution names the waiver ID with its reason, risk and the condition that would reopen it.
+- `Need more info`: the bug stays open; the Resolution states the question and to whom it was asked.

@@ -28,6 +28,7 @@ module i2s_dev #(
   int          div = 8;              // divider expected from an IP master
   bit          master = 0, run = 0, cap_en = 0, src_en = 0, chk_en = 1, chk_mask = 1, clk_stop = 0;
   int          glitch_t = -1;        // frame position at which one false frame sync is inserted
+  bit          ws_miss = 0;          // 1: the frame sync stays inactive (missing frame sync)
   bit          src_limit = 0;        // stop the pattern checks when the source has no sample left
   bit          oe_en = 0, oe_padz = 0;   // compare the output enable with the owned bits (shared data line)
   int          oe_hit = 0, oe_bad = 0;
@@ -195,6 +196,7 @@ module i2s_dev #(
           t_launch = $realtime;
           ws_out   = ws_level(t);
           if (glitch_t >= 0 && t == glitch_t) ws_out = lvl_act();
+          if (ws_miss) ws_out = ~lvl_act();
           if (src_en) src_pos(t);
           #(hp_ps * 1ps);
           bclk_out = (bpol == 0) ? 1'b1 : 1'b0;   // sample edge

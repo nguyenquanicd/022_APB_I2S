@@ -1257,6 +1257,24 @@ task automatic run_all(input string sel, input int wf);
 `ifdef GRP_L
     if (all || sel == "T038") t_absent();
 `endif
+`ifdef GRP_M
+    if (all || sel == "T040") t_reenable();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T041") t_fmt_rsvd();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T042") t_ws_miss();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T043") t_hung_slave();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T044") t_err_dis();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T045") t_stop_pos();
+`endif
 `ifdef GRP_H
     if (all || sel == "RND")  t_random();
 `endif

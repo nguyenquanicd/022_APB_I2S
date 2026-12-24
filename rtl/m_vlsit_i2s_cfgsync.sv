@@ -126,6 +126,7 @@ module m_vlsit_i2s_cfgsync #(
 
   // Internal signal declarations
   logic reg_en_d;
+  logic reg_en_req;
   logic w_shr_eff;
   logic w_en_rise;
   logic reg_snap_pend;
@@ -133,6 +134,7 @@ module m_vlsit_i2s_cfgsync #(
   logic w_snap_ack;
   logic w_snap_idle;
   logic w_snap_set;
+  logic w_snap_wait;
 
   logic [LPARA_SNAP_W-1:0] w_snap_src_data;
   logic [LPARA_SNAP_W-1:0] w_snap_dst_data;
@@ -164,11 +166,13 @@ module m_vlsit_i2s_cfgsync #(
   // Rising edge of the enable bit.
   assign w_en_rise = i_en & ~reg_en_d;
 
-  // Snapshot launch control. A request is sent when the handshake is idle: no request pending and
-  // no acknowledge still high. An enable edge that comes while the handshake is busy is
-  // remembered and sent afterwards, so the last configuration wins.
-  assign w_snap_idle = ~reg_snap_pend & ~w_snap_ack;
-  assign w_snap_set  = (w_en_rise | reg_snap_again) & w_snap_idle;
+  // Snapshot launch control. A request is sent when the unit has stopped and the handshake is
+  // idle: no request pending and no acknowledge still high. An enable edge that comes earlier
+  // waits, and the snapshot takes the register values of the launch, so the last configuration
+  // wins. A waiting enable is dropped when the enable bit falls (BUG-010).
+  assign w_snap_idle = ~reg_snap_pend & ~w_snap_ack & ~o_busy;
+  assign w_snap_set  = i_en & (w_en_rise | reg_snap_again) & w_snap_idle;
+  assign w_snap_wait = i_en & (w_en_rise | reg_snap_again) & ~w_snap_idle;
 
   // Pending and again flags: control state, asynchronously reset to 0.
   always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_snap_pend
@@ -180,11 +184,17 @@ module m_vlsit_i2s_cfgsync #(
         reg_snap_pend <= 1'b1;
       else if (w_snap_ack)
         reg_snap_pend <= 1'b0;
-      if (w_snap_set)
-        reg_snap_again <= 1'b0;
-      else if (w_en_rise)
-        reg_snap_again <= 1'b1;
+      reg_snap_again <= w_snap_wait;
     end
+  end
+
+  // Enable request to the master domain: held low while an enable waits, so the engine sees the
+  // disable at any clock ratio. Launched from a flop, asynchronously reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_en_req
+    if (!i_rst_n_apb)
+      reg_en_req <= 1'b0;
+    else
+      reg_en_req <= i_en & ~w_snap_wait;
   end
 
   // Shared clock: ignored when the other unit also asks for it (ERR-009, the transmitter follows
@@ -216,12 +226,13 @@ module m_vlsit_i2s_cfgsync #(
     .i_rst_n_dst (i_rst_n_mclk),
     .o_req       (w_snap_req_dst),
     .o_data      (w_snap_dst_data),
-    .i_ack       (w_snap_ack_dst),
+    .i_ack       (reg_snap_taken),
     .i_ack_data  ({LPARA_SNAP_W{1'b0}})
   );
 
   // Destination acknowledge: raised when the frame engine takes the snapshot and held until the
-  // request falls, so the source sees one clean four-phase cycle.
+  // request falls, so the source sees one clean four-phase cycle. It is sent from the flop, in the
+  // same cycle as the busy level, so the source never sees an idle handshake before busy.
   assign w_snap_ack_dst = w_snap_req_dst & (i_snap_take | reg_snap_taken);
 
   // Taken flag: control state of the master domain, asynchronously reset to 0.
@@ -302,7 +313,7 @@ module m_vlsit_i2s_cfgsync #(
   ) u_sync_en (
     .i_clk_dst   (i_clk_mclk),
     .i_rst_n_dst (i_rst_n_mclk),
-    .i_d         (i_en),
+    .i_d         (reg_en_req),
     .o_q         (o_en_s)
   );
 

@@ -52,6 +52,10 @@ MUT = [
     ("M36", "m_vlsit_i2s_irq.sv", "32'h0E7", "32'h0FF", "F-09 receive causes stay off the transmit output"),
     ("M37", "m_vlsit_i2s_irq.sv", "i_ev_rx[4] | i_ev_tx[4]", "1'b0", "F-03 silence cause reaches the raw status"),
     ("M38", "m_vlsit_i2s_frame.sv", "(reg_auto & ~i_fifo_ok & (reg_rec | ~w_big))", "(reg_auto & ~i_fifo_ok)", "F-01 steady stream with a frame larger than the FIFO"),
+    ("M39", "m_vlsit_i2s_cfgsync.sv", "& ~w_snap_ack & ~o_busy;", "& ~w_snap_ack;", "REQ-FUNC-002 a snapshot is sent only to a stopped unit (BUG-010)"),
+    ("M40", "m_vlsit_i2s_cfgsync.sv", ".i_d         (reg_en_req),", ".i_d         (i_en),", "REQ-FUNC-002 the engine sees a short disable (BUG-010)"),
+    ("M41", "m_vlsit_i2s_cfgsync.sv", ".i_ack       (reg_snap_taken),", ".i_ack       (w_snap_ack_dst),", "REQ-FUNC-002 no idle handshake before busy (BUG-010)"),
+    ("M42", "m_vlsit_i2s_frame.sv", "assign w_commit_run = w_master & w_early & reg_commit;", "assign w_commit_run = 1'b0;", "REQ-FUNC-027 every frame sync has its frame (BUG-011)"),
 ]
 
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: verificationbuild.sh NAME [--group=<A..L>] [--syn] [--cov] [--wave] [--rtl=<folder>] [verilator args such as -GLINES=2]
+# usage: verificationbuild.sh NAME [--group=<A..M>] [--syn] [--cov] [--wave] [--rtl=<folder>] [verilator args such as -GLINES=2]
 # Builds tb_i2s with the design files of rtl/filelist.f; the testbench files are never in filelist.f. Run from any folder;
 # the result is $I2S_OUT/build/NAME/Vtb_i2s and the log $I2S_OUT/logs/build_NAME.log.
 #   --group= one test group only. A build with every group is one C++ file of 23 MB, which takes the compiler very long;
