@@ -2069,6 +2069,7 @@ Levels: block simulation of each module and of the top with a serial BFM that pl
 | TEST-044 | REQ-FUNC-014, REQ-FUNC-015, REQ-FUNC-026 | Disable a unit in the error state; flush an enabled receiver in the error state | Busy falls; a new stream starts with the first slot | Directed | All |
 | TEST-045 | REQ-FUNC-027 | Disable a master at every place of a frame, formats 0 to 5, both units | Every frame sync has its complete frame | Directed | All with a master |
 | TEST-046 | REQ-FUNC-014, REQ-FUNC-015, REQ-FUNC-027 | Underrun and overrun of a master with auto restart off in the first and the last slot, formats 0 to 5, dividers 1, 2 and 4, slot widths 16 and 32; flush, disable and soft reset before the end of that frame | Every frame sync has its complete frame; no frame sync until the flush; one cause; kept words unchanged | Directed | All with a master |
+| TEST-047 | REQ-FUNC-014, REQ-FUNC-015 | Slave with auto restart, 32 slots with FIFO depth 16: underrun and overrun inside a frame, then a full transmit FIFO or an empty receive FIFO | The unit works again without a flush, from the first slot of a frame; no word lost or in a wrong slot | Directed | CFG-FULL |
 
 Cover reset and release, minimum and maximum parameters, back-to-back frames, simultaneous push and pop, errors, invalid programming values and boundary FIFO levels in every test that applies.
 
@@ -2211,8 +2212,8 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | REQ-FUNC-011 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-008 | Simulation | All (tri-state with PARA_I2S_TRI_EN) |
 | REQ-FUNC-012 | u_regctl, u_txfifo, u_rxfifo, u_txser, u_rxdes | TEST-007 | Simulation | PARA lines greater than 1 |
 | REQ-FUNC-013 | u_regctl, u_txfifo, u_rxfifo | TEST-007 | Simulation | All |
-| REQ-FUNC-014 | u_frame_0, u_txser, u_txfifo | TEST-009, TEST-046 | Simulation | Transmit unit |
-| REQ-FUNC-015 | u_frame_1, u_rxdes, u_rxfifo | TEST-010, TEST-046 | Simulation | Receive unit |
+| REQ-FUNC-014 | u_frame_0, u_txser, u_txfifo | TEST-009, TEST-046, TEST-047 | Simulation | Transmit unit |
+| REQ-FUNC-015 | u_frame_1, u_rxdes, u_rxfifo | TEST-010, TEST-046, TEST-047 | Simulation | Receive unit |
 | REQ-FUNC-016 | u_regctl, u_irq, u_dmahs_tx, u_dmahs_rx | TEST-011 | Simulation | All |
 | REQ-FUNC-017 | u_frame_0, u_frame_1 | TEST-013 | Simulation | PARA_I2S_MASTER_EN = 1 |
 | REQ-FUNC-018 | u_frame_0, u_frame_1 | TEST-004 | Simulation | All |

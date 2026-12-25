@@ -337,6 +337,50 @@ task automatic t_large();
   end
 endtask
 
+// ---------------------------------------------------------------- TEST-047 slave, auto restart, frame larger than the FIFO
+// The slave counterpart of the last part of TEST-027 (injected bug M18): after the error the unit takes frames again by
+// itself, from the first slot, when the FIFO is full (transmit) or empty (receive).
+task automatic t_large_slave();
+  int w, nw, bad, k0; logic [31:0] v;
+  begin
+    begin_test("TEST-047 slave with automatic restart: error inside a frame larger than the FIFO", "REQ-FUNC-014 REQ-FUNC-015");
+    if (FMT_EXT_EN != 0 && MAX_SLOTS == 32 && DEPTH <= 16) begin
+      if (TX_EN != 0) begin
+        feat_reset(1); dev_cfg(0, 5, 32, 16, 16, 0, 1, 0, 1, 32'hFFFFFFFF); dtx.cap_en = 1; dtx.master = 1; dtx.hp_ps = 8 * TM_PS;
+        cfg_unit(0, 5, 32, 16, 16, 0, 0, 32'hFFFFFFFF, 8, 0, 1, 0, 1, 4); w = 0;
+        for (int i = 0; i < DEPTH * LINES; i++) begin wr32(U(0, R_DATA), {16'h0, tagv(w, w % 16)}); w++; end
+        unit_en(0, 1 << C_AUTO); wait_apb(20); dtx.run = 1;
+        wait_m(8192 * 3);
+        rd32(R_IRAW, v); check(v[I_TXUND], "slave transmit: underrun inside a large frame");
+        for (int i = 0; i < DEPTH * LINES; i++) begin wr32(U(0, R_DATA), {16'h0, tagv(w, w % 16)}); w++; end
+        wait_m(8192 * 3); nw = 0; bad = 0;
+        foreach (dtx.cap_val[i]) if (dtx.cap_val[i] != 0) begin
+          if (dtx.cap_val[i][15:0] !== tagv(nw, nw % 16) || (nw / LINES) % DEPTH != dtx.cap_slot[i]) bad++;
+          nw++;
+        end
+        check(nw == w && bad == 0, $sformatf("slave transmit: %0d of %0d samples sent, %0d wrong or in a wrong slot", nw, w, bad));
+        unit_dis(0); dtx.run = 0;
+      end
+      if (RX_EN != 0) begin
+        feat_reset(1); dev_cfg(1, 5, 32, 16, 16, 0, 1, 0, 1, 32'hFFFFFFFF); drx.src_en = 1; drx.master = 1; drx.hp_ps = 8 * TM_PS;
+        for (int i = 0; i < 14 * 32 * LINES; i++) drx.src_q.push_back({16'h0, tagv(i, i % 16)});
+        cfg_unit(1, 5, 32, 16, 16, 0, 0, 32'hFFFFFFFF, 8, 0, 1, 0, 1, 4); bad = 0;
+        unit_en(1, 1 << C_AUTO); wait_apb(20); drx.run = 1;
+        wait_m(8192 * 3);
+        rd32(R_IRAW, v); check(v[I_RXOVR], "slave receive: overrun inside a large frame");
+        for (int i = 0; i < DEPTH * LINES; i++) begin rd32(U(1, R_DATA), v); if (v[15:0] !== tagv(i, i % 16)) bad++; end
+        wait_m(8192 * 3);
+        rd32(U(1, R_STS), v); check(v[27:16] == DEPTH * LINES, $sformatf("slave receive: the unit receives again by itself (level %0d)", v[27:16]));
+        rd32(U(1, R_DATA), v); k0 = v[15:4] - 1;
+        for (int i = 1; i < DEPTH * LINES; i++) begin rd32(U(1, R_DATA), v); if (v[15:0] !== tagv(k0 + i, (k0 + i) % 16)) bad++; end
+        check(bad == 0 && k0 > 0 && k0 % (32 * LINES) == 0, $sformatf("slave receive: %0d words wrong, first word is sample %0d of its frame", bad, k0 % (32 * LINES)));
+        unit_dis(1); drx.run = 0;
+      end
+    end
+    end_test();
+  end
+endtask
+
 // ---------------------------------------------------------------- TEST-028 mute (F-03)
 task automatic t_mute();
   int w, k, z, edges, bad; bit inz; logic [31:0] v;

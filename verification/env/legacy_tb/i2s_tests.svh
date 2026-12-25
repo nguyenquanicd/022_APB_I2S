@@ -1228,6 +1228,9 @@ task automatic run_all(input string sel, input int wf);
     if (all || sel == "T027") t_large();
 `endif
 `ifdef GRP_J
+    if (all || sel == "T047") t_large_slave();
+`endif
+`ifdef GRP_J
     if (all || sel == "T028") t_mute();
 `endif
 `ifdef GRP_J

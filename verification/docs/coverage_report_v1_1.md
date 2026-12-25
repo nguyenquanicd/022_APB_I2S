@@ -7,7 +7,7 @@ Status: `baseline_only` (no target was set by the designer). Metrics: line, bran
 | DUT own RTL (rtl/*.sv) | 462 / 465 = 99.4% | n/a | 7454 / 9372 = 79.5% |
 | generated CSR (APB-CSR-Generator) | 160 / 160 = 100.0% | n/a | 2829 / 4878 = 58.0% |
 | reused library (000_Common, 001, 010) | 181 / 197 = 91.9% | n/a | 4283 / 6620 = 64.7% |
-| testbench | 1080 / 1418 = 76.2% | n/a | 907 / 1662 = 54.6% |
+| testbench | 1096 / 1622 = 67.6% | n/a | 907 / 1662 = 54.6% |
 
 DUT own RTL, a point counted once and covered when any instance reaches it: line 329 / 331 = 99.4%, toggle 6449 / 7976 = 80.9%.
 
@@ -30,3 +30,5 @@ DUT own RTL, a point counted once and covered when any instance reaches it: line
 
 - `m_vlsit_i2s_dmahs.sv`: 70(l)
 - `m_vlsit_i2s_frame.sv`: 685(l)
+
+Note: group J was run again with TEST-047 (2026-12-26), the other groups were not. The testbench row therefore counts the lines of two versions of the testbench and is too low; the rows of the design are not affected.

@@ -1273,14 +1273,14 @@ Other files: `spec/I2S_CSR.xlsx`, `spec/I2S_CSR.json`, `spec/VLSIT_APB_I2S_HDS.m
 | Lint, plan version 2 against commit `91dfab2` | Verilator `-Wall`, default, 4-line and minimum builds | PASS, the number of messages of every class is the same before and after | `logs/p2/lint.txt` |
 | Lint, plan version 1 against version 1.0 | Verilator `-Wall`, six builds, compared with version 1.0 | PASS for the default, 4-line and minimum builds, except 9 more `PINCONNECTEMPTY` messages for output pins left open on purpose, as in version 1.0. In the builds without a unit or option, inputs of the absent logic are reported as unused, the same class as in version 1.0 | `logs/lint_*.log` |
 | RTL rule check | `vlsit_rtl_check.py check` | FAIL of the tool, no new finding: 7 COM-13 errors of `m_vlsit_i2s_frame.sv` and 4 HIE-02 errors of the top module (a rule that the tool did not report in the run of plan version 2), the same before and after plan version 3; they are outside the approved changes | `logs/p3full/rule_*.txt` |
-| Tests, default build, metastability seeds 1, 2, 3 | 13 test groups | PASS, 7853 checks, 0 failed, 0 assertion failures (39 runs) | `logs/p3full/full_*` |
+| Tests, default build, metastability seeds 1, 2, 3 | 13 test groups | PASS, 7874 checks, 0 failed, 0 assertion failures (39 runs) | `logs/p3full/full_*`, group J `logs/p4full/full_J_*` |
 | Tests of plan version 3 before and after (group M with TEST-046, 394 checks per run) | default build, 3 seeds | Before: 19 checks fail on every seed, all in TEST-046. After: 0 fail | `logs/p3/run_before3_*`, `logs/p3full/full_M_*` |
 | Tests of plan version 2 before and after (group M, 332 checks per run) | default build, 3 seeds | Before: 69, 65 and 69 checks fail, all in TEST-040 and TEST-045. After: 0 fail | `logs/grpM/` |
-| Synthesis branch | 13 test groups | PASS, 2417 checks, 0 failed, 0 assertion failures (13 runs) | `logs/p3full/syn_*` |
-| Parameter builds | 8 builds, 13 test groups each | PASS, 18165 checks, 0 failed, 0 assertion failures (104 runs) | `logs/p3full/<build>_*` |
+| Synthesis branch | 13 test groups | PASS, 2424 checks, 0 failed, 0 assertion failures (13 runs) | `logs/p3full/syn_*`, group J `logs/p4full/syn_J_*` |
+| Parameter builds | 8 builds, 13 test groups each | PASS, 18193 checks, 0 failed, 0 assertion failures (104 runs) | `logs/p3full/<build>_*`, group J `logs/p4full/<build>_J_*` |
 | Tests, baseline RTL (version 1.0), same testbench | 12 test groups | Groups A to H: 1431 checks, 0 failed. Groups I to L: 318 of 588 checks failed, as expected for features that version 1.0 does not have | `logs/run_b3_*` |
 | TEST-036 illegal builds | `verificationillegal.sh` | PASS, 12 sets rejected and 6 accepted; version 1.0 accepts all 12 illegal sets | `logs/p3full/illegal.txt` |
-| Injected bugs | `mutate.py`, 46 bugs | 44 of 46 caught, among them M39 to M42, each of which removes C1, C3, C4 or C5, and the four new ones M43 to M46, which remove D2, D3 (the announced frame), D4 or D5; M18 (a slave with automatic restart stops at an error inside a frame larger than the FIFO) is not caught by any of the 13 groups: since the correction of BUG-012 the changed line acts on slaves only, and TEST-027 checks such a frame for a master only. A trial test for the slave case (3 seeds) passes on the delivered RTL and fails on M18, so this is a gap of the test set, not of the RTL; the trial test is not part of the delivery. M08 (DMA request raised while acknowledged) is not caught; it is equivalent as long as the DMA controller follows the handshake. The first round also missed M24, M18 in the group chosen for it, and M31: for M24 TEST-027 was extended by an error in the middle of a frame larger than the FIFO, M18 was caught by TEST-027 until the correction of BUG-012, and M31 needs more than one data line and is caught in the `lines2` build | `logs/p3full/M*` |
+| Injected bugs | `mutate.py`, 46 bugs | 45 of 46 caught, among them M39 to M42, each of which removes C1, C3, C4 or C5, and the four new ones M43 to M46, which remove D2, D3 (the announced frame), D4 or D5; M18 (a slave with automatic restart stops at an error inside a frame larger than the FIFO) is caught by TEST-047, 3 of 139 checks of group J fail: since the correction of BUG-012 the changed line acts on slaves only, and TEST-027 checks such a frame for a master only, so M18 was missed by all 13 groups until TEST-047 was added on 2026-12-26. M08 (DMA request raised while acknowledged) is not caught; it is equivalent as long as the DMA controller follows the handshake. The first round also missed M24, M18 in the group chosen for it, and M31: for M24 TEST-027 was extended by an error in the middle of a frame larger than the FIFO, M18 was caught by TEST-027 until the correction of BUG-012, and M31 needs more than one data line and is caught in the `lines2` build | `logs/p3full/M*`, `logs/p4full/M18_J_s1.log` |
 | Waveforms | `verificationrun_wf.sh` | PASS, 21 of 21 figures match their simulated window, 0 assertion failures. WF-008 and WF-016 were redrawn, because start and stop moved by a few cycles with plan version 2; plan version 3 changes no figure | `logs/p3full/wf.txt` |
 | CSR map | `vlsit_csr_info.py diff` | PASS, 4 registers added, 7 extended, 18 unchanged | - |
 | Specification | `vlsit_spec_tool.py check` | 4 findings, all present in version 1.0: a Mermaid diagram, the tie cells of the version fields, sections 13.1 and 13.2 | - |
@@ -1293,18 +1293,18 @@ Test matrix, checks failed / checks run:
 | Build | A | B | C | D | E | F | G | H | I | J | K | L | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Version 1.0, default | 0/198 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 71/170 | 75/132 | 80/164 | 92/122 | - |
-| Version 1.1, default, 3 seeds | 0/606 | 0/1152 | 0/819 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1106 | 0/510 | 0/396 | 0/492 | 0/366 | 0/1182 |
-| Version 1.1, synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/132 | 0/164 | 0/122 | 0/394 |
-| Version 1.1, `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/269 | 0/202 | 0/132 | 0/172 | 0/122 | 0/426 |
+| Version 1.1, default, 3 seeds | 0/606 | 0/1152 | 0/819 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1106 | 0/510 | 0/417 | 0/492 | 0/366 | 0/1182 |
+| Version 1.1, synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/122 | 0/394 |
+| Version 1.1, `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/269 | 0/202 | 0/139 | 0/172 | 0/122 | 0/426 |
 | Version 1.1, `dual` | 0/472 | 0/1086 | 0/887 | 0/40 | 0/359 | 0/136 | 0/209 | 0/653 | 0/266 | 0/122 | 0/178 | 0/122 | 0/490 |
-| Version 1.1, `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/24 | 0/0 | 0/86 | 0/394 |
+| Version 1.1, `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/31 | 0/0 | 0/86 | 0/394 |
 | Version 1.1, `mic` | 0/62 | 0/519 | 0/210 | 0/20 | 0/28 | 0/108 | 0/98 | 0/520 | 0/10 | 0/64 | 0/68 | 0/38 | 0/105 |
 | Version 1.1, `min` | 0/83 | 0/189 | 0/60 | 0/26 | 0/20 | 0/102 | 0/75 | 0/124 | 0/8 | 0/66 | 0/158 | 0/40 | 0/106 |
-| Version 1.1, `rxonly` | 0/62 | 0/249 | 0/68 | 0/20 | 0/72 | 0/113 | 0/38 | 0/175 | 0/56 | 0/87 | 0/68 | 0/39 | 0/202 |
-| Version 1.1, `txonly` | 0/190 | 0/135 | 0/197 | 0/20 | 0/63 | 0/125 | 0/56 | 0/72 | 0/112 | 0/45 | 0/96 | 0/39 | 0/189 |
-| Version 1.1, `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/132 | 0/164 | 0/122 | 0/394 |
+| Version 1.1, `rxonly` | 0/62 | 0/249 | 0/68 | 0/20 | 0/72 | 0/113 | 0/38 | 0/175 | 0/56 | 0/91 | 0/68 | 0/39 | 0/202 |
+| Version 1.1, `txonly` | 0/190 | 0/135 | 0/197 | 0/20 | 0/63 | 0/125 | 0/56 | 0/72 | 0/112 | 0/48 | 0/96 | 0/39 | 0/189 |
+| Version 1.1, `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/122 | 0/394 |
 
-Groups A to H: TEST-001 to TEST-023, TEST-RND, FLOW-001 (existing behavior). Groups I to L: TEST-024 to TEST-037. Group M: TEST-040 to TEST-046; version 1.0 was run only with its first form (TEST-040 to TEST-044: 14 of 160 checks failed). On version 1.0 only the feature groups fail.
+Groups A to H: TEST-001 to TEST-023, TEST-RND, FLOW-001 (existing behavior). Groups I to L: TEST-024 to TEST-037, and TEST-047 in group J (added on 2026-12-26 with the approval of the user, after plan version 3; test only, no RTL change; version 1.0 was not run with it). Group M: TEST-040 to TEST-046; version 1.0 was run only with its first form (TEST-040 to TEST-044: 14 of 160 checks failed). On version 1.0 only the feature groups fail.
 
 ### 9.4 Remaining risks and completion
 

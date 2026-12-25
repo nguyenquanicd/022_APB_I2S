@@ -61,25 +61,26 @@ an error; TEST-026 line released on a shared bus; TEST-027 frame larger than the
 TEST-031 sign extension; TEST-032 line enable; TEST-033 loopback; TEST-034 group start; TEST-035 interrupt outputs per unit; TEST-036 illegal
 parameter sets (`verificationillegal.sh`); TEST-037 dead clock recovery (passes on version 1.0 too); TEST-040 enabled again
 while stopping (BUG-010); TEST-041 reserved formats; TEST-042 missing frame sync; TEST-043 hung bit clock; TEST-044 disable and flush in the error state;
-TEST-045 disable at every place of a frame (BUG-011); TEST-046 complete frame after an underrun or overrun (BUG-012). To run the suite on version 1.0, add
+TEST-045 disable at every place of a frame (BUG-011); TEST-046 complete frame after an underrun or overrun (BUG-012);
+TEST-047 slave with automatic restart, error inside a frame larger than the FIFO (group J). To run the suite on version 1.0, add
 `+define+BASE_V10` and `--rtl=<folder of version 1.0>`.
 
 ## Seeds, branches and configurations (version 1.1 with the correction of BUG-010, BUG-011 and BUG-012, 2026-12-25)
 
 | Run | Result |
 |---|---|
-| default build, metastability seeds 1, 2, 3 | PASS, 7853 checks, 0 failed, 0 assertion failures (39 runs) |
-| default build, synthesis branch | PASS, 2417 checks, 0 failed, 0 assertion failures (13 runs) |
-| `lines2` | PASS, 3124 checks, 0 failed, 0 assertion failures (13 runs) |
+| default build, metastability seeds 1, 2, 3 | PASS, 7874 checks, 0 failed, 0 assertion failures (39 runs) |
+| default build, synthesis branch | PASS, 2424 checks, 0 failed, 0 assertion failures (13 runs) |
+| `lines2` | PASS, 3131 checks, 0 failed, 0 assertion failures (13 runs) |
 | `dual` | PASS, 5020 checks, 0 failed, 0 assertion failures (13 runs) |
-| `off` | PASS, 2109 checks, 0 failed, 0 assertion failures (13 runs) |
+| `off` | PASS, 2116 checks, 0 failed, 0 assertion failures (13 runs) |
 | `mic` | PASS, 1850 checks, 0 failed, 0 assertion failures (13 runs) |
 | `min` | PASS, 1057 checks, 0 failed, 0 assertion failures (13 runs) |
-| `rxonly` | PASS, 1249 checks, 0 failed, 0 assertion failures (13 runs) |
-| `txonly` | PASS, 1339 checks, 0 failed, 0 assertion failures (13 runs) |
-| `sync3` | PASS, 2417 checks, 0 failed, 0 assertion failures (13 runs) |
+| `rxonly` | PASS, 1253 checks, 0 failed, 0 assertion failures (13 runs) |
+| `txonly` | PASS, 1342 checks, 0 failed, 0 assertion failures (13 runs) |
+| `sync3` | PASS, 2424 checks, 0 failed, 0 assertion failures (13 runs) |
 
-Groups A to M, built in 13 groups. TEST-036: 18 parameter sets, 0 failed.
+Groups A to M, built in 13 groups. Group J was run again in every build on 2026-12-26 with TEST-047, on the same RTL; TEST-047 needs a FIFO depth of 16 or less and 32 slots, so it does nothing in `dual`, `mic` and `min`. TEST-036: 18 parameter sets, 0 failed.
 
 TEST-046 before the correction of BUG-012 (RTL with BUG-010 and BUG-011 corrected, default build, seeds 1, 2, 3): 19 of the 394 checks of group M fail on every seed, all in TEST-046. After it: 0 of 394.
 
@@ -137,7 +138,7 @@ The functional coverage goals COV-001 to COV-007 of the specification are not me
 
 ## Injected bugs (mutation, version 1.1, 2026-12-25)
 
-46 copies of the RTL with one bug each (`mutate.py list`), each run with the test group of its function: 44 caught. M43 to M46 each remove one part of the correction of BUG-012 (D2 to D5). M18 (a slave with automatic restart stops at an error inside a frame larger than the FIFO) is not caught by any of the 13 groups: since the correction of BUG-012 the changed line acts on slaves only, and TEST-027 checks such a frame for a master only. A trial test for the slave case (3 seeds) passes on the delivered RTL and fails on M18, so this is a gap of the test set, not of the RTL; the trial test is not part of the delivery. M39 to M42 each remove one part of the correction of BUG-010 and BUG-011. M08 (DMA request raised while acknowledged) is not caught; it is equivalent as long as the DMA controller follows the handshake. The first round also missed M24, M18 in the group chosen for it, and M31: for M24 TEST-027 was extended by an error in the middle of a frame larger than the FIFO, M18 was caught by TEST-027 until the correction of BUG-012, and M31 needs more than one data line and is caught in the `lines2` build
+46 copies of the RTL with one bug each (`mutate.py list`), each run with the test group of its function: 45 caught. M43 to M46 each remove one part of the correction of BUG-012 (D2 to D5). M18 (a slave with automatic restart stops at an error inside a frame larger than the FIFO) is caught by TEST-047, 3 of 139 checks of group J fail: since the correction of BUG-012 the changed line acts on slaves only, and TEST-027 checks such a frame for a master only, so M18 was missed by all 13 groups until TEST-047 was added on 2026-12-26. M39 to M42 each remove one part of the correction of BUG-010 and BUG-011. M08 (DMA request raised while acknowledged) is not caught; it is equivalent as long as the DMA controller follows the handshake. The first round also missed M24, M18 in the group chosen for it, and M31: for M24 TEST-027 was extended by an error in the middle of a frame larger than the FIFO, M18 was caught by TEST-027 until the correction of BUG-012, and M31 needs more than one data line and is caught in the `lines2` build
 
 ## Injected bugs (mutation, version 1.0)
 

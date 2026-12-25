@@ -33,7 +33,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-009 | First frame of a master is not visible in one clock setting | Low | RTL defect | Waive | Waive | Closed |
 | BUG-010 | A quick disable and enable runs with an old configuration | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-011 | A frame sync is sent without its frame | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
-| BUG-012 | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-012 | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
@@ -46,7 +46,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Low | 6 |
 | Pending confirmation | 0 |
 | Engineer confirmed | 12 |
-| Closed | 11 |
+| Closed | 12 |
 
 ## 3. Bugs
 
@@ -395,8 +395,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-25 |
-| Resolution | Corrected with plan version 3 on branch `feat/i2s-1.1`, in the commit that contains this entry. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
-| Status | Fixed - awaiting regression |
+| Resolution | Corrected in commit `a4a365f`. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| Status | Closed |
 
 ## 4. Closing rules
 
