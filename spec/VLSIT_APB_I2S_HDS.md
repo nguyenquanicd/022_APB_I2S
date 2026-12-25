@@ -213,8 +213,8 @@ State of each requirement: trigger, observable result, clock, configuration, sou
 | REQ-FUNC-015 | When a received word finds the FIFO full it shall be dropped and the overrun cause set; with auto restart off the unit shall discard data until a flush, and with auto restart on it shall follow REQ-FUNC-032. A master shall first complete the frame, as REQ-FUNC-027 states. | REF-008 §58.3.6.3 | Receive unit | Simulation |
 | REQ-FUNC-016 | The watermark cause and the DMA request of the transmit unit shall be active while the FIFO level is at or below the watermark; those of the receive unit while the level is at or above it. | REF-001 §2.11 | All | Simulation |
 | REQ-FUNC-017 | In master mode the unit shall make the bit clock from `i_clk_mclk` with a half period of div master clock cycles and shall derive the frame sync from the frame counters. | REF-008 §58.3.7; REF-007 §28.6 | PARA_I2S_MASTER_EN = 1 | Simulation |
-| REQ-FUNC-018 | In slave mode the unit shall follow the external bit clock and frame sync, which shall be synchronized to `i_clk_mclk`; the master clock shall be at least 8 times the bit clock. | REF-007 §28.6 | All | Simulation |
-| REQ-FUNC-019 | The shared-clock option shall make a unit use the bit clock and frame sync of the other unit; the option shall not take effect in both units at once. | REF-008 §58.3.2 | Both units | Directed test |
+| REQ-FUNC-018 | In slave mode the unit shall follow the external bit clock and frame sync, which shall be synchronized to `i_clk_mclk`; the ratio of the master clock to the bit clock shall not be below the limits of DEC-031 (section 7.1): at least 8 for a synchronizer depth of 2 and 10 for a depth of 3, at a duty cycle of 50 %. | REF-007 §28.6; DEC-031 | All | Simulation |
+| REQ-FUNC-019 | The shared-clock option shall make a unit use the bit clock and frame sync of the other unit; the option shall not take effect in both units at once. When the transmitter uses the clock of the receiver, the divider of the receiver shall be at least `PARA_I2S_SYNC_DEPTH` + 2 (DEC-031). | REF-008 §58.3.2 | Both units | Directed test |
 | REQ-FUNC-020 | A master shall drive its bit clock and frame sync output enables only while the unit is running or finishing a frame, and shall hold the outputs at their inactive level otherwise. | REF-006 §2.0 | Master | Simulation |
 | REQ-FUNC-021 | With on-demand start a master shall hold the next frame until the transmit FIFO holds a whole frame or the receive FIFO has room for one. | REF-008 §58.3.3 | PARA_I2S_ONDEM_EN = 1 | Simulation |
 | REQ-FUNC-022 | A slave that sees the frame sync become active while it is inside a frame shall ignore it, set the sync flag and the sync cause. | REF-008 §58.3.6.4 | Slave | Simulation |
@@ -940,7 +940,7 @@ The table lists every port of the IP family. A structural wrapper (profile) cont
 | i_slverr_en | Input | 1 | Enables the error response of the CSR (strobe, alignment, protection). | CLK-APB | static | n/a | Constant after reset | All |
 | o_bclk_tx | Output | 1 | Bit clock of the transmit unit, driven when the unit is a master. A signal on a pad, not a clock inside the IP. | CLK-MCLK | level | 0 | Toggles from `i_clk_mclk`; half period set by the divider | PARA_I2S_TX_EN = 1, PARA_I2S_MASTER_EN = 1 |
 | o_bclk_tx_oe | Output | 1 | Output enable of the transmit bit clock. High while the unit is a running master. | CLK-MCLK | level | 0 | Registered on `i_clk_mclk` | PARA_I2S_TX_EN = 1, PARA_I2S_MASTER_EN = 1 |
-| i_bclk_tx | Input | 1 | Bit clock of the transmit unit, supplied by the other device when the unit is a slave. | Asynchronous | level | n/a | Synchronized to `i_clk_mclk`; at most one eighth of its frequency | PARA_I2S_TX_EN = 1 |
+| i_bclk_tx | Input | 1 | Bit clock of the transmit unit, supplied by the other device when the unit is a slave. | Asynchronous | level | n/a | Synchronized to `i_clk_mclk`; minimum ratio: DEC-031 | PARA_I2S_TX_EN = 1 |
 | o_ws_tx | Output | 1 | Frame sync (word select) of the transmit unit, driven when the unit is a master. | CLK-MCLK | level | 0 | Changes at the launch edge of the bit clock | PARA_I2S_TX_EN = 1, PARA_I2S_MASTER_EN = 1 |
 | o_ws_tx_oe | Output | 1 | Output enable of the transmit frame sync. High while the unit is a running master. | CLK-MCLK | level | 0 | Registered on `i_clk_mclk` | PARA_I2S_TX_EN = 1, PARA_I2S_MASTER_EN = 1 |
 | i_ws_tx | Input | 1 | Frame sync of the transmit unit, supplied by the other device when the unit is a slave. | Asynchronous | level | n/a | Synchronized to `i_clk_mclk` | PARA_I2S_TX_EN = 1 |
@@ -951,7 +951,7 @@ The table lists every port of the IP family. A structural wrapper (profile) cont
 | o_sdo_oe | Output | 1 | Output enable of the data lines. High while the unit runs; with tri-state selected high only while the unit owns the line (REQ-FUNC-033); low while stopped and in loopback. | CLK-MCLK | level | 0 | Registered on `i_clk_mclk` | PARA_I2S_TX_EN = 1, PARA_I2S_TRI_EN = 1 |
 | o_bclk_rx | Output | 1 | Bit clock of the receive unit, driven when the unit is a master. A signal on a pad, not a clock inside the IP. | CLK-MCLK | level | 0 | Toggles from `i_clk_mclk`; half period set by the divider | PARA_I2S_RX_EN = 1, PARA_I2S_MASTER_EN = 1 |
 | o_bclk_rx_oe | Output | 1 | Output enable of the receive bit clock. High while the unit is a running master. | CLK-MCLK | level | 0 | Registered on `i_clk_mclk` | PARA_I2S_RX_EN = 1, PARA_I2S_MASTER_EN = 1 |
-| i_bclk_rx | Input | 1 | Bit clock of the receive unit, supplied by the other device when the unit is a slave. | Asynchronous | level | n/a | Synchronized to `i_clk_mclk`; at most one eighth of its frequency | PARA_I2S_RX_EN = 1 |
+| i_bclk_rx | Input | 1 | Bit clock of the receive unit, supplied by the other device when the unit is a slave. | Asynchronous | level | n/a | Synchronized to `i_clk_mclk`; minimum ratio: DEC-031 | PARA_I2S_RX_EN = 1 |
 | o_ws_rx | Output | 1 | Frame sync (word select) of the receive unit, driven when the unit is a master. | CLK-MCLK | level | 0 | Changes at the launch edge of the bit clock | PARA_I2S_RX_EN = 1, PARA_I2S_MASTER_EN = 1 |
 | o_ws_rx_oe | Output | 1 | Output enable of the receive frame sync. High while the unit is a running master. | CLK-MCLK | level | 0 | Registered on `i_clk_mclk` | PARA_I2S_RX_EN = 1, PARA_I2S_MASTER_EN = 1 |
 | i_ws_rx | Input | 1 | Frame sync of the receive unit, supplied by the other device when the unit is a slave. | Asynchronous | level | n/a | Synchronized to `i_clk_mclk` | PARA_I2S_RX_EN = 1 |
@@ -989,7 +989,7 @@ The table lists every port of the IP family. A structural wrapper (profile) cont
 | I2S frame | Frame sync low for the left half, MSB one bit clock after its change, data launched on the trailing edge and sampled on the leading edge | Other formats of REF-006 | Not defined by REF-006 | REQ-FUNC-004 |
 | Word shorter than the slot | Valid bits then zeros (transmit) or ignored bits (receive) | Data width larger than the slot width | Not allowed; the software rule of section 11.2 | REQ-FUNC-003, REQ-FUNC-009 |
 | Slave frame start | Frame sync becomes active | Frame sync active inside a frame | Ignored; sync flag and cause set | REQ-FUNC-022 |
-| Slave clock | Master clock at least 8 times the bit clock | Slower master clock | Not specified | REQ-FUNC-018 |
+| Slave clock | Master clock to bit clock ratio at or above the limits of DEC-031 | Slower master clock | Not specified | REQ-FUNC-018 |
 | Master clock off | Unit stopped | Unit running without master clock | Hung cause when a timeout is set | REQ-FUNC-023 |
 | Receiver and transmitter sharing | Only one of the two uses the other's clock | Both sharing | The transmitter follows its own clock; software error | REQ-FUNC-019 |
 
@@ -1029,7 +1029,17 @@ All nine causes use the four registers raw status, enable, injection and masked 
 | CLK-APB | `i_clk_apb` | Rising | 10 to 200 MHz (ASM-006) | SoC peripheral clock | Asynchronous to CLK-MCLK | No gating inside the IP |
 | CLK-MCLK | `i_clk_mclk` | Rising | 2 MHz to 100 MHz (ASM-006); 12.288 MHz for a 3.072 MHz bit clock | Audio PLL or oscillator | Asynchronous to CLK-APB | Gating belongs to the SoC |
 
-The bit clocks are signals, not clocks: a master bit clock is the master clock divided by twice the divider value (REQ-FUNC-017); a slave bit clock may be at most one eighth of the master clock (REQ-FUNC-018).
+The bit clocks are signals, not clocks: a master bit clock is the master clock divided by twice the divider value (REQ-FUNC-017); the bit clock of a slave is limited by the ratios below (REQ-FUNC-018, DEC-031).
+
+| Case | `PARA_I2S_SYNC_DEPTH` = 2 | `PARA_I2S_SYNC_DEPTH` = 3 |
+|---|---|---|
+| Slave, bit clock with 50 % duty cycle | Master clock / bit clock at least 8 | At least 10 |
+| Slave, duty cycle down to 40 % | At least 10 | At least 12 |
+| Transmitter that uses the clock of the receiver (`shr`) | Divider of the receiver at least 4 | At least 5 |
+
+The slave transmitter sets the limit: its data change up to `PARA_I2S_SYNC_DEPTH` + 1 master clock cycles after the launch edge at the pin, and the other device samples at the next opposite edge. The integrator therefore checks that the shortest phase of the bit clock is longer than (`PARA_I2S_SYNC_DEPTH` + 1) master clock cycles plus the pad delays (bit clock input and data output) plus the set-up time of the other device. At 50 % duty cycle the ratios of the table leave one master clock cycle for the pads and the set-up time; when these need more, for example with a fast master clock, a higher ratio is needed. At 40 % the remainder is 1 cycle for depth 2 and 0.8 cycle for depth 3. A slave with a bit clock of 3.072 MHz needs a master clock of 24.576 MHz or more; 12.288 MHz is enough only for a master. The reset value 2 of the divider is too small for a transmitter that uses the clock of the receiver.
+
+The APB clock has no minimum ratio to the master clock: every crossing uses a handshake, a Gray-pointer FIFO or a level synchronizer (section 7.2). This follows from the structure and from TEST-021 (APB clock from 0.1 to 2.5 times the master clock); the CDC analysis of section 15 is still to be run.
 
 ### 7.2 CDC and RDC
 
@@ -1044,7 +1054,7 @@ All crossings use dedicated modules (REF-003 CLK-01, CLK-02) with PARA_I2S_SYNC_
 | CDC-005 | MCLK → APB | Underrun, overrun, sync, hung, frame and silence events | Toggle (pulse) synchronizer | Reset in the MCLK domain | CDC tool |
 | CDC-006 | MCLK → APB | Busy flag and the FIFO read or write pointer used for the level | Level synchronizer and Gray pointer synchronizer | Reset in the MCLK domain | CDC tool |
 | CDC-007 | APB → MCLK | Flush and soft reset requests | Toggle synchronizer with acknowledge back | Reset in each domain | Flush allowed while stopped or in error |
-| CDC-008 | External → MCLK | `i_bclk_tx`, `i_ws_tx`, `i_bclk_rx`, `i_ws_rx`, `i_sdi_x` | Two-flop synchronizer, then edge detect | Reset in the MCLK domain | Asynchronous inputs; the master clock must be at least 8 times the bit clock |
+| CDC-008 | External → MCLK | `i_bclk_tx`, `i_ws_tx`, `i_bclk_rx`, `i_ws_rx`, `i_sdi_x` | Two-flop synchronizer, then edge detect | Reset in the MCLK domain | Asynchronous inputs; minimum ratio of the master clock to the bit clock: DEC-031 |
 | CDC-009 | APB → MCLK | Mute bit | Level synchronizer, taken at the next frame boundary | Reset in the MCLK domain | CDC tool |
 
 RDC: the two resets are independent. A reset of one domain alone leaves the FIFO pointers inconsistent; the integrator shall assert both resets together, or software shall write the global soft reset after a one-domain reset (DEC-007).
@@ -1324,10 +1334,10 @@ With auto restart on, an underrun or overrun causes no transition: the unit stay
 | WF-015 | OP-014 Interrupt: raw, enable, injection, masked status | Success | Four registers and `o_int_i2s` | [SVG](figures/wf_015_irq_four.svg), [JSON](figures/wf_015_irq_four.json) | 2026-11-21 |
 | WF-016 | OP-002 and OP-015 Unit stop, busy and flush | Corner | Enable, state, busy, flush | [SVG](figures/wf_016_stop_flush.svg), [JSON](figures/wf_016_stop_flush.json) | 2026-11-21 |
 | WF-017 | OP-017 Reset assertion and release | Corner (reset) | Both resets and clocks | [SVG](figures/wf_017_reset.svg), [JSON](figures/wf_017_reset.json) | 2026-11-21 |
-| WF-018 | OP-018 Mute while the unit runs | Corner | Mute bit, FIFO level, serial data | [SVG](figures/wf_018_mute.svg), [JSON](figures/wf_018_mute.json) | Not yet confirmed; simulated 2026-12-23 |
-| WF-019 | OP-019 Internal loopback | Success | FIFO levels, pop and push, output enables | [SVG](figures/wf_019_loopback.svg), [JSON](figures/wf_019_loopback.json) | Not yet confirmed; simulated 2026-12-23 |
-| WF-020 | OP-020 Group start of both units | Success | Enables, busy, both `frame` states, pins | [SVG](figures/wf_020_group_start.svg), [JSON](figures/wf_020_group_start.json) | Not yet confirmed; simulated 2026-12-23 |
-| WF-021 | OP-021 Line enable register write | Corner | Line register, level, busy | [SVG](figures/wf_021_line_write.svg), [JSON](figures/wf_021_line_write.json) | Not yet confirmed; simulated 2026-12-23 |
+| WF-018 | OP-018 Mute while the unit runs | Corner | Mute bit, FIFO level, serial data | [SVG](figures/wf_018_mute.svg), [JSON](figures/wf_018_mute.json) | Confirmed 2026-12-26; simulated 2026-12-23 |
+| WF-019 | OP-019 Internal loopback | Success | FIFO levels, pop and push, output enables | [SVG](figures/wf_019_loopback.svg), [JSON](figures/wf_019_loopback.json) | Confirmed 2026-12-26; simulated 2026-12-23 |
+| WF-020 | OP-020 Group start of both units | Success | Enables, busy, both `frame` states, pins | [SVG](figures/wf_020_group_start.svg), [JSON](figures/wf_020_group_start.json) | Confirmed 2026-12-26; simulated 2026-12-23 |
+| WF-021 | OP-021 Line enable register write | Corner | Line register, level, busy | [SVG](figures/wf_021_line_write.svg), [JSON](figures/wf_021_line_write.json) | Confirmed 2026-12-26; simulated 2026-12-23 |
 
 Time base of the waveforms: the cell of each figure is named in its caption (one APB clock cycle, one master clock cycle or one bit clock). The figures were redrawn on 2026-11-21 from the simulation of the delivered RTL (`verification/env/verificationrun_wf.sh`, synthesis branch) at the legal scale of the IP: 8-bit slots, divider 2 and a 16-word FIFO. Data and frame sync change on the falling edge of the bit clock (launch edge with the default polarity) and are sampled on the rising edge. On 2026-12-23 all figures were compared with the simulation of version 1.1: WF-006 and WF-009 were redrawn, WF-018 to WF-021 were added, the others are unchanged.
 
@@ -1883,7 +1893,7 @@ flowchart TD
 | S13 | Handle an error | O (error cause) | APB4 read and write | Read `i2s_irq_raw.tx_und`, `tx_ovr`, `rx_ovr`, `sync`, `hung`; read `i2s_tx_sts.sync`, `hung` to find the unit; write `i2s_tx_ctrl.flush` = 1 when `auto` is 0; write 1 to the raw and unit flags | Recovers from an underrun, overrun, frame sync error or lost clock. |
 | S14 | Stop the unit | M | APB4 read and write | Write `i2s_tx_ctrl.en` = 0, poll `i2s_sts.tx_busy` until 0, then write `i2s_tx_ctrl.flush` = 1; when busy does not fall within two frames, write `i2s_tx_ctrl.srst` = 1 | Lets the last frame finish, then empties the FIFO. A slave whose bit clock has stopped cannot finish its frame and stays busy, so the poll needs a time-out; the soft reset ends the frame and empties the FIFO. |
 
-**Rules for software** (not enforced by hardware): write `i2s_tx_frame`, `i2s_tx_sync`, `i2s_tx_clk`, `i2s_tx_ctrl` options and `i2s_tx_tmo` only while `i2s_tx_ctrl.en` is 0; keep `data_w` not larger than `slot_w`, and `pack` only with `data_w` of 16 or less; keep `nslot` not larger than `i2s_cap.max_slot`; never set `shr` in both units; keep the words per line and frame at or below the FIFO depth; write `i2s_tx_line` and `i2s_rx_line` only while the unit is stopped and before the first data word; write `i2s_ctrl.lpbk` only while both units are stopped; write whole frames to the transmit data register and read whole frames from the receive data register; in slave mode the master clock shall be at least 8 times the bit clock.
+**Rules for software** (not enforced by hardware): write `i2s_tx_frame`, `i2s_tx_sync`, `i2s_tx_clk`, `i2s_tx_ctrl` options and `i2s_tx_tmo` only while `i2s_tx_ctrl.en` is 0; keep `data_w` not larger than `slot_w`, and `pack` only with `data_w` of 16 or less; keep `nslot` not larger than `i2s_cap.max_slot`; never set `shr` in both units; keep the words per line and frame at or below the FIFO depth; write `i2s_tx_line` and `i2s_rx_line` only while the unit is stopped and before the first data word; write `i2s_ctrl.lpbk` only while both units are stopped; write whole frames to the transmit data register and read whole frames from the receive data register; in slave mode keep the ratio of the master clock to the bit clock at or above the limits of section 7.1 (at least 8 for a synchronizer depth of 2); when the transmitter uses the clock of the receiver, set `i2s_rx_clk` to a divider of at least 4 (5 for a synchronizer depth of 3).
 
 ### 11.3 CSR connection to the design
 
@@ -2102,7 +2112,7 @@ SVA and verification-only code stay outside the synthesis set. X policy: no X sh
 | Analysis | Scope | Assumptions / constraints | Evaluation method |
 |---|---|---|---|
 | Formal | FIFO pointer logic, `frame` and `dmahs` FSMs | Clock and reset behavior as in section 7 | Proof of INV-002, INV-006, INV-007 and absence of deadlock |
-| CDC / RDC | CDC-001 to CDC-009 and the two resets | Clocks asynchronous; slave bit clock at most one eighth of the master clock | Structural CDC tool run with zero unwaived violations |
+| CDC / RDC | CDC-001 to CDC-009 and the two resets | Clocks asynchronous; minimum ratio of the master clock to the slave bit clock: DEC-031 | Structural CDC tool run with zero unwaived violations |
 
 ## 16. DFT and testability
 
@@ -2290,7 +2300,7 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | ASM-005 | Assumption | A write event of the transmit data register pushes one word and a read event of the receive data register pops one word. Checked on the generated CSR (2026-11-20): the write event comes one cycle before the CSR loads the data field, so the push is taken one cycle after the event; the read event comes in the cycle in which the CSR samples the read data, so the pop is taken in that cycle. | FIFO access, section 11.3. | Resolved by the check; the RTL follows it. |
 | ASM-006 | Assumption | Clock ranges: APB 10 to 200 MHz, master clock 2 to 100 MHz. No reference states a range. | Sections 7.1, 13 and 17. | Open: integrator to confirm. |
 | ASM-007 | Assumption | APB-CSR-Generator version 3.6 or later (the CSR was generated with 3.6, commit a8fb7d4); the commit is recorded at CSR generation. | Port names of the clear and event signals. | Open until RTL generation. |
-| ASM-008 | Assumption | A slave needs a master clock of at least 8 times the bit clock, taken from the requirement of the MCU reference (REF-007); the exact minimum of this IP follows from the synchronizer depth and is checked in TBD-001. | REQ-FUNC-018, CDC-008. | Open. |
+| ASM-008 | Assumption | A slave needs a master clock of at least 8 times the bit clock, taken from the requirement of the MCU reference (REF-007); the exact minimum of this IP follows from the synchronizer depth. | REQ-FUNC-018, CDC-008. | Replaced by the limits of DEC-031, 2026-12-26. |
 | ASM-009 | Assumption | The presets other than Philips I2S are defined by this specification from REF-007 and REF-008, because REF-006 defines only the Philips frame: left-justified as I2S without the early sync, PCM short as a one-bit active-high sync one bit early, PCM long as an active-high sync as wide as the first slot starting with the first bit, TDM as a one-bit active-high sync one bit early. | REQ-FUNC-005 to REQ-FUNC-007. | Open: confirm the exact shapes (DEP-001). |
 | ASM-010 | Assumption | A level cause (watermark) is loaded into the raw bit in every cycle in which its condition holds; the hardware load wins over a software clear, so the raw bit clears only after the condition has gone. | REQ-IF-010, section 11.3. | Decided. |
 | ASM-011 | Assumption | The waveform plan of section 10.3 is the plan confirmed by the user on 2026-11-20 (option C) adapted to the redesigned IP: the clock gating waveform is replaced by format, mask, start, recovery and on-demand waveforms. The adaptation was not re-confirmed. | Waveform coverage. | Open: user to confirm. |
@@ -2299,7 +2309,7 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | DEP-001 | Dependency | REF-006 defines only the Philips I2S frame. Left-justified, PCM short and long, and TDM have no standard in `reference/md_doc`; they come from the two SoC manuals (survey in `reference/SoC_I2S_Feature_Survey.md`). | Rule R-006: those statements are open until a standard or the user confirms them. | Open. |
 | DEP-002 | Dependency | APB-CSR-Generator with register event sideband. | Section 11. | Open until RTL generation. |
 | DEP-003 | Dependency | The DMA controller clock is phase aligned with the APB clock and an integer multiple of its frequency. | REQ-CLK-003. | Integration check. |
-| DEP-004 | Dependency | The integrator supplies a master clock that is at least 8 times the bit clock of every slave. | REQ-FUNC-018. | Integration check. |
+| DEP-004 | Dependency | The integrator supplies a master clock that meets the limits of DEC-031 for the bit clock of every slave. | REQ-FUNC-018. | Integration check. |
 | DEC-001 | Decision | APB4 with 32-bit data through APB-CSR-Generator; 8-bit and 16-bit buses and APB2 timing are not supported. | One wait state; PSLVERR for bad accesses. | Decided (user). |
 | DEC-002 | Decision | Each unit has one logical FIFO made of one FIFO per data line and one data register at one address; the words move in the fixed order slot by slot and line by line. The left and right register pairs, per-line data registers and FIFO combine of the references are not used. | Software model and DMA address. | Decided (proposal accepted). |
 | DEC-003 | Decision | Eight interrupt causes (tx_wm, tx_und, tx_ovr, rx_wm, rx_ovr, sync, hung, frm; `rx_sil` was added as the ninth one in version 1.1), each with the four registers raw, enable, injection and masked status, and one output. | Interrupt block and driver. | Decided (user). |
@@ -2339,8 +2349,9 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | DEC-028 | Decision | The group bit starts both units in the same master clock cycle. | REQ-FUNC-040. | Approved 2026-12-23. |
 | DEC-029 | Decision | Two interrupt outputs per unit are added; the common output is unchanged. | REQ-IF-013. | Approved 2026-12-23. |
 | DEC-030 | Decision | Two parameter combinations that this specification called illegal (on-demand without the divider, tri-state without the transmit unit) are accepted without effect, because delivered builds use them. | Section 8, REQ-PARAM-001. | Approved 2026-12-23. |
+| DEC-031 | Decision | Minimum ratio of the master clock to the bit clock of a slave: 8 (synchronizer depth 2) and 10 (depth 3) at 50 % duty cycle, 10 and 12 down to 40 %; divider of at least 4 and 5 when the transmitter uses the clock of the receiver; no minimum ratio between the APB clock and the master clock. Simulation sweep of 20 bit clocks with ideal pads, 3 formats and random synchronizer delay: the slave transmitter fails up to a ratio of 6.1 (depth 2) and 8.1 (depth 3) and passes from 6.2 and 8.2; the slave receiver passes at every ratio down to 2.5. With the shared clock the data delay was measured (3 and 4 master clock cycles), not the data errors. | REQ-FUNC-018, REQ-FUNC-019, CDC-008, DEP-004, section 7.1. | Approved 2026-12-26. |
 | ASM-023 | Known limitation | A master with divider 1, inverted bit clock polarity and an active-low frame sync shows no idle level of the frame sync before its first frame, so a receiver can miss that first frame. The behavior is the same in version 1.0 (BUG-009 of `rtl_ip_report.md`). | First frame after a start in that setting only; dividers of 2 and more are not affected. | Accepted limitation, no RTL change (designer decision of 2026-12-23). |
-| TBD-001 | Unresolved | TBD: minimum master clock to bit clock ratio for slaves and the latency budget of the crossings. | A low ratio can miss bit clock edges or delay flags; decision from the architect with the SoC clock plan. | Open. |
+| TBD-001 | Resolved | Minimum master clock to bit clock ratio for slaves and the latency budget of the crossings. | Limits in section 7.1. | Closed by DEC-031, 2026-12-26. |
 | TBD-002 | Unresolved | TBD: frequency, area and power targets in the project library. | Sets the targets of section 13; decision from the project once the library is chosen. | Open. |
 | TBD-003 | Unresolved | TBD: setup and hold budgets of the serial and APB pins. | Needed for the I/O constraints of section 17; decision from the SoC integrator and the codec data sheet. | Open. |
 | TBD-004 | Unresolved | TBD: clock periods, latencies and uncertainties of the two clocks. | Needed for the clock constraints of section 17; supplied by the SoC. | Open. |
