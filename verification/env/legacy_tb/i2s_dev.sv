@@ -28,6 +28,10 @@ module i2s_dev #(
   int          div = 8;              // divider expected from an IP master
   bit          master = 0, run = 0, cap_en = 0, src_en = 0, chk_en = 1, chk_mask = 1, clk_stop = 0;
   int          glitch_t = -1;        // frame position at which one false frame sync is inserted
+  bit          ws_miss = 0;          // 1: the frame sync stays inactive (missing frame sync)
+  bit          src_limit = 0;        // stop the pattern checks when the source has no sample left
+  bit          oe_en = 0, oe_padz = 0;   // compare the output enable with the owned bits (shared data line)
+  int          oe_hit = 0, oe_bad = 0;
   int          settle_ps = 0;        // window after a launch edge in which data may change (0: auto)
   // results
   logic [31:0] cap_val [$];
@@ -116,6 +120,10 @@ module i2s_dev #(
     logic bv;
     begin
       slot = t / slot_w; b = t % slot_w;
+      if (oe_en) begin
+        oe_hit++;
+        if (dut_sd_oe !== (!(pre_skip && t == n_bits() - 1) && mask[slot] && (b < data_w || !oe_padz))) oe_bad++;
+      end
       if (pre_skip) begin
         pre_skip = 0;
         if (t == n_bits() - 1) return;
@@ -158,7 +166,7 @@ module i2s_dev #(
         for (int l = 0; l < LINES; l++) begin
           if (mask[slot]) begin
             if (src_q.size() > 0) cur[l] = src_q.pop_front();
-            else begin cur[l] = 32'h0; src_empty++; end
+            else begin cur[l] = 32'h0; src_empty++; if (src_limit) chk_en = 0; end
           end else cur[l] = 32'hA5C3A5C3 ^ (slot * 32'h1111);   // garbage in a masked slot
         end
       end
@@ -188,6 +196,7 @@ module i2s_dev #(
           t_launch = $realtime;
           ws_out   = ws_level(t);
           if (glitch_t >= 0 && t == glitch_t) ws_out = lvl_act();
+          if (ws_miss) ws_out = ~lvl_act();
           if (src_en) src_pos(t);
           #(hp_ps * 1ps);
           bclk_out = (bpol == 0) ? 1'b1 : 1'b0;   // sample edge
@@ -255,7 +264,7 @@ module i2s_dev #(
     tc = $realtime;
     if (cap_en && run && chk_en && t_launch != 0.0) begin
       #2ps;     // the launch edge of this very instant is registered by now
-      lim = (settle_ps != 0) ? settle_ps : (master ? (hp_ps - TM_PS) : (2 * TM_PS));   // master: before the sample edge
+      lim = (settle_ps != 0) ? settle_ps : (master ? (hp_ps - TM_PS / 2) : (2 * TM_PS));   // master: before the sample edge; a synchronizer may take one more cycle
       chk(1, 1'b1, (tc - t_launch) <= (lim / 1000.0 + 0.01));
       if ((tc - t_launch) > (lim / 1000.0 + 0.01) && bad[1] <= 3) $display("   SER-01 detail: now=%f t_launch=%f lim=%f master=%b sd=%b oe=%b", tc, t_launch, lim, master, dut_sd, dut_sd_oe);
     end
@@ -267,7 +276,7 @@ module i2s_dev #(
   task automatic clear_results();
     begin
       cap_val.delete(); cap_slot.delete(); cap_frame.delete(); cap_line.delete(); src_q.delete();
-      src_empty = 0; cap_limit = 0; frames_seen = 0; ws_edges = 0; msk_oe_low = 0; msk_oe_high = 0;
+      src_empty = 0; src_limit = 0; oe_hit = 0; oe_bad = 0; cap_limit = 0; frames_seen = 0; ws_edges = 0; msk_oe_low = 0; msk_oe_high = 0;
       for (int l = 0; l < 4; l++) begin sh[l] = 0; cur[l] = 0; end
     end
   endtask

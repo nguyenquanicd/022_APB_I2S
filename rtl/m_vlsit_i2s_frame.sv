@@ -15,7 +15,9 @@
  *                at the tick that launches the last bit of a frame. The module gives the serializer
  *                the launch description of the next bit, and the deserializer the sample context of
  *                the current bit. A master delays the sample tick and its context by the
- *                synchronizer depth to match the synchronized data inputs.
+ *                synchronizer depth to match the synchronized data inputs. With auto restart an
+ *                underrun or overrun never stops the clocks: every frame is admitted or skipped as
+ *                a whole at its boundary, so the frame grid and the slot order are kept.
  * Decisions    : DEC-005, DEC-006, ASM-009, ASM-014, ASM-016, ASM-018, REQ-FUNC-002..REQ-FUNC-027,
  *                INV-001, INV-005, INV-007, OP-001..OP-010
  */
@@ -52,8 +54,29 @@ module m_vlsit_i2s_frame #(
   // Parameter values: 2 to 32; default is 32.
   // Parameter unit: count
   parameter logic [31:0] PARA_I2S_MAX_SLOTS = 32,
+  // Parameter Description: unit that uses the engine. It selects where a frame is admitted or
+  // skipped: at the launch of its first bit (transmit) or at its first sample (receive).
+  // Parameter values: 0 (transmit) or 1 (receive); default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_I2S_RX_UNIT = 0,
+  // Parameter Description: mono and mute built in.
+  // Parameter values: 0 or 1; default is 1.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_I2S_AUD_EN = 1,
+  // Parameter Description: internal loopback built in.
+  // Parameter values: 0 or 1; default is 1.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_I2S_LPBK_EN = 1,
+  // Parameter Description: words per line FIFO.
+  // Parameter values: power of two from 2 to 256; default is 16.
+  // Parameter unit: word
+  parameter logic [31:0] PARA_I2S_FIFO_DEPTH = 16,
+  // Parameter Description: data lines of the unit.
+  // Parameter values: 1 to 4; default is 1.
+  // Parameter unit: count
+  parameter logic [31:0] PARA_I2S_LINES = 1,
   localparam logic [31:0] LPARA_PIPE_W = PARA_I2S_SYNC_DEPTH,
-  localparam logic [31:0] LPARA_CTX_W  = 32'd5,
+  localparam logic [31:0] LPARA_CTX_W  = 32'd8,
   localparam logic [31:0] LPARA_CELL_RN = 32'd0,
   localparam logic [31:0] LPARA_FMT_CUSTOM = 32'd0,
   localparam logic [31:0] LPARA_FMT_I2S = 32'd1,
@@ -67,86 +90,113 @@ module m_vlsit_i2s_frame #(
   localparam logic [31:0] LPARA_RST_DIV = 32'd2
 ) (
   // Clock and reset
-  input  wire         i_clk_mclk,
-  input  wire         i_rst_n_mclk,
+  input  wire                       i_clk_mclk,
+  input  wire                       i_rst_n_mclk,
 
   // Snapshot and mask from the configuration crossing, and the take handshake
-  input  wire         i_snap_valid,
-  output logic        o_snap_take,
-  input  wire         i_mask_valid,
-  output logic        o_mask_take,
-  input  wire         i_cfg_role,
-  input  wire         i_cfg_shr,
-  input  wire         i_cfg_ondem,
-  input  wire         i_cfg_auto,
-  input  wire         i_cfg_tri,
-  input  wire  [2:0]  i_cfg_fmt,
-  input  wire         i_cfg_align,
-  input  wire         i_cfg_pack,
-  input  wire  [5:0]  i_cfg_nslot,
-  input  wire  [5:0]  i_cfg_slot_w,
-  input  wire  [5:0]  i_cfg_data_w,
-  input  wire  [5:0]  i_cfg_sync_w,
-  input  wire         i_cfg_fsp,
-  input  wire         i_cfg_fse,
-  input  wire         i_cfg_bpol,
-  input  wire  [15:0] i_cfg_div,
-  input  wire  [15:0] i_cfg_tmo,
-  input  wire  [31:0] i_cfg_mask,
-  input  wire  [31:0] i_mask_data,
+  input  wire                       i_snap_valid,
+  output logic                      o_snap_take,
+  input  wire                       i_mask_valid,
+  output logic                      o_mask_take,
+  input  wire                       i_cfg_role,
+  input  wire                       i_cfg_shr,
+  input  wire                       i_cfg_ondem,
+  input  wire                       i_cfg_auto,
+  input  wire                       i_cfg_tri,
+  input  wire  [2:0]                i_cfg_fmt,
+  input  wire                       i_cfg_align,
+  input  wire                       i_cfg_pack,
+  input  wire  [5:0]                i_cfg_nslot,
+  input  wire  [5:0]                i_cfg_slot_w,
+  input  wire  [5:0]                i_cfg_data_w,
+  input  wire  [5:0]                i_cfg_sync_w,
+  input  wire                       i_cfg_fsp,
+  input  wire                       i_cfg_fse,
+  input  wire                       i_cfg_bpol,
+  input  wire  [15:0]               i_cfg_div,
+  input  wire  [15:0]               i_cfg_tmo,
+  input  wire  [31:0]               i_cfg_mask,
+  input  wire                       i_cfg_mono,
+  input  wire                       i_cfg_padz,
+  input  wire                       i_cfg_sext,
+  input  wire                       i_cfg_grp,
+  input  wire                       i_cfg_lpbk,
+  input  wire  [PARA_I2S_LINES-1:0] i_cfg_line,
+  input  wire  [15:0]               i_cfg_sil,
+  input  wire  [31:0]               i_mask_data,
 
   // Run control from the register block (synchronized enable, flush and soft reset events)
-  input  wire         i_en,
-  input  wire         i_flush_ev,
-  input  wire         i_srst_ev,
+  input  wire                       i_en,
+  input  wire                       i_flush_ev,
+  input  wire                       i_srst_ev,
+  input  wire                       i_mute,
+
+  // Group start: this unit is enabled and waits for the other unit, and the same of the other unit
+  output logic                      o_grp_rdy,
+  input  wire                       i_grp_rdy,
 
   // Pins: own bit clock and frame sync, and the clock of the other unit for the shared option
-  input  wire         i_bclk_pin,
-  input  wire         i_ws_pin,
-  output logic        o_bclk,
-  output logic        o_bclk_oe,
-  output logic        o_ws,
-  output logic        o_ws_oe,
-  input  wire         i_oth_bclk,
-  input  wire         i_oth_ws,
-  output logic        o_eff_bclk,
-  output logic        o_eff_ws,
+  input  wire                       i_bclk_pin,
+  input  wire                       i_ws_pin,
+  output logic                      o_bclk,
+  output logic                      o_bclk_oe,
+  output logic                      o_ws,
+  output logic                      o_ws_oe,
+  input  wire                       i_oth_bclk,
+  input  wire                       i_oth_ws,
+  output logic                      o_eff_bclk,
+  output logic                      o_eff_ws,
 
   // FIFO coordination: ready check of a whole frame and the words per frame of each line
-  input  wire         i_fifo_ok,
-  output logic [5:0]  o_words_pf,
+  input  wire                       i_fifo_ok,
+  output logic [5:0]                o_words_pf,
 
   // Error pulse from the serializer or the deserializer (underrun or overrun)
-  input  wire         i_err,
+  input  wire                       i_err,
 
   // Registered configuration for the serializer and the deserializer
-  output logic [5:0]  o_data_w,
-  output logic        o_align,
-  output logic        o_pack,
-  output logic        o_tri,
-  output logic        o_on,
+  output logic [5:0]                o_data_w,
+  output logic                      o_align,
+  output logic                      o_pack,
+  output logic                      o_tri,
+  output logic                      o_on,
+  output logic                      o_padz,
+  output logic                      o_sext,
+  output logic                      o_lpbk,
+  output logic [PARA_I2S_LINES-1:0] o_line,
+  output logic [15:0]               o_sil,
 
   // Launch description of the next bit (serializer): valid in the cycle of o_tick_l
-  output logic        o_tick_l,
-  output logic        o_nx_active,
-  output logic        o_nx_slot_start,
-  output logic        o_nx_slot_en,
-  output logic        o_nx_bit_vld,
-  output logic        o_nx_pack_hi,
+  output logic                      o_tick_l,
+  output logic                      o_nx_active,
+  output logic                      o_nx_slot_start,
+  output logic                      o_nx_slot_en,
+  output logic                      o_nx_bit_vld,
+  output logic                      o_nx_pack_hi,
+  output logic                      o_nx_rep,
+  output logic                      o_nx_mute,
 
   // Sample context of the current bit (deserializer): valid in the cycle of o_tick_s
-  output logic        o_tick_s,
-  output logic        o_smp_active,
-  output logic        o_smp_slot_en,
-  output logic        o_smp_bit_vld,
-  output logic        o_smp_last,
-  output logic        o_smp_pack_hi,
+  output logic                      o_tick_s,
+  output logic                      o_smp_active,
+  output logic                      o_smp_slot_en,
+  output logic                      o_smp_bit_vld,
+  output logic                      o_smp_last,
+  output logic                      o_smp_pack_hi,
+  output logic                      o_smp_rep,
+  output logic                      o_smp_first,
+  output logic                      o_smp_end,
+
+  // Frame admission: the current frame is skipped (zeros, or nothing stored), and the pulse of the
+  // first skipped frame of an episode
+  output logic                      o_skip,
+  output logic                      o_starve,
 
   // Events and status: sync error, hung clock, frame done (one-cycle pulses) and busy
-  output logic        o_ev_sync,
-  output logic        o_ev_hung,
-  output logic        o_ev_frm,
-  output logic        o_busy
+  output logic                      o_ev_sync,
+  output logic                      o_ev_hung,
+  output logic                      o_ev_frm,
+  output logic                      o_busy
 );
 
   // FSM states of frame: OFF is stopped, ARM runs the clock and waits for a frame start, RUN
@@ -167,6 +217,9 @@ module m_vlsit_i2s_frame #(
   frame_state_type_def w_state_pre;
   logic reg_role, reg_shr, reg_ondem, reg_auto, reg_tri, reg_align, reg_pack, reg_fsp, reg_fse;
   logic reg_bpol;
+  logic reg_mono, reg_padz, reg_sext, reg_lpbk;
+  logic [PARA_I2S_LINES-1:0] reg_line;
+  logic [15:0] reg_sil;
   logic [2:0]  reg_fmt;
   logic [5:0]  reg_nslot, reg_slot_w, reg_data_w, reg_sync_w;
   logic [15:0] reg_div, reg_tmo;
@@ -182,6 +235,7 @@ module m_vlsit_i2s_frame #(
   logic w_early;
   logic w_ws_lvl_act;
   logic w_pack;
+  logic w_mono;
   logic w_master;
 
   // Internal signal declarations: clock, ticks and pins
@@ -222,9 +276,13 @@ module m_vlsit_i2s_frame #(
   logic reg_pre, w_pre_nxt;
   logic reg_commit, w_commit_nxt;
   logic reg_rec, w_rec_nxt;
+  logic w_err_pend;
   logic reg_pack_hi, w_pack_hi_nxt;
   logic reg_pack_par, w_pack_par_nxt;
   logic w_par_base;
+  logic reg_rep, w_rep_nxt;
+  logic reg_seen, w_seen_nxt;
+  logic w_seen_base;
   logic w_last_bit;
   logic w_last_slot;
   logic w_at_end;
@@ -233,6 +291,7 @@ module m_vlsit_i2s_frame #(
   logic w_started;
   logic w_wrapped;
   logic w_cont_ok;
+  logic w_commit_run;
   logic w_go_now;
   logic w_need_ready;
   logic w_ready_ok;
@@ -242,8 +301,17 @@ module m_vlsit_i2s_frame #(
   logic w_mask_take_c;
   logic w_snap_take_c;
   logic w_cfg_load;
+  logic w_grp_wait;
   logic [5:0] w_en_cnt;
   logic [5:0] w_words;
+  logic [5:0] reg_words;
+  logic w_first_l;
+  logic w_first_s;
+  logic w_admit;
+  logic w_skip_c;
+  logic w_big;
+  logic reg_skip;
+  logic reg_mute;
 
   logic reg_ws_lvl_d;
   logic w_ws_act_lvl;
@@ -285,7 +353,8 @@ module m_vlsit_i2s_frame #(
   // Index of the last slot and of the last bit of a slot.
   assign w_last_slot_idx = w_nslot - LPARA_ONE_6[5:0];
   assign w_last_bit_idx  = reg_slot_w - 6'd1;
-  assign w_pack   = (PARA_I2S_PACK_EN != 32'd0) & reg_pack;
+  assign w_mono   = (PARA_I2S_AUD_EN != 32'd0) & reg_mono;
+  assign w_pack   = (PARA_I2S_PACK_EN != 32'd0) & reg_pack & ~w_mono;
   assign w_master = (PARA_I2S_MASTER_EN != 32'd0) & reg_role & ~reg_shr;
 
   // Format decode: the early flag and the active level of the frame sync. Formats: 0 custom, 1
@@ -311,9 +380,10 @@ module m_vlsit_i2s_frame #(
   assign w_run_like  = (reg_fsm_frame_current_state == ENUM_ST_RUN) |
                        (reg_fsm_frame_current_state == ENUM_ST_STOP);
 
-  // Mask of the next frame (a pending mask is taken at the frame boundary) and the number of
-  // enabled slots in it; with packing two enabled slots share one word.
-  assign w_mask_nx = i_mask_valid ? i_mask_data : reg_mask;
+  // Mask of the next frame (a pending mask is taken at the frame boundary, not after the leading
+  // frame sync bit) and the number of enabled slots in it; with packing two enabled slots share one
+  // word, in mono all enabled slots share one word.
+  assign w_mask_nx = (i_mask_valid & ~(w_run_like & reg_pre)) ? i_mask_data : reg_mask;
 
   // Count of the enabled slots of the next frame, in the range of the slot count.
   always_comb begin : p_com_words
@@ -322,11 +392,13 @@ module m_vlsit_i2s_frame #(
       if (w_mask_nx[idx] && (idx < w_nslot))
         w_en_cnt = w_en_cnt + 6'd1;
     end
-    w_words = w_pack ? ((w_en_cnt + 6'd1) >> 1) : w_en_cnt;
+    w_words = w_mono ? {5'd0, (w_en_cnt != 6'd0)} :
+              w_pack ? ((w_en_cnt + 6'd1) >> 1) : w_en_cnt;
   end
 
-  // Words per line and frame, for the ready check of the FIFO.
-  assign o_words_pf = w_words;
+  // Words per line and frame, for the ready check of the FIFO: the next frame, or the frame that
+  // the receiver admits at its first sample.
+  assign o_words_pf = w_first_s ? reg_words : w_words;
 
   // Pin synchronizers of the bit clock and the frame sync (slave and shared-clock inputs).
   m_vlsit_afifo_cell_sync #(
@@ -408,16 +480,18 @@ module m_vlsit_i2s_frame #(
     end
   end
 
-  // Sample context of the current bit: active, slot enabled, bit inside the data width, last
-  // data bit, packing half. A master takes the context that was current at the undelayed tick.
-  assign w_cur_ctx = {w_run_like & ~reg_pre, reg_mask[reg_slot[4:0]], (reg_bit < reg_data_w),
+  // Sample context of the current bit: first and last bit of the frame, repeated mono slot, active,
+  // slot enabled, bit inside the data width, last data bit, packing half. A master takes the
+  // context that was current at the undelayed tick.
+  assign w_cur_ctx = {(reg_slot == 6'd0) & (reg_bit == 6'd0), w_at_end, reg_rep,
+                      w_run_like & ~reg_pre, reg_mask[reg_slot[4:0]], (reg_bit < reg_data_w),
                       (reg_bit == (reg_data_w - 6'd1)), reg_pack_hi};
   // Context of the sample tick: delayed for a master, direct for a slave.
   assign w_smp_ctx = w_master ? reg_ctx_pipe[(LPARA_PIPE_W-1)*LPARA_CTX_W +: LPARA_CTX_W]
                               : w_cur_ctx;
 
   // Output mapping of the sample context.
-  assign {o_smp_active, o_smp_slot_en, o_smp_bit_vld, o_smp_last, o_smp_pack_hi} = w_smp_ctx;
+  assign {o_smp_first, o_smp_end, o_smp_rep, o_smp_active, o_smp_slot_en, o_smp_bit_vld, o_smp_last, o_smp_pack_hi} = w_smp_ctx;
   assign o_tick_s = w_tick_s_sel;
 
   // Frame sync level seen on the source (slave) and its active edge.
@@ -457,11 +531,13 @@ module m_vlsit_i2s_frame #(
     endcase
   end
 
-  // Readiness of the FIFO for the next frame: needed after an error with auto restart and for the
-  // on-demand start of a master. The decision to go for a frame needs the enable.
-  assign w_need_ready = reg_rec | (w_master & reg_ondem & (PARA_I2S_ONDEM_EN != 32'd0));
+  // Readiness of the FIFO for the next frame: needed for the on-demand start of a master. The
+  // decision to go for a frame needs the enable, and no error of a master without auto restart that
+  // waits for the end of the running frame.
+  assign w_need_ready = w_master & reg_ondem & (PARA_I2S_ONDEM_EN != 32'd0);
   assign w_ready_ok   = ~w_need_ready | i_fifo_ok;
-  assign w_go_now     = i_en & w_ready_ok;
+  assign w_err_pend   = reg_rec & ~reg_auto;
+  assign w_go_now     = i_en & w_ready_ok & ~w_err_pend;
 
   // Start of a frame: a master at a launch tick, a slave at the active edge of the frame sync
   // (with the launch tick of the same bit; one cycle of skew is tolerated).
@@ -479,6 +555,9 @@ module m_vlsit_i2s_frame #(
   // (early formats) or the decision of this tick (late formats); a slave continues unless the
   // frame sync was missed.
   assign w_cont_ok = w_master ? (w_early ? reg_commit : w_go_now) : ~w_miss;
+  // Frame sync of the next frame already sent (early formats of a master): that frame follows even
+  // when the enable has fallen since (BUG-011).
+  assign w_commit_run = w_master & w_early & reg_commit;
 
   // Frame sync window and checks of a slave: the active edge is expected in the bit that follows
   // the launch tick of the window position. A missing edge or an edge outside the window is a
@@ -490,6 +569,25 @@ module m_vlsit_i2s_frame #(
   assign w_miss     = ~w_master & w_launch & reg_act_win & ~w_seen_eff & w_run_like;
   assign w_unexp    = ~w_master & reg_edge_q & ~reg_act_win_d & ~reg_win_open_d & ~w_win_open &
                       ~reg_start_d & w_run_like;
+
+  // Admission of a frame with auto restart: a transmitter decides at the launch of the first bit, a
+  // receiver at the first sample, when the last word of the frame before is in the FIFO. The FIFO
+  // must hold, or have room for, the whole frame. Otherwise the whole frame is skipped, and the
+  // first skipped frame of an episode raises the cause. A frame larger than the FIFO can never be
+  // held as a whole: it is taken without the check, and only after an error it waits for a full
+  // (transmit) or empty (receive) FIFO. A frame that follows a pending error is skipped too.
+  assign w_first_l = o_nx_active & w_nx_is_first;
+  assign w_first_s = (PARA_I2S_RX_UNIT != 32'd0) & w_tick_s_sel & o_smp_active & o_smp_first;
+  assign w_admit   = (PARA_I2S_RX_UNIT != 32'd0) ? w_first_s : w_first_l;
+  assign w_big     = ({26'd0, o_words_pf} > PARA_I2S_FIFO_DEPTH);
+  assign w_skip_c  = w_admit ? (w_err_pend | (reg_auto & ~i_fifo_ok & (reg_rec | ~w_big))) : reg_skip;
+  assign o_skip    = w_skip_c;
+  assign o_starve  = w_admit & w_skip_c & ~reg_rec;
+
+  // Group start: a snapshot with the group bit waits until the other unit waits too. The waiting
+  // snapshot of a unit that was disabled again is dropped.
+  assign w_grp_wait = (reg_fsm_frame_current_state == ENUM_ST_OFF) & i_snap_valid & i_cfg_grp;
+  assign o_grp_rdy  = w_grp_wait & i_en;
 
   // Position and state: next-value logic of the frame FSM and the counters.
   always_comb begin : p_com_frame
@@ -507,9 +605,12 @@ module m_vlsit_i2s_frame #(
     w_err_run      = 1'b0;
     case (reg_fsm_frame_current_state)
       ENUM_ST_OFF: begin
-        if (i_snap_valid) begin
+        if (w_grp_wait && !i_en) begin
+          w_snap_take_c = 1'b1;
+        end else if (i_snap_valid && (!w_grp_wait || i_grp_rdy)) begin
           w_snap_take_c = 1'b1;
           w_cfg_load    = 1'b1;
+          w_rec_nxt     = 1'b0;
           w_state_pre = ENUM_ST_ARM;
         end
         w_mask_take_c = i_mask_valid;
@@ -546,14 +647,14 @@ module m_vlsit_i2s_frame #(
             end
           end else begin
             w_wrapped = 1'b1;
-            if (reg_fsm_frame_current_state == ENUM_ST_STOP) begin
+            if ((reg_fsm_frame_current_state == ENUM_ST_STOP) && !w_commit_run) begin
               w_state_pre = ENUM_ST_OFF;
-            end else if (w_cont_ok && i_en) begin
+            end else if (w_cont_ok && (i_en || w_commit_run)) begin
               w_slot_nxt = 6'd0;
               w_bit_nxt  = 6'd0;
               w_mask_take_c = i_mask_valid;
             end else begin
-              w_state_pre = ENUM_ST_ARM;
+              w_state_pre = w_err_pend ? ENUM_ST_ERR : ENUM_ST_ARM;
             end
           end
           if (w_miss)
@@ -561,7 +662,15 @@ module m_vlsit_i2s_frame #(
         end
         if (!i_en && (w_state_pre == ENUM_ST_RUN))
           w_state_pre = ENUM_ST_STOP;
-        w_err_run = i_err & (reg_fsm_frame_current_state == ENUM_ST_RUN);
+        // Without auto restart a slave leaves the frame at once. A master keeps the error pending
+        // until the frames whose frame sync it has sent are complete (BUG-012); a flush cancels it.
+        w_err_run = i_err & ~reg_auto & ~w_master & (reg_fsm_frame_current_state == ENUM_ST_RUN);
+        if (!reg_auto && w_master) begin
+          if (i_flush_ev)
+            w_rec_nxt = 1'b0;
+          if (i_err)
+            w_rec_nxt = 1'b1;
+        end
       end
       ENUM_ST_ERR: begin
         w_mask_take_c = i_mask_valid;
@@ -584,14 +693,20 @@ module m_vlsit_i2s_frame #(
       w_wrapped    = 1'b0;
       w_err_run    = 1'b0;
     end
-    // An underrun or overrun in a running frame stops it: restart at a frame boundary with auto
-    // restart, wait for a flush otherwise. The error does not change the launch description of the
-    // same tick, which keeps the serializer and the engine free of a combinational loop.
-    w_fsm_frame_nxt_state = w_state_pre;
-    if (w_err_run) begin
-      w_fsm_frame_nxt_state = reg_auto ? ENUM_ST_ARM : ENUM_ST_ERR;
-      w_rec_nxt = reg_auto;
+    // With auto restart the episode flag follows the admission of the frames, and an underrun or
+    // overrun inside a frame (possible only for a frame larger than the FIFO) starts an episode.
+    if (reg_auto && w_run_like && !i_srst_ev) begin
+      if (w_admit)
+        w_rec_nxt = w_skip_c;
+      if (i_err)
+        w_rec_nxt = 1'b1;
     end
+    // Without auto restart an underrun or overrun in a running frame stops a slave until a flush.
+    // The error does not change the launch description of the same tick, which keeps the serializer
+    // and the engine free of a combinational loop.
+    w_fsm_frame_nxt_state = w_state_pre;
+    if (w_err_run)
+      w_fsm_frame_nxt_state = ENUM_ST_ERR;
   end
 
   // Next launch description. The mask of the new frame applies at the frame boundary. Packing
@@ -604,6 +719,8 @@ module m_vlsit_i2s_frame #(
                            (w_state_pre == ENUM_ST_STOP)) & ~w_pre_nxt;
   // Output mapping of the packing half of the next slot.
   assign o_nx_pack_hi    = w_pack_hi_nxt;
+  assign o_nx_rep        = w_rep_nxt;
+  assign o_nx_mute       = (PARA_I2S_AUD_EN != 32'd0) & (w_first_l ? i_mute : reg_mute);
 
   // Packing phase: the first enabled slot of a frame uses the low half, then the halves alternate.
   always_comb begin : p_com_pack
@@ -613,6 +730,39 @@ module m_vlsit_i2s_frame #(
     if (o_nx_active && o_nx_slot_start && o_nx_slot_en) begin
       w_pack_hi_nxt  = w_par_base;
       w_pack_par_nxt = ~w_par_base;
+    end
+  end
+
+  // Mono: every enabled slot after the first one of a frame repeats the word of the first one.
+  always_comb begin : p_com_rep
+    w_seen_base = (w_nx_is_first & w_launch) ? 1'b0 : reg_seen;
+    w_rep_nxt   = reg_rep;
+    w_seen_nxt  = w_seen_base;
+    if (o_nx_active && o_nx_slot_start && o_nx_slot_en) begin
+      w_rep_nxt  = w_mono & w_seen_base;
+      w_seen_nxt = 1'b1;
+    end
+  end
+
+  // Mono flops, and the values that hold for one frame: the word count, the mute level and the skip
+  // flag. An error or a flush inside a frame skips the rest of it, so later words start a frame.
+  always_ff @(posedge i_clk_mclk, negedge i_rst_n_mclk) begin : p_ff_admit
+    if (!i_rst_n_mclk) begin
+      reg_rep   <= 1'b0;
+      reg_seen  <= 1'b0;
+      reg_words <= 6'd0;
+      reg_mute  <= 1'b0;
+      reg_skip  <= 1'b0;
+    end else begin
+      if (w_launch) begin
+        reg_rep  <= w_rep_nxt;
+        reg_seen <= w_seen_nxt;
+      end
+      if (w_first_l) begin
+        reg_words <= w_words;
+        reg_mute  <= i_mute;
+      end
+      reg_skip <= w_skip_c | ((reg_auto | w_master) & i_err) | (reg_auto & i_flush_ev);
     end
   end
 
@@ -686,6 +836,12 @@ module m_vlsit_i2s_frame #(
       reg_bpol    <= 1'b0;
       reg_div     <= LPARA_RST_DIV[15:0];
       reg_tmo     <= 16'd0;
+      reg_mono    <= 1'b0;
+      reg_padz    <= 1'b0;
+      reg_sext    <= 1'b0;
+      reg_lpbk    <= 1'b0;
+      reg_line    <= '1;
+      reg_sil     <= 16'd0;
     end else if (w_cfg_load) begin
       reg_role    <= i_cfg_role;
       reg_shr     <= i_cfg_shr;
@@ -704,6 +860,12 @@ module m_vlsit_i2s_frame #(
       reg_bpol    <= i_cfg_bpol;
       reg_div     <= i_cfg_div;
       reg_tmo     <= i_cfg_tmo;
+      reg_mono    <= i_cfg_mono;
+      reg_padz    <= i_cfg_padz;
+      reg_sext    <= i_cfg_sext;
+      reg_lpbk    <= i_cfg_lpbk;
+      reg_line    <= i_cfg_line;
+      reg_sil     <= i_cfg_sil;
     end
   end
 
@@ -801,16 +963,17 @@ module m_vlsit_i2s_frame #(
 
   // Pin enables, busy and outputs, registered (the busy flag is launched from a flop into the
   // synchronizer of the APB domain, CDC-004): a master drives the bit clock and the frame sync
-  // while it runs or finishes a frame, and holds them at the idle level otherwise.
+  // while it runs or finishes a frame, and holds them at the idle level otherwise. In loopback no
+  // pin is driven. A unit that waits for the group start is busy.
   always_ff @(posedge i_clk_mclk, negedge i_rst_n_mclk) begin : p_ff_oe
     if (!i_rst_n_mclk) begin
       reg_bclk_oe <= 1'b0;
       reg_ws_oe   <= 1'b0;
       reg_busy    <= 1'b0;
     end else begin
-      reg_bclk_oe <= w_master & (reg_fsm_frame_current_state != ENUM_ST_OFF);
-      reg_ws_oe   <= w_master & (reg_fsm_frame_current_state != ENUM_ST_OFF);
-      reg_busy    <= (reg_fsm_frame_current_state != ENUM_ST_OFF);
+      reg_bclk_oe <= w_master & ~o_lpbk & (reg_fsm_frame_current_state != ENUM_ST_OFF);
+      reg_ws_oe   <= w_master & ~o_lpbk & (reg_fsm_frame_current_state != ENUM_ST_OFF);
+      reg_busy    <= (reg_fsm_frame_current_state != ENUM_ST_OFF) | w_grp_wait;
     end
   end
 
@@ -825,6 +988,11 @@ module m_vlsit_i2s_frame #(
   assign o_align    = reg_align;
   assign o_pack     = w_pack;
   assign o_tri      = reg_tri;
+  assign o_padz     = reg_padz;
+  assign o_sext     = reg_sext;
+  assign o_lpbk     = (PARA_I2S_LPBK_EN != 32'd0) & reg_lpbk;
+  assign o_line     = reg_line;
+  assign o_sil      = reg_sil;
   assign o_on       = (reg_fsm_frame_current_state != ENUM_ST_OFF);
   assign o_tick_l   = w_launch;
   assign o_ev_sync  = reg_ev_sync;

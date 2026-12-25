@@ -6,35 +6,31 @@
   },
   {
    "name": "o_ws_tx",
-   "wave": "100000000111111110111111111111111111111111111111111100000000111111110111111"
+   "wave": "100000000111111110000000011111111000000001111111100000000111111110000000011"
   },
   {
    "name": "w_fsm_frame_state",
-   "wave": "==................=.................................=................=.....",
+   "wave": "==.........................................................................",
    "data": [
     "ARM",
-    "RUN",
-    "ARM",
-    "RUN",
-    "ARM"
+    "RUN"
    ]
   },
   {
    "name": "w_tx_level",
-   "wave": "=..=.......=......................................==..=.......=............",
+   "wave": "=..=.......=......................................==...............=.......",
    "data": [
     "2",
     "1",
     "0",
     "1",
     "2",
-    "1",
-    "0"
+    "1"
    ]
   },
   {
-   "name": "w_und",
-   "wave": "000000000000000000100000000000000000000000000000000000000000000000000100000"
+   "name": "w_starve",
+   "wave": "000000000000000000100000000000000000000000000000000000000000000000000000000"
   },
   {
    "name": "i2s_irq_raw.tx_und",
@@ -42,14 +38,14 @@
   },
   {
    "name": "o_sdo_0",
-   "wave": "001010000110100010000000000000000000000000000000000001011000110110010000000"
+   "wave": "001010000110100010000000000000000000000000000000000000000000000000101100011"
   }
  ],
  "head": {
   "text": "WF-009 OP-007 Transmit underrun with automatic restart (error)"
  },
  "foot": {
-  "text": "Cell = one bit clock, auto restart on, 8-bit slots. The FIFO holds one frame (two words); when it is empty at the start of the next frame, zeros are sent, the cause tx_und is set, the unit leaves the frame and waits in ARM; two words written later restart it at a frame boundary."
+  "text": "Cell = one bit clock, auto restart on, 8-bit slots. The FIFO holds one frame (two words). When it is empty at the start of the next frame, whole frames of zeros are sent, the cause tx_und is set once, and the bit clock and the frame sync keep running; the frame that starts after two words were written carries them, on the same frame grid."
  },
  "config": {
   "hscale": 1

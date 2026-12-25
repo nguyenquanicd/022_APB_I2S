@@ -1,0 +1,63 @@
+{
+ "signal": [
+  {
+   "name": "i_clk_mclk",
+   "wave": "p..........................................................."
+  },
+  {
+   "name": "i2s_tx_ctrl.en",
+   "wave": "000111111111111111111111111111111111111111111111111111111111"
+  },
+  {
+   "name": "i2s_rx_ctrl.en",
+   "wave": "000000000000001111111111111111111111111111111111111111111111"
+  },
+  {
+   "name": "i2s_sts.tx_busy",
+   "wave": "000111111111111111111111111111111111111111111111111111111111"
+  },
+  {
+   "name": "w_fsm_frame_state (tx)",
+   "wave": "=...................=...=...................................",
+   "data": [
+    "OFF",
+    "ARM",
+    "RUN"
+   ]
+  },
+  {
+   "name": "w_fsm_frame_state (rx)",
+   "wave": "=...................=...=...................................",
+   "data": [
+    "OFF",
+    "ARM",
+    "RUN"
+   ]
+  },
+  {
+   "name": "o_bclk_tx_oe",
+   "wave": "000000000000000000000111111111111111111111111111111111111111"
+  },
+  {
+   "name": "o_bclk_rx_oe",
+   "wave": "000000000000000000000111111111111111111111111111111111111111"
+  },
+  {
+   "name": "o_ws_tx",
+   "wave": "000000000000000000000111000000000000000000000000000000001111"
+  },
+  {
+   "name": "o_ws_rx",
+   "wave": "000000000000000000000111000000000000000000000000000000001111"
+  }
+ ],
+ "head": {
+  "text": "WF-020 OP-020 Group start of both units (success)"
+ },
+ "foot": {
+  "text": "Cell = one master clock cycle. The group bit is set in both units. The transmitter is enabled first, reads busy and waits without driving a pin; after the receiver is enabled both engines leave OFF in the same cycle and the frame syncs change together."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

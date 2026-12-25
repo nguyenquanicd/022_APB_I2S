@@ -1,0 +1,164 @@
+{
+  "title": "Children of m_vlsit_apb_i2s_top",
+  "out_name": "top_m_vlsit_apb_i2s_top.drawio",
+  "layout": {
+    "allow_crossings": true,
+    "columns": {
+      "CSR": 1,
+      "IRQ": 0,
+      "REG": 1,
+      "DMA": 2,
+      "CFT": 0,
+      "TXF": 1,
+      "RXF": 2,
+      "CFR": 3,
+      "FR0": 0,
+      "SER": 1,
+      "DES": 2,
+      "FR1": 3
+    },
+    "ranks": {
+      "CSR": 0,
+      "IRQ": 1,
+      "REG": 1,
+      "DMA": 1,
+      "CFT": 2,
+      "TXF": 2,
+      "RXF": 2,
+      "CFR": 2,
+      "FR0": 3,
+      "SER": 3,
+      "DES": 3,
+      "FR1": 3
+    }
+  },
+  "nodes": [
+    {
+      "id": "CSR",
+      "kind": "block",
+      "text": "u_csr_i2s\nregister block"
+    },
+    {
+      "id": "IRQ",
+      "kind": "block",
+      "text": "u_irq\ninterrupts"
+    },
+    {
+      "id": "REG",
+      "kind": "block",
+      "text": "u_regctl\nregister control"
+    },
+    {
+      "id": "DMA",
+      "kind": "block",
+      "text": "u_dmahs_tx, u_dmahs_rx\nDMA handshake"
+    },
+    {
+      "id": "CFT",
+      "kind": "block",
+      "text": "u_cfgsync_tx\nconfiguration crossing"
+    },
+    {
+      "id": "TXF",
+      "kind": "block",
+      "text": "u_txfifo\ntransmit FIFO"
+    },
+    {
+      "id": "RXF",
+      "kind": "block",
+      "text": "u_rxfifo\nreceive FIFO"
+    },
+    {
+      "id": "CFR",
+      "kind": "block",
+      "text": "u_cfgsync_rx\nconfiguration crossing"
+    },
+    {
+      "id": "FR0",
+      "kind": "block",
+      "text": "u_frame_0\ntransmit frame engine"
+    },
+    {
+      "id": "SER",
+      "kind": "block",
+      "text": "u_txser\nserializer"
+    },
+    {
+      "id": "DES",
+      "kind": "block",
+      "text": "u_rxdes\ndeserializer"
+    },
+    {
+      "id": "FR1",
+      "kind": "block",
+      "text": "u_frame_1\nreceive frame engine"
+    }
+  ],
+  "edges": [
+    {
+      "src": "CSR",
+      "dst": "REG",
+      "label": ""
+    },
+    {
+      "src": "REG",
+      "dst": "IRQ",
+      "label": ""
+    },
+    {
+      "src": "REG",
+      "dst": "DMA",
+      "label": ""
+    },
+    {
+      "src": "REG",
+      "dst": "TXF",
+      "label": ""
+    },
+    {
+      "src": "RXF",
+      "dst": "REG",
+      "label": ""
+    },
+    {
+      "src": "CSR",
+      "dst": "CFT",
+      "label": ""
+    },
+    {
+      "src": "CSR",
+      "dst": "CFR",
+      "label": ""
+    },
+    {
+      "src": "CFT",
+      "dst": "FR0",
+      "label": ""
+    },
+    {
+      "src": "CFR",
+      "dst": "FR1",
+      "label": ""
+    },
+    {
+      "src": "FR0",
+      "dst": "SER",
+      "label": ""
+    },
+    {
+      "src": "TXF",
+      "dst": "SER",
+      "label": ""
+    },
+    {
+      "src": "FR1",
+      "dst": "DES",
+      "label": ""
+    },
+    {
+      "src": "DES",
+      "dst": "RXF",
+      "label": ""
+    }
+  ]
+}

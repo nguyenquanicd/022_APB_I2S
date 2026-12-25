@@ -35,7 +35,7 @@
     {
       "src": "ENUM_ST_RUN",
       "dst": "ENUM_ST_ARM",
-      "label": "frame end | error & auto"
+      "label": "frame end"
     },
     {
       "src": "ENUM_ST_RUN",

@@ -1,0 +1,10 @@
+LIBRARY: PASS (4 library-derived cells)
+NODES: 4
+ARROWS: 0
+UNROUTED: 0
+CROSSINGS: 0
+JUMPED CROSSINGS: 0 (allowed by layout.allow_crossings; drawn as arc jumps)
+NODE HITS: 0
+LABEL CONFLICTS: 0
+SHAPE OVERLAPS: 0
+RESULT: PASS

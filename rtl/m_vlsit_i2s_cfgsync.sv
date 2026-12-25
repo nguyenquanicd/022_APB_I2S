@@ -8,9 +8,10 @@
  *                (the top instantiates it once for transmit and once for receive). APB to master:
  *                the configuration snapshot with the slot mask (library four-phase handshake, sent
  *                when the enable bit rises), the slot mask alone (four-phase handshake, sent when
- *                the mask register changes), the enable level (synchronizer), and the flush and
- *                soft reset requests (event synchronizer). Master to APB: the unit events (underrun
- *                or overrun, sync error, hung clock, frame done) through an event synchronizer, and
+ *                the mask register changes), the enable and mute levels (synchronizers), and the
+ *                flush and soft reset requests (event synchronizer). Master to APB: the unit events
+ *                (underrun or overrun, sync error, hung clock, frame done, silence) through an
+ *                event synchronizer, and
  *                the busy level through a synchronizer. It also drives the hardware-load ports of
  *                the sync and hung flags of the unit status register. The snapshot and the mask are
  *                held by the destination of the handshake until the frame engine takes them; the
@@ -26,85 +27,106 @@ module m_vlsit_i2s_cfgsync #(
   // Parameter values: 2 or 3; default is 2.
   // Parameter unit: count
   parameter logic [31:0] PARA_I2S_SYNC_DEPTH = 2,
-  localparam logic [31:0] LPARA_SNAP_W   = 32'd101,
+  // Parameter Description: data lines of the unit.
+  // Parameter values: 1 to 4; default is 1.
+  // Parameter unit: count
+  parameter logic [31:0] PARA_I2S_LINES = 1,
+  localparam logic [31:0] LPARA_SNAP_W   = 32'd122 + PARA_I2S_LINES,
   localparam logic [31:0] LPARA_MASK_W   = 32'd32,
-  localparam logic [31:0] LPARA_EVT_W    = 32'd4,
+  localparam logic [31:0] LPARA_EVT_W    = 32'd5,
   localparam logic [31:0] LPARA_REQ_EVT_W = 32'd2,
   localparam logic [31:0] LPARA_EVT_TYPE = 32'd2,
   localparam logic [31:0] LPARA_MASK_RST = 32'hFFFFFFFF
 ) (
   // APB clock domain: clock and reset
-  input  wire         i_clk_apb,
-  input  wire         i_rst_n_apb,
+  input  wire                       i_clk_apb,
+  input  wire                       i_rst_n_apb,
 
   // APB clock domain: configuration fields of the unit
-  input  wire         i_en,
-  input  wire         i_role,
-  input  wire         i_shr,
-  input  wire         i_shr_block,
-  input  wire         i_ondem,
-  input  wire         i_auto,
-  input  wire         i_tri,
-  input  wire  [2:0]  i_fmt,
-  input  wire         i_align,
-  input  wire         i_pack,
-  input  wire  [5:0]  i_nslot,
-  input  wire  [5:0]  i_slot_w,
-  input  wire  [5:0]  i_data_w,
-  input  wire  [5:0]  i_sync_w,
-  input  wire         i_fsp,
-  input  wire         i_fse,
-  input  wire         i_bpol,
-  input  wire  [15:0] i_div,
-  input  wire  [15:0] i_tmo,
-  input  wire  [31:0] i_mask,
+  input  wire                       i_en,
+  input  wire                       i_role,
+  input  wire                       i_shr,
+  input  wire                       i_shr_block,
+  input  wire                       i_ondem,
+  input  wire                       i_auto,
+  input  wire                       i_tri,
+  input  wire  [2:0]                i_fmt,
+  input  wire                       i_align,
+  input  wire                       i_pack,
+  input  wire  [5:0]                i_nslot,
+  input  wire  [5:0]                i_slot_w,
+  input  wire  [5:0]                i_data_w,
+  input  wire  [5:0]                i_sync_w,
+  input  wire                       i_fsp,
+  input  wire                       i_fse,
+  input  wire                       i_bpol,
+  input  wire  [15:0]               i_div,
+  input  wire  [15:0]               i_tmo,
+  input  wire  [31:0]               i_mask,
+  input  wire                       i_mono,
+  input  wire                       i_padz,
+  input  wire                       i_sext,
+  input  wire                       i_grp,
+  input  wire                       i_lpbk,
+  input  wire  [PARA_I2S_LINES-1:0] i_line,
+  input  wire  [15:0]               i_sil,
+  input  wire                       i_mute,
 
   // APB clock domain: requests, flag clear, events and busy
-  input  wire         i_flush_req,
-  input  wire         i_srst_req,
-  input  wire         i_flag_clr,
-  output logic [1:0]  o_flag_we,
-  output logic [1:0]  o_flag_wdata,
-  output logic [3:0]  o_ev_apb,
-  output logic        o_busy,
+  input  wire                       i_flush_req,
+  input  wire                       i_srst_req,
+  input  wire                       i_flag_clr,
+  output logic [1:0]                o_flag_we,
+  output logic [1:0]                o_flag_wdata,
+  output logic [4:0]                o_ev_apb,
+  output logic                      o_busy,
 
   // Master clock domain: clock and reset
-  input  wire         i_clk_mclk,
-  input  wire         i_rst_n_mclk,
+  input  wire                       i_clk_mclk,
+  input  wire                       i_rst_n_mclk,
 
   // Master clock domain: requests, level and snapshot handshake with the frame engine
-  output logic        o_en_s,
-  output logic        o_flush_ev,
-  output logic        o_srst_ev,
-  input  wire  [3:0]  i_ev_mclk,
-  input  wire         i_busy_mclk,
-  output logic        o_snap_valid,
-  input  wire         i_snap_take,
-  output logic        o_mask_valid,
-  input  wire         i_mask_take,
-  output logic        o_cfg_role,
-  output logic        o_cfg_shr,
-  output logic        o_cfg_ondem,
-  output logic        o_cfg_auto,
-  output logic        o_cfg_tri,
-  output logic [2:0]  o_cfg_fmt,
-  output logic        o_cfg_align,
-  output logic        o_cfg_pack,
-  output logic [5:0]  o_cfg_nslot,
-  output logic [5:0]  o_cfg_slot_w,
-  output logic [5:0]  o_cfg_data_w,
-  output logic [5:0]  o_cfg_sync_w,
-  output logic        o_cfg_fsp,
-  output logic        o_cfg_fse,
-  output logic        o_cfg_bpol,
-  output logic [15:0] o_cfg_div,
-  output logic [15:0] o_cfg_tmo,
-  output logic [31:0] o_cfg_mask,
-  output logic [31:0] o_mask_data
+  output logic                      o_en_s,
+  output logic                      o_mute_s,
+  output logic                      o_flush_ev,
+  output logic                      o_srst_ev,
+  input  wire  [4:0]                i_ev_mclk,
+  input  wire                       i_busy_mclk,
+  output logic                      o_snap_valid,
+  input  wire                       i_snap_take,
+  output logic                      o_mask_valid,
+  input  wire                       i_mask_take,
+  output logic                      o_cfg_role,
+  output logic                      o_cfg_shr,
+  output logic                      o_cfg_ondem,
+  output logic                      o_cfg_auto,
+  output logic                      o_cfg_tri,
+  output logic [2:0]                o_cfg_fmt,
+  output logic                      o_cfg_align,
+  output logic                      o_cfg_pack,
+  output logic [5:0]                o_cfg_nslot,
+  output logic [5:0]                o_cfg_slot_w,
+  output logic [5:0]                o_cfg_data_w,
+  output logic [5:0]                o_cfg_sync_w,
+  output logic                      o_cfg_fsp,
+  output logic                      o_cfg_fse,
+  output logic                      o_cfg_bpol,
+  output logic [15:0]               o_cfg_div,
+  output logic [15:0]               o_cfg_tmo,
+  output logic [31:0]               o_cfg_mask,
+  output logic                      o_cfg_mono,
+  output logic                      o_cfg_padz,
+  output logic                      o_cfg_sext,
+  output logic                      o_cfg_grp,
+  output logic                      o_cfg_lpbk,
+  output logic [PARA_I2S_LINES-1:0] o_cfg_line,
+  output logic [15:0]               o_cfg_sil,
+  output logic [31:0]               o_mask_data
 );
 
   // Internal signal declarations
   logic reg_en_d;
+  logic reg_en_req;
   logic w_shr_eff;
   logic w_en_rise;
   logic reg_snap_pend;
@@ -112,6 +134,7 @@ module m_vlsit_i2s_cfgsync #(
   logic w_snap_ack;
   logic w_snap_idle;
   logic w_snap_set;
+  logic w_snap_wait;
 
   logic [LPARA_SNAP_W-1:0] w_snap_src_data;
   logic [LPARA_SNAP_W-1:0] w_snap_dst_data;
@@ -130,7 +153,7 @@ module m_vlsit_i2s_cfgsync #(
 
   logic [1:0] w_req_ev_src;
   logic [1:0] w_req_ev_dst;
-  logic [3:0] w_ev_apb;
+  logic [4:0] w_ev_apb;
 
   // Enable edge detector (APB domain): the snapshot is sent at the rising edge of the enable bit.
   always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_en_d
@@ -143,11 +166,13 @@ module m_vlsit_i2s_cfgsync #(
   // Rising edge of the enable bit.
   assign w_en_rise = i_en & ~reg_en_d;
 
-  // Snapshot launch control. A request is sent when the handshake is idle: no request pending and
-  // no acknowledge still high. An enable edge that comes while the handshake is busy is
-  // remembered and sent afterwards, so the last configuration wins.
-  assign w_snap_idle = ~reg_snap_pend & ~w_snap_ack;
-  assign w_snap_set  = (w_en_rise | reg_snap_again) & w_snap_idle;
+  // Snapshot launch control. A request is sent when the unit has stopped and the handshake is
+  // idle: no request pending and no acknowledge still high. An enable edge that comes earlier
+  // waits, and the snapshot takes the register values of the launch, so the last configuration
+  // wins. A waiting enable is dropped when the enable bit falls (BUG-010).
+  assign w_snap_idle = ~reg_snap_pend & ~w_snap_ack & ~o_busy;
+  assign w_snap_set  = i_en & (w_en_rise | reg_snap_again) & w_snap_idle;
+  assign w_snap_wait = i_en & (w_en_rise | reg_snap_again) & ~w_snap_idle;
 
   // Pending and again flags: control state, asynchronously reset to 0.
   always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_snap_pend
@@ -159,11 +184,17 @@ module m_vlsit_i2s_cfgsync #(
         reg_snap_pend <= 1'b1;
       else if (w_snap_ack)
         reg_snap_pend <= 1'b0;
-      if (w_snap_set)
-        reg_snap_again <= 1'b0;
-      else if (w_en_rise)
-        reg_snap_again <= 1'b1;
+      reg_snap_again <= w_snap_wait;
     end
+  end
+
+  // Enable request to the master domain: held low while an enable waits, so the engine sees the
+  // disable at any clock ratio. Launched from a flop, asynchronously reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_en_req
+    if (!i_rst_n_apb)
+      reg_en_req <= 1'b0;
+    else
+      reg_en_req <= i_en & ~w_snap_wait;
   end
 
   // Shared clock: ignored when the other unit also asks for it (ERR-009, the transmitter follows
@@ -171,10 +202,11 @@ module m_vlsit_i2s_cfgsync #(
   assign w_shr_eff = i_shr & ~i_shr_block;
 
   // Snapshot payload, packed in the order: role, shr, ondem, auto, tri, fmt, align, pack, nslot,
-  // slot_w, data_w, sync_w, fsp, fse, bpol, div, tmo, mask (least significant first).
-  assign w_snap_src_data = {i_mask, i_tmo, i_div, i_bpol, i_fse, i_fsp, i_sync_w, i_data_w,
-                            i_slot_w, i_nslot, i_pack, i_align, i_fmt, i_tri, i_auto, i_ondem,
-                            w_shr_eff, i_role};
+  // slot_w, data_w, sync_w, fsp, fse, bpol, div, tmo, mask, mono, padz, sext, grp, lpbk, line, sil
+  // (least significant first).
+  assign w_snap_src_data = {i_sil, i_line, i_lpbk, i_grp, i_sext, i_padz, i_mono, i_mask, i_tmo,
+                            i_div, i_bpol, i_fse, i_fsp, i_sync_w, i_data_w, i_slot_w, i_nslot,
+                            i_pack, i_align, i_fmt, i_tri, i_auto, i_ondem, w_shr_eff, i_role};
 
   // Four-phase handshake of the snapshot: source in the APB domain, destination (captured mode)
   // in the master domain.
@@ -194,12 +226,13 @@ module m_vlsit_i2s_cfgsync #(
     .i_rst_n_dst (i_rst_n_mclk),
     .o_req       (w_snap_req_dst),
     .o_data      (w_snap_dst_data),
-    .i_ack       (w_snap_ack_dst),
+    .i_ack       (reg_snap_taken),
     .i_ack_data  ({LPARA_SNAP_W{1'b0}})
   );
 
   // Destination acknowledge: raised when the frame engine takes the snapshot and held until the
-  // request falls, so the source sees one clean four-phase cycle.
+  // request falls, so the source sees one clean four-phase cycle. It is sent from the flop, in the
+  // same cycle as the busy level, so the source never sees an idle handshake before busy.
   assign w_snap_ack_dst = w_snap_req_dst & (i_snap_take | reg_snap_taken);
 
   // Taken flag: control state of the master domain, asynchronously reset to 0.
@@ -212,7 +245,8 @@ module m_vlsit_i2s_cfgsync #(
 
   // Output mapping of the snapshot: the valid flag and the unpacked fields.
   assign o_snap_valid = w_snap_req_dst & ~reg_snap_taken;
-  assign {o_cfg_mask, o_cfg_tmo, o_cfg_div, o_cfg_bpol, o_cfg_fse, o_cfg_fsp, o_cfg_sync_w,
+  assign {o_cfg_sil, o_cfg_line, o_cfg_lpbk, o_cfg_grp, o_cfg_sext, o_cfg_padz, o_cfg_mono,
+          o_cfg_mask, o_cfg_tmo, o_cfg_div, o_cfg_bpol, o_cfg_fse, o_cfg_fsp, o_cfg_sync_w,
           o_cfg_data_w, o_cfg_slot_w, o_cfg_nslot, o_cfg_pack, o_cfg_align, o_cfg_fmt, o_cfg_tri,
           o_cfg_auto, o_cfg_ondem, o_cfg_shr, o_cfg_role} = w_snap_dst_data;
 
@@ -279,8 +313,20 @@ module m_vlsit_i2s_cfgsync #(
   ) u_sync_en (
     .i_clk_dst   (i_clk_mclk),
     .i_rst_n_dst (i_rst_n_mclk),
-    .i_d         (i_en),
+    .i_d         (reg_en_req),
     .o_q         (o_en_s)
+  );
+
+  // Mute level to the master domain: library synchronizer, reset to 0. The engine takes it at a
+  // frame boundary.
+  m_vlsit_afifo_cell_sync #(
+    .PARA_AFIFO_CELL_RST_VAL (32'd0),
+    .PARA_AFIFO_CELL_TYPE    (PARA_I2S_SYNC_DEPTH)
+  ) u_sync_mute (
+    .i_clk_dst   (i_clk_mclk),
+    .i_rst_n_dst (i_rst_n_mclk),
+    .i_d         (i_mute),
+    .o_q         (o_mute_s)
   );
 
   // Busy level to the APB domain: library synchronizer, reset to 0.
@@ -313,7 +359,8 @@ module m_vlsit_i2s_cfgsync #(
   assign o_flush_ev = w_req_ev_dst[0];
   assign o_srst_ev  = w_req_ev_dst[1];
 
-  // Unit events to the APB domain: underrun or overrun, sync error, hung clock, frame done.
+  // Unit events to the APB domain: underrun or overrun, sync error, hung clock, frame done,
+  // silence.
   m_vlsit_event_sync #(
     .PARA_EVENT_SYNC_W         (LPARA_EVT_W),
     .PARA_EVENT_SYNC_CELL_TYPE (LPARA_EVT_TYPE)

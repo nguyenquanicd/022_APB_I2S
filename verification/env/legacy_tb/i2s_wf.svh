@@ -284,6 +284,61 @@ task automatic wf_run(input int n);
         wait_apb(8); wait_m(12);
         wf_end();
       end
+      // ---- mute and mute off while the unit runs (WF-018)
+      18: begin
+        dev_cfg(0, 1, 2, 8, 8, 0, 1, 0, 1, 32'hFFFFFFFF);
+        dtx.cap_en = 1; dtx.master = 0; dtx.div = 2; dtx.hp_ps = 4 * TM_PS; dtx.chk_en = 0;
+        cfg_unit(0, 1, 2, 8, 8, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 4);
+        for (int i = 0; i < 12; i++) wr32(U(0, R_DATA), 32'hA1 + i);
+        wf_begin();
+        dtx.run = 1;
+        unit_en(0, (1 << C_ROLE));
+        wait_m(100);
+        wr32(U(0, R_CTRL), (1 << C_ROLE) | (1 << C_MUTE) | 1);   // inside frame 1: frame 2 is the first muted one
+        wait_m(64);
+        wr32(U(0, R_CTRL), (1 << C_ROLE) | 1);
+        wait_m(160);
+        unit_dis(0); dtx.run = 0;
+        wf_end();
+      end
+      // ---- internal loopback, receiver on the clock of the transmitter (WF-019)
+      19: begin
+        cfg_unit(0, 1, 2, 8, 8, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 4);
+        cfg_unit(1, 1, 2, 8, 8, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 4);
+        wr32(R_GCTRL, 32'h100);
+        for (int i = 0; i < 4; i++) wr32(U(0, R_DATA), 32'hC3 + i);
+        unit_en(1, (1 << C_SHR)); wait_m(40);
+        wf_begin();
+        unit_en(0, (1 << C_ROLE));
+        wait_m(180);
+        rd32(U(1, R_DATA), v); check(v[7:0] == 8'hC3, "loopback word 0");
+        unit_dis(1); unit_dis(0);                  // the receiver first: it stops with the clock of the transmitter
+        wf_end();
+      end
+      // ---- group start: the transmitter waits for the receiver (WF-020)
+      20: begin
+        cfg_unit(0, 1, 2, 8, 8, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 4);
+        cfg_unit(1, 1, 2, 8, 8, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 4);
+        for (int i = 0; i < 4; i++) wr32(U(0, R_DATA), 32'hA0 + i);
+        wf_begin();
+        unit_en(0, (1 << C_ROLE) | (1 << C_GRP));
+        wait_m(8);
+        unit_en(1, (1 << C_ROLE) | (1 << C_GRP));
+        wait_m(60);
+        unit_dis(0); unit_dis(1);
+        wf_end();
+      end
+      // ---- line register write: the FIFO of the unit is flushed (WF-021)
+      21: begin
+        for (int i = 0; i < 3; i++) wr32(U(0, R_DATA), i + 1);
+        wait_apb(8);
+        wf_begin();
+        wait_apb(2);
+        wr32(U(0, R_LINE), 32'h1);
+        wait_apb(24);
+        rd32(U(0, R_STS), v); check(!v[0] && v[27:16] == 0, "flushed and not busy");
+        wf_end();
+      end
       default: check(1'b0, "unknown waveform scenario");
     endcase
     wf_fix_n = 0;

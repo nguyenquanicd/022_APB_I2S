@@ -1,0 +1,579 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2338" height="358" viewBox="0 0 2338 358" font-family="Helvetica,Arial,sans-serif">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="12" y="20" font-size="14" font-weight="bold">WF-020 OP-020 Group start of both units (success)</text>
+<line x1="166" y1="30" x2="166" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="202" y1="30" x2="202" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="238" y1="30" x2="238" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="274" y1="30" x2="274" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="310" y1="30" x2="310" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="346" y1="30" x2="346" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="382" y1="30" x2="382" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="418" y1="30" x2="418" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="454" y1="30" x2="454" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="490" y1="30" x2="490" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="526" y1="30" x2="526" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="562" y1="30" x2="562" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="598" y1="30" x2="598" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="634" y1="30" x2="634" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="670" y1="30" x2="670" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="706" y1="30" x2="706" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="742" y1="30" x2="742" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="778" y1="30" x2="778" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="814" y1="30" x2="814" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="850" y1="30" x2="850" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="886" y1="30" x2="886" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="922" y1="30" x2="922" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="958" y1="30" x2="958" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="994" y1="30" x2="994" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1030" y1="30" x2="1030" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1066" y1="30" x2="1066" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1102" y1="30" x2="1102" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1138" y1="30" x2="1138" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1174" y1="30" x2="1174" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1210" y1="30" x2="1210" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1246" y1="30" x2="1246" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1282" y1="30" x2="1282" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1318" y1="30" x2="1318" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1354" y1="30" x2="1354" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1390" y1="30" x2="1390" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1426" y1="30" x2="1426" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1462" y1="30" x2="1462" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1498" y1="30" x2="1498" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1534" y1="30" x2="1534" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1570" y1="30" x2="1570" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1606" y1="30" x2="1606" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1642" y1="30" x2="1642" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1678" y1="30" x2="1678" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1714" y1="30" x2="1714" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1750" y1="30" x2="1750" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1786" y1="30" x2="1786" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1822" y1="30" x2="1822" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1858" y1="30" x2="1858" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1894" y1="30" x2="1894" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1930" y1="30" x2="1930" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="1966" y1="30" x2="1966" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2002" y1="30" x2="2002" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2038" y1="30" x2="2038" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2074" y1="30" x2="2074" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2110" y1="30" x2="2110" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2146" y1="30" x2="2146" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2182" y1="30" x2="2182" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2218" y1="30" x2="2218" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2254" y1="30" x2="2254" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2290" y1="30" x2="2290" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<line x1="2326" y1="30" x2="2326" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
+<text x="158" y="49" font-size="12" text-anchor="end">i_clk_mclk</text>
+<polyline points="166.0,51.0 166.0,33.0 184.0,33.0 184.0,51.0 202.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="202.0,51.0 202.0,33.0 220.0,33.0 220.0,51.0 238.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="238.0,51.0 238.0,33.0 256.0,33.0 256.0,51.0 274.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,51.0 274.0,33.0 292.0,33.0 292.0,51.0 310.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="310.0,51.0 310.0,33.0 328.0,33.0 328.0,51.0 346.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="346.0,51.0 346.0,33.0 364.0,33.0 364.0,51.0 382.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="382.0,51.0 382.0,33.0 400.0,33.0 400.0,51.0 418.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="418.0,51.0 418.0,33.0 436.0,33.0 436.0,51.0 454.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="454.0,51.0 454.0,33.0 472.0,33.0 472.0,51.0 490.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="490.0,51.0 490.0,33.0 508.0,33.0 508.0,51.0 526.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="526.0,51.0 526.0,33.0 544.0,33.0 544.0,51.0 562.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="562.0,51.0 562.0,33.0 580.0,33.0 580.0,51.0 598.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="598.0,51.0 598.0,33.0 616.0,33.0 616.0,51.0 634.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="634.0,51.0 634.0,33.0 652.0,33.0 652.0,51.0 670.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="670.0,51.0 670.0,33.0 688.0,33.0 688.0,51.0 706.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="706.0,51.0 706.0,33.0 724.0,33.0 724.0,51.0 742.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="742.0,51.0 742.0,33.0 760.0,33.0 760.0,51.0 778.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="778.0,51.0 778.0,33.0 796.0,33.0 796.0,51.0 814.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="814.0,51.0 814.0,33.0 832.0,33.0 832.0,51.0 850.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="850.0,51.0 850.0,33.0 868.0,33.0 868.0,51.0 886.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="886.0,51.0 886.0,33.0 904.0,33.0 904.0,51.0 922.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,51.0 922.0,33.0 940.0,33.0 940.0,51.0 958.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="958.0,51.0 958.0,33.0 976.0,33.0 976.0,51.0 994.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="994.0,51.0 994.0,33.0 1012.0,33.0 1012.0,51.0 1030.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,51.0 1030.0,33.0 1048.0,33.0 1048.0,51.0 1066.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1066.0,51.0 1066.0,33.0 1084.0,33.0 1084.0,51.0 1102.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1102.0,51.0 1102.0,33.0 1120.0,33.0 1120.0,51.0 1138.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1138.0,51.0 1138.0,33.0 1156.0,33.0 1156.0,51.0 1174.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1174.0,51.0 1174.0,33.0 1192.0,33.0 1192.0,51.0 1210.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1210.0,51.0 1210.0,33.0 1228.0,33.0 1228.0,51.0 1246.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1246.0,51.0 1246.0,33.0 1264.0,33.0 1264.0,51.0 1282.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1282.0,51.0 1282.0,33.0 1300.0,33.0 1300.0,51.0 1318.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1318.0,51.0 1318.0,33.0 1336.0,33.0 1336.0,51.0 1354.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1354.0,51.0 1354.0,33.0 1372.0,33.0 1372.0,51.0 1390.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1390.0,51.0 1390.0,33.0 1408.0,33.0 1408.0,51.0 1426.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1426.0,51.0 1426.0,33.0 1444.0,33.0 1444.0,51.0 1462.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1462.0,51.0 1462.0,33.0 1480.0,33.0 1480.0,51.0 1498.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1498.0,51.0 1498.0,33.0 1516.0,33.0 1516.0,51.0 1534.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1534.0,51.0 1534.0,33.0 1552.0,33.0 1552.0,51.0 1570.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1570.0,51.0 1570.0,33.0 1588.0,33.0 1588.0,51.0 1606.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1606.0,51.0 1606.0,33.0 1624.0,33.0 1624.0,51.0 1642.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1642.0,51.0 1642.0,33.0 1660.0,33.0 1660.0,51.0 1678.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1678.0,51.0 1678.0,33.0 1696.0,33.0 1696.0,51.0 1714.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1714.0,51.0 1714.0,33.0 1732.0,33.0 1732.0,51.0 1750.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1750.0,51.0 1750.0,33.0 1768.0,33.0 1768.0,51.0 1786.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1786.0,51.0 1786.0,33.0 1804.0,33.0 1804.0,51.0 1822.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1822.0,51.0 1822.0,33.0 1840.0,33.0 1840.0,51.0 1858.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1858.0,51.0 1858.0,33.0 1876.0,33.0 1876.0,51.0 1894.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1894.0,51.0 1894.0,33.0 1912.0,33.0 1912.0,51.0 1930.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1930.0,51.0 1930.0,33.0 1948.0,33.0 1948.0,51.0 1966.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1966.0,51.0 1966.0,33.0 1984.0,33.0 1984.0,51.0 2002.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2002.0,51.0 2002.0,33.0 2020.0,33.0 2020.0,51.0 2038.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2038.0,51.0 2038.0,33.0 2056.0,33.0 2056.0,51.0 2074.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2074.0,51.0 2074.0,33.0 2092.0,33.0 2092.0,51.0 2110.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2110.0,51.0 2110.0,33.0 2128.0,33.0 2128.0,51.0 2146.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2146.0,51.0 2146.0,33.0 2164.0,33.0 2164.0,51.0 2182.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,51.0 2182.0,33.0 2200.0,33.0 2200.0,51.0 2218.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2218.0,51.0 2218.0,33.0 2236.0,33.0 2236.0,51.0 2254.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2254.0,51.0 2254.0,33.0 2272.0,33.0 2272.0,51.0 2290.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2290.0,51.0 2290.0,33.0 2308.0,33.0 2308.0,51.0 2326.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="158" y="79" font-size="12" text-anchor="end">i2s_tx_ctrl.en</text>
+<polyline points="166.0,81.0 202.0,81.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="202.0,81.0 238.0,81.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="238.0,81.0 274.0,81.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,81.0 274.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,63.0 310.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="310.0,63.0 346.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="346.0,63.0 382.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="382.0,63.0 418.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="418.0,63.0 454.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="454.0,63.0 490.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="490.0,63.0 526.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="526.0,63.0 562.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="562.0,63.0 598.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="598.0,63.0 634.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="634.0,63.0 670.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="670.0,63.0 706.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="706.0,63.0 742.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="742.0,63.0 778.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="778.0,63.0 814.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="814.0,63.0 850.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="850.0,63.0 886.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="886.0,63.0 922.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,63.0 958.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="958.0,63.0 994.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="994.0,63.0 1030.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,63.0 1066.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1066.0,63.0 1102.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1102.0,63.0 1138.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1138.0,63.0 1174.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1174.0,63.0 1210.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1210.0,63.0 1246.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1246.0,63.0 1282.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1282.0,63.0 1318.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1318.0,63.0 1354.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1354.0,63.0 1390.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1390.0,63.0 1426.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1426.0,63.0 1462.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1462.0,63.0 1498.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1498.0,63.0 1534.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1534.0,63.0 1570.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1570.0,63.0 1606.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1606.0,63.0 1642.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1642.0,63.0 1678.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1678.0,63.0 1714.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1714.0,63.0 1750.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1750.0,63.0 1786.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1786.0,63.0 1822.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1822.0,63.0 1858.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1858.0,63.0 1894.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1894.0,63.0 1930.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1930.0,63.0 1966.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1966.0,63.0 2002.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2002.0,63.0 2038.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2038.0,63.0 2074.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2074.0,63.0 2110.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2110.0,63.0 2146.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2146.0,63.0 2182.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,63.0 2218.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2218.0,63.0 2254.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2254.0,63.0 2290.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2290.0,63.0 2326.0,63.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="158" y="109" font-size="12" text-anchor="end">i2s_rx_ctrl.en</text>
+<polyline points="166.0,111.0 202.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="202.0,111.0 238.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="238.0,111.0 274.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,111.0 310.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="310.0,111.0 346.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="346.0,111.0 382.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="382.0,111.0 418.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="418.0,111.0 454.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="454.0,111.0 490.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="490.0,111.0 526.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="526.0,111.0 562.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="562.0,111.0 598.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="598.0,111.0 634.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="634.0,111.0 670.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="670.0,111.0 670.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="670.0,93.0 706.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="706.0,93.0 742.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="742.0,93.0 778.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="778.0,93.0 814.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="814.0,93.0 850.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="850.0,93.0 886.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="886.0,93.0 922.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,93.0 958.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="958.0,93.0 994.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="994.0,93.0 1030.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,93.0 1066.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1066.0,93.0 1102.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1102.0,93.0 1138.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1138.0,93.0 1174.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1174.0,93.0 1210.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1210.0,93.0 1246.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1246.0,93.0 1282.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1282.0,93.0 1318.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1318.0,93.0 1354.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1354.0,93.0 1390.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1390.0,93.0 1426.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1426.0,93.0 1462.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1462.0,93.0 1498.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1498.0,93.0 1534.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1534.0,93.0 1570.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1570.0,93.0 1606.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1606.0,93.0 1642.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1642.0,93.0 1678.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1678.0,93.0 1714.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1714.0,93.0 1750.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1750.0,93.0 1786.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1786.0,93.0 1822.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1822.0,93.0 1858.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1858.0,93.0 1894.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1894.0,93.0 1930.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1930.0,93.0 1966.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1966.0,93.0 2002.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2002.0,93.0 2038.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2038.0,93.0 2074.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2074.0,93.0 2110.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2110.0,93.0 2146.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2146.0,93.0 2182.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,93.0 2218.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2218.0,93.0 2254.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2254.0,93.0 2290.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2290.0,93.0 2326.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="158" y="139" font-size="12" text-anchor="end">i2s_sts.tx_busy</text>
+<polyline points="166.0,141.0 202.0,141.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="202.0,141.0 238.0,141.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="238.0,141.0 274.0,141.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,141.0 274.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,123.0 310.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="310.0,123.0 346.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="346.0,123.0 382.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="382.0,123.0 418.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="418.0,123.0 454.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="454.0,123.0 490.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="490.0,123.0 526.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="526.0,123.0 562.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="562.0,123.0 598.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="598.0,123.0 634.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="634.0,123.0 670.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="670.0,123.0 706.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="706.0,123.0 742.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="742.0,123.0 778.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="778.0,123.0 814.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="814.0,123.0 850.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="850.0,123.0 886.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="886.0,123.0 922.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,123.0 958.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="958.0,123.0 994.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="994.0,123.0 1030.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,123.0 1066.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1066.0,123.0 1102.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1102.0,123.0 1138.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1138.0,123.0 1174.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1174.0,123.0 1210.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1210.0,123.0 1246.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1246.0,123.0 1282.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1282.0,123.0 1318.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1318.0,123.0 1354.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1354.0,123.0 1390.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1390.0,123.0 1426.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1426.0,123.0 1462.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1462.0,123.0 1498.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1498.0,123.0 1534.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1534.0,123.0 1570.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1570.0,123.0 1606.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1606.0,123.0 1642.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1642.0,123.0 1678.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1678.0,123.0 1714.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1714.0,123.0 1750.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1750.0,123.0 1786.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1786.0,123.0 1822.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1822.0,123.0 1858.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1858.0,123.0 1894.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1894.0,123.0 1930.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1930.0,123.0 1966.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1966.0,123.0 2002.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2002.0,123.0 2038.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2038.0,123.0 2074.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2074.0,123.0 2110.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2110.0,123.0 2146.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2146.0,123.0 2182.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,123.0 2218.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2218.0,123.0 2254.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2254.0,123.0 2290.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2290.0,123.0 2326.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="158" y="169" font-size="12" text-anchor="end">w_fsm_frame_state (tx)</text>
+<polygon points="170.0,153.0 882.0,153.0 886.0,162.0 882.0,171.0 170.0,171.0 166.0,162.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="526.0" y="166.0" text-anchor="middle" font-size="11">OFF</text>
+<polygon points="890.0,153.0 1026.0,153.0 1030.0,162.0 1026.0,171.0 890.0,171.0 886.0,162.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="958.0" y="166.0" text-anchor="middle" font-size="11">ARM</text>
+<polygon points="1034.0,153.0 2322.0,153.0 2326.0,162.0 2322.0,171.0 1034.0,171.0 1030.0,162.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="1678.0" y="166.0" text-anchor="middle" font-size="11">RUN</text>
+<text x="158" y="199" font-size="12" text-anchor="end">w_fsm_frame_state (rx)</text>
+<polygon points="170.0,183.0 882.0,183.0 886.0,192.0 882.0,201.0 170.0,201.0 166.0,192.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="526.0" y="196.0" text-anchor="middle" font-size="11">OFF</text>
+<polygon points="890.0,183.0 1026.0,183.0 1030.0,192.0 1026.0,201.0 890.0,201.0 886.0,192.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="958.0" y="196.0" text-anchor="middle" font-size="11">ARM</text>
+<polygon points="1034.0,183.0 2322.0,183.0 2326.0,192.0 2322.0,201.0 1034.0,201.0 1030.0,192.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="1678.0" y="196.0" text-anchor="middle" font-size="11">RUN</text>
+<text x="158" y="229" font-size="12" text-anchor="end">o_bclk_tx_oe</text>
+<polyline points="166.0,231.0 202.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="202.0,231.0 238.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="238.0,231.0 274.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,231.0 310.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="310.0,231.0 346.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="346.0,231.0 382.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="382.0,231.0 418.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="418.0,231.0 454.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="454.0,231.0 490.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="490.0,231.0 526.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="526.0,231.0 562.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="562.0,231.0 598.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="598.0,231.0 634.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="634.0,231.0 670.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="670.0,231.0 706.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="706.0,231.0 742.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="742.0,231.0 778.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="778.0,231.0 814.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="814.0,231.0 850.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="850.0,231.0 886.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="886.0,231.0 922.0,231.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,231.0 922.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,213.0 958.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="958.0,213.0 994.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="994.0,213.0 1030.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,213.0 1066.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1066.0,213.0 1102.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1102.0,213.0 1138.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1138.0,213.0 1174.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1174.0,213.0 1210.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1210.0,213.0 1246.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1246.0,213.0 1282.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1282.0,213.0 1318.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1318.0,213.0 1354.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1354.0,213.0 1390.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1390.0,213.0 1426.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1426.0,213.0 1462.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1462.0,213.0 1498.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1498.0,213.0 1534.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1534.0,213.0 1570.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1570.0,213.0 1606.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1606.0,213.0 1642.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1642.0,213.0 1678.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1678.0,213.0 1714.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1714.0,213.0 1750.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1750.0,213.0 1786.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1786.0,213.0 1822.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1822.0,213.0 1858.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1858.0,213.0 1894.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1894.0,213.0 1930.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1930.0,213.0 1966.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1966.0,213.0 2002.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2002.0,213.0 2038.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2038.0,213.0 2074.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2074.0,213.0 2110.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2110.0,213.0 2146.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2146.0,213.0 2182.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,213.0 2218.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2218.0,213.0 2254.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2254.0,213.0 2290.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2290.0,213.0 2326.0,213.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="158" y="259" font-size="12" text-anchor="end">o_bclk_rx_oe</text>
+<polyline points="166.0,261.0 202.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="202.0,261.0 238.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="238.0,261.0 274.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,261.0 310.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="310.0,261.0 346.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="346.0,261.0 382.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="382.0,261.0 418.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="418.0,261.0 454.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="454.0,261.0 490.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="490.0,261.0 526.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="526.0,261.0 562.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="562.0,261.0 598.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="598.0,261.0 634.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="634.0,261.0 670.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="670.0,261.0 706.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="706.0,261.0 742.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="742.0,261.0 778.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="778.0,261.0 814.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="814.0,261.0 850.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="850.0,261.0 886.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="886.0,261.0 922.0,261.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,261.0 922.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,243.0 958.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="958.0,243.0 994.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="994.0,243.0 1030.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,243.0 1066.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1066.0,243.0 1102.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1102.0,243.0 1138.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1138.0,243.0 1174.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1174.0,243.0 1210.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1210.0,243.0 1246.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1246.0,243.0 1282.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1282.0,243.0 1318.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1318.0,243.0 1354.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1354.0,243.0 1390.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1390.0,243.0 1426.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1426.0,243.0 1462.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1462.0,243.0 1498.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1498.0,243.0 1534.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1534.0,243.0 1570.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1570.0,243.0 1606.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1606.0,243.0 1642.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1642.0,243.0 1678.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1678.0,243.0 1714.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1714.0,243.0 1750.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1750.0,243.0 1786.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1786.0,243.0 1822.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1822.0,243.0 1858.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1858.0,243.0 1894.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1894.0,243.0 1930.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1930.0,243.0 1966.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1966.0,243.0 2002.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2002.0,243.0 2038.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2038.0,243.0 2074.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2074.0,243.0 2110.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2110.0,243.0 2146.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2146.0,243.0 2182.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,243.0 2218.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2218.0,243.0 2254.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2254.0,243.0 2290.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2290.0,243.0 2326.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="158" y="289" font-size="12" text-anchor="end">o_ws_tx</text>
+<polyline points="166.0,291.0 202.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="202.0,291.0 238.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="238.0,291.0 274.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,291.0 310.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="310.0,291.0 346.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="346.0,291.0 382.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="382.0,291.0 418.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="418.0,291.0 454.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="454.0,291.0 490.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="490.0,291.0 526.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="526.0,291.0 562.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="562.0,291.0 598.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="598.0,291.0 634.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="634.0,291.0 670.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="670.0,291.0 706.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="706.0,291.0 742.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="742.0,291.0 778.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="778.0,291.0 814.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="814.0,291.0 850.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="850.0,291.0 886.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="886.0,291.0 922.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,291.0 922.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,273.0 958.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="958.0,273.0 994.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="994.0,273.0 1030.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,273.0 1030.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,291.0 1066.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1066.0,291.0 1102.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1102.0,291.0 1138.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1138.0,291.0 1174.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1174.0,291.0 1210.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1210.0,291.0 1246.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1246.0,291.0 1282.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1282.0,291.0 1318.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1318.0,291.0 1354.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1354.0,291.0 1390.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1390.0,291.0 1426.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1426.0,291.0 1462.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1462.0,291.0 1498.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1498.0,291.0 1534.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1534.0,291.0 1570.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1570.0,291.0 1606.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1606.0,291.0 1642.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1642.0,291.0 1678.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1678.0,291.0 1714.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1714.0,291.0 1750.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1750.0,291.0 1786.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1786.0,291.0 1822.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1822.0,291.0 1858.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1858.0,291.0 1894.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1894.0,291.0 1930.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1930.0,291.0 1966.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1966.0,291.0 2002.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2002.0,291.0 2038.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2038.0,291.0 2074.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2074.0,291.0 2110.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2110.0,291.0 2146.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2146.0,291.0 2182.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,291.0 2182.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,273.0 2218.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2218.0,273.0 2254.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2254.0,273.0 2290.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2290.0,273.0 2326.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="158" y="319" font-size="12" text-anchor="end">o_ws_rx</text>
+<polyline points="166.0,321.0 202.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="202.0,321.0 238.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="238.0,321.0 274.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="274.0,321.0 310.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="310.0,321.0 346.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="346.0,321.0 382.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="382.0,321.0 418.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="418.0,321.0 454.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="454.0,321.0 490.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="490.0,321.0 526.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="526.0,321.0 562.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="562.0,321.0 598.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="598.0,321.0 634.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="634.0,321.0 670.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="670.0,321.0 706.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="706.0,321.0 742.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="742.0,321.0 778.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="778.0,321.0 814.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="814.0,321.0 850.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="850.0,321.0 886.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="886.0,321.0 922.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,321.0 922.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="922.0,303.0 958.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="958.0,303.0 994.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="994.0,303.0 1030.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,303.0 1030.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1030.0,321.0 1066.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1066.0,321.0 1102.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1102.0,321.0 1138.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1138.0,321.0 1174.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1174.0,321.0 1210.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1210.0,321.0 1246.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1246.0,321.0 1282.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1282.0,321.0 1318.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1318.0,321.0 1354.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1354.0,321.0 1390.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1390.0,321.0 1426.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1426.0,321.0 1462.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1462.0,321.0 1498.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1498.0,321.0 1534.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1534.0,321.0 1570.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1570.0,321.0 1606.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1606.0,321.0 1642.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1642.0,321.0 1678.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1678.0,321.0 1714.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1714.0,321.0 1750.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1750.0,321.0 1786.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1786.0,321.0 1822.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1822.0,321.0 1858.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1858.0,321.0 1894.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1894.0,321.0 1930.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1930.0,321.0 1966.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1966.0,321.0 2002.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2002.0,321.0 2038.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2038.0,321.0 2074.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2074.0,321.0 2110.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2110.0,321.0 2146.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2146.0,321.0 2182.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,321.0 2182.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2182.0,303.0 2218.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2218.0,303.0 2254.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2254.0,303.0 2290.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="2290.0,303.0 2326.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="12" y="350" font-size="11" fill="#444">Cell = one master clock cycle. The group bit is set in both units. The transmitter is enabled first, reads busy and waits without driving a pin; after the receiver is enabled both engines leave OFF in the same cycle and the frame syncs change together.</text>
+</svg>

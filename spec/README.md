@@ -20,7 +20,7 @@ README này dẫn tới các tài liệu đặc tả chính và giải thích ch
 - [figures/m_vlsit_apb_i2s_top_block_diagram.drawio](figures/m_vlsit_apb_i2s_top_block_diagram.drawio) — Editable block or architecture diagram. / Sơ đồ khối hoặc kiến trúc có thể chỉnh sửa.
 - [figures/dmahs_fsm.drawio](figures/dmahs_fsm.drawio) — Editable finite-state-machine diagram. / Sơ đồ máy trạng thái hữu hạn có thể chỉnh sửa.
 - [figures/frame_fsm.drawio](figures/frame_fsm.drawio) — Editable finite-state-machine diagram. / Sơ đồ máy trạng thái hữu hạn có thể chỉnh sửa.
-- `figures/` contains 20 rendered SVG/PNG asset(s) and 17 waveform JSON/HTML source(s), when present. / `figures/` có 20 hình SVG/PNG đã render và 17 nguồn waveform JSON/HTML, nếu có.
+- `figures/` contains 24 rendered SVG/PNG asset(s) and 21 waveform JSON/HTML source(s), when present. / `figures/` có 24 hình SVG/PNG đã render và 21 nguồn waveform JSON/HTML, nếu có.
 
 ## Other important directories / Thư mục quan trọng khác
 

@@ -1,0 +1,42 @@
+{
+  "title": "Children of m_vlsit_csr_i2s",
+  "out_name": "l1_m_vlsit_csr_i2s.drawio",
+  "layout": {
+    "allow_crossings": true,
+    "columns": {
+      "u_rd_req_sync": 0,
+      "u_rd_ack_sync": 1,
+      "u_wr_req_sync": 2,
+      "u_wr_ack_sync": 3
+    },
+    "ranks": {
+      "u_rd_req_sync": 0,
+      "u_rd_ack_sync": 0,
+      "u_wr_req_sync": 0,
+      "u_wr_ack_sync": 0
+    }
+  },
+  "nodes": [
+    {
+      "id": "u_rd_req_sync",
+      "kind": "block",
+      "text": "u_rd_req_sync\nm_vlsit_csr_sync"
+    },
+    {
+      "id": "u_rd_ack_sync",
+      "kind": "block",
+      "text": "u_rd_ack_sync\nm_vlsit_csr_sync"
+    },
+    {
+      "id": "u_wr_req_sync",
+      "kind": "block",
+      "text": "u_wr_req_sync\nm_vlsit_csr_sync"
+    },
+    {
+      "id": "u_wr_ack_sync",
+      "kind": "block",
+      "text": "u_wr_ack_sync\nm_vlsit_csr_sync"
+    }
+  ],
+  "edges": []
+}

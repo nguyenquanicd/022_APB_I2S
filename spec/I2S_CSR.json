@@ -5,7 +5,7 @@
   "event_sideband": 1,
   "ip_version": {
     "major": 1,
-    "minor": 0
+    "minor": 1
   },
   "registers": [
     {
@@ -24,8 +24,8 @@
           "name": "minor",
           "bits": "[15:0]",
           "type": "ro",
-          "reset": "0x0",
-          "description": "Minor version number. A change marks a compatible addition.\n\nUsage: Read once after reset for diagnostics; software never writes it.\n\nValues:\n0x0000 minor version 0 (reset value).\n\nUnit: none.\n\nLimits: fixed by the IP release."
+          "reset": "0x1",
+          "description": "Minor version number. A change marks a compatible addition.\n\nUsage: Read once after reset for diagnostics; software never writes it.\n\nValues:\n0x0001 minor version 1 (reset value).\n\nUnit: none.\n\nLimits: fixed by the IP release."
         }
       ]
     },
@@ -145,6 +145,13 @@
           "type": "rw",
           "reset": "0x0",
           "description": "Frame-done source. Chooses which unit raises the frame-done interrupt at the end of each frame.\n\nUsage: Write before enabling the frame-done interrupt.\n\nValues:\n0x0 transmitter (reset value);\n0x1 receiver.\n\nUnit: none.\n\nLimits: none."
+        },
+        {
+          "name": "lpbk",
+          "bits": "[8]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Internal loopback. The receiver takes the serial data of the transmitter inside the core, line by line, and the output enables of all serial pins stay low.\n\nUsage: Configure the transmitter as master and the receiver with the shared clock, set this bit, then enable both units.\n\nValues:\n0x0 the receiver uses its pins (reset value);\n0x1 internal loopback.\n\nUnit: none.\n\nLimits: each unit takes the value at its enable, so write it only while both units are stopped; no effect when loopback is not built."
         }
       ]
     },
@@ -236,6 +243,13 @@
           "type": "w1c",
           "reset": "0x0",
           "description": "Frame done. One frame of the unit selected by i2s_ctrl.frm_sel has completed. Set by hardware.\n\nUsage: Read to see the cause; write 1 to clear. Clear after counting the frame.\n\nValues:\n0x0 no cause (reset value);\n0x1 cause set.\n\nUnit: none.\n\nLimits: a level cause is set again at once while its condition holds."
+        },
+        {
+          "name": "rx_sil",
+          "bits": "[8]",
+          "type": "w1c",
+          "reset": "0x0",
+          "description": "Receive silence. Every enabled sample was zero for the number of consecutive frames in i2s_rx_sil. It is set again only after a nonzero sample. Set by hardware.\n\nUsage: Read to see the cause; write 1 to clear.\n\nValues:\n0x0 no cause (reset value);\n0x1 cause set.\n\nUnit: none.\n\nLimits: needs i2s_rx_sil different from 0."
         }
       ]
     },
@@ -299,6 +313,13 @@
           "type": "rw",
           "reset": "0x0",
           "description": "Enable of the cause: Frame done. One frame of the unit selected by i2s_ctrl.frm_sel has completed.\n\nUsage: Set the bit to let the raw cause drive the interrupt output; clear it to mask the cause.\n\nValues:\n0x0 masked (reset value);\n0x1 enabled.\n\nUnit: none.\n\nLimits: none."
+        },
+        {
+          "name": "rx_sil",
+          "bits": "[8]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Receive silence. Every enabled sample was zero for the number of consecutive frames in i2s_rx_sil. It is set again only after a nonzero sample. Set by hardware.\n\nUsage: Set to pass the cause to the interrupt outputs.\n\nValues:\n0x0 the cause is masked (reset value);\n0x1 the cause raises the interrupt.\n\nUnit: none.\n\nLimits: none."
         }
       ]
     },
@@ -362,6 +383,13 @@
           "type": "rw",
           "reset": "0x0",
           "description": "Injection of the cause: Frame done. One frame of the unit selected by i2s_ctrl.frm_sel has completed.\n\nUsage: Write 0 then 1 to raise the raw cause by software for a test; the raw cause is set on the rising edge of this bit. Leave 0 in normal operation.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject the cause.\n\nUnit: none.\n\nLimits: none."
+        },
+        {
+          "name": "rx_sil",
+          "bits": "[8]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Receive silence. Every enabled sample was zero for the number of consecutive frames in i2s_rx_sil. It is set again only after a nonzero sample. Set by hardware.\n\nUsage: Write 1 to set the raw bit for a software test, then write 0.\n\nValues:\n0x0 no injection (reset value);\n0x1 the rising edge sets the raw bit.\n\nUnit: none.\n\nLimits: the bit is not self-clearing."
         }
       ]
     },
@@ -425,6 +453,41 @@
           "type": "ro",
           "reset": "0x0",
           "description": "Masked status of the cause: Frame done. One frame of the unit selected by i2s_ctrl.frm_sel has completed.\n\nUsage: Read in the interrupt handler: it is the raw cause AND the enable bit, and it drives the interrupt output.\n\nValues:\n0x0 cause not pending (reset value);\n0x1 cause pending and enabled.\n\nUnit: none.\n\nLimits: none."
+        },
+        {
+          "name": "rx_sil",
+          "bits": "[8]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "Receive silence. Every enabled sample was zero for the number of consecutive frames in i2s_rx_sil. It is set again only after a nonzero sample. Set by hardware.\n\nUsage: Read in the interrupt handler.\n\nValues:\n0x0 not active (reset value);\n0x1 raw bit and enable bit are both set.\n\nUnit: none.\n\nLimits: read only."
+        }
+      ]
+    },
+    {
+      "name": "i2s_cap2",
+      "offset": "0x20",
+      "description": "Second capability register. Shows the optional features of version 1.1 that are built in.",
+      "fields": [
+        {
+          "name": "line",
+          "bits": "[0]",
+          "type": "ro",
+          "reset": "0x1",
+          "description": "Line enable feature. Shows whether the enable per data line (i2s_tx_line and i2s_rx_line) is built in.\n\nUsage: Read before the line registers are used.\n\nValues:\n0x0 not built, all built lines are always used;\n0x1 built (reset value of the default build).\n\nUnit: none.\n\nLimits: read only."
+        },
+        {
+          "name": "aud",
+          "bits": "[1]",
+          "type": "ro",
+          "reset": "0x1",
+          "description": "Audio features. Shows whether mute, mono, sign extension and silence detection are built in.\n\nUsage: Read before these control fields are used.\n\nValues:\n0x0 not built, the fields have no effect;\n0x1 built (reset value of the default build).\n\nUnit: none.\n\nLimits: read only."
+        },
+        {
+          "name": "lpbk",
+          "bits": "[2]",
+          "type": "ro",
+          "reset": "0x1",
+          "description": "Loopback feature. Shows whether the internal loopback from the transmitter to the receiver is built in.\n\nUsage: Read before i2s_ctrl.lpbk is used.\n\nValues:\n0x0 not built, the field has no effect;\n0x1 built (reset value of the default build).\n\nUnit: none.\n\nLimits: read only."
         }
       ]
     },
@@ -480,7 +543,7 @@
           "bits": "[7]",
           "type": "rw",
           "reset": "0x0",
-          "description": "Auto restart. After an underrun or overrun the unit resumes by itself at the start of the first frame for which the FIFO is ready; otherwise it stays in the error state until a flush.\n\nUsage: Set it for streaming that must recover without software; clear the error flag after a recovery.\n\nValues:\n0x0 stay in error until flush (reset value);\n0x1 restart at a frame boundary.\n\nUnit: none.\n\nLimits: none."
+          "description": "Auto restart. The clocks keep running through an underrun or overrun. A frame for which the FIFO is not ready is skipped as a whole: a transmitter sends zeros, a receiver stores nothing. Otherwise the unit stays in the error state until a flush.\n\nUsage: Set it for streaming that must recover without software; clear the error flag after a recovery.\n\nValues:\n0x0 stay in error until flush (reset value);\n0x1 skip whole frames and continue.\n\nUnit: none.\n\nLimits: none."
         },
         {
           "name": "tri",
@@ -495,6 +558,34 @@
           "type": "rw",
           "reset": "0x0",
           "description": "DMA request enable. Connects the watermark condition of the FIFO to the DMA request output.\n\nUsage: Set it when a DMA controller serves the data register; keep the watermark interrupt masked in that case.\n\nValues:\n0x0 no DMA request (reset value);\n0x1 DMA request enabled.\n\nUnit: none.\n\nLimits: none."
+        },
+        {
+          "name": "mono",
+          "bits": "[10]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Transmit mono. One word per line and frame is taken from the FIFO and sent in every enabled slot of the frame.\n\nUsage: Set for a mono stream on a stereo or multi-slot frame.\n\nValues:\n0x0 off (reset value);\n0x1 on.\n\nUnit: none.\n\nLimits: takes effect at the next enable; write only while the unit is stopped; packing is ignored while the bit is set."
+        },
+        {
+          "name": "mute",
+          "bits": "[11]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Transmit mute. The transmitter sends zeros from the next frame boundary on while it still takes the words from the FIFO, so the stream position is kept.\n\nUsage: Set or clear at any time, also while the unit runs.\n\nValues:\n0x0 off (reset value);\n0x1 on.\n\nUnit: none.\n\nLimits: the change takes effect at a frame boundary."
+        },
+        {
+          "name": "padz",
+          "bits": "[12]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Release of padding bits. The data output enable is low in the bits of a slot after the data width, so another device can drive them.\n\nUsage: Set together with tri on a shared data line.\n\nValues:\n0x0 the padding bits are driven as zeros (reset value);\n0x1 the padding bits are released.\n\nUnit: none.\n\nLimits: takes effect at the next enable; write only while the unit is stopped; no effect without tri."
+        },
+        {
+          "name": "grp",
+          "bits": "[13]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Group start. The unit waits after its enable until the other unit is also enabled with this bit, then both units leave the stopped state in the same master clock cycle.\n\nUsage: Set the bit in both control registers, then enable both units in any order.\n\nValues:\n0x0 the unit starts alone (reset value);\n0x1 the unit starts together with the other unit.\n\nUnit: none.\n\nLimits: set it in both units or in none; a unit that waits alone reads busy and does not start; ignored when the other unit is not built."
         }
       ]
     },
@@ -702,6 +793,20 @@
       ]
     },
     {
+      "name": "i2s_tx_line",
+      "offset": "0x124",
+      "description": "Transmit data line enables. A write flushes the transmit FIFO. Write only while the unit is stopped.",
+      "fields": [
+        {
+          "name": "en",
+          "bits": "[3:0]",
+          "type": "rw",
+          "reset": "0xF",
+          "description": "Data line enables, one bit per transmit line, bit 0 for line 0. A line with its bit at 0 sends zeros and takes no words; the level, the full flag and the word order count the enabled lines only.\n\nUsage: Write while the unit is stopped; the write flushes the transmit FIFO. Poll busy, then access the data register.\n\nValues:\n0x0 no line is used;\n0x1 to 0xF mask of the used lines (reset value 0xF).\n\nUnit: none.\n\nLimits: bits above the built lines have no effect; no effect when the feature is not built."
+        }
+      ]
+    },
+    {
       "name": "i2s_rx_ctrl",
       "offset": "0x200",
       "description": "Receive control register. Starts and stops the receive unit and selects its role and options.",
@@ -753,7 +858,7 @@
           "bits": "[7]",
           "type": "rw",
           "reset": "0x0",
-          "description": "Auto restart. After an underrun or overrun the unit resumes by itself at the start of the first frame for which the FIFO is ready; otherwise it stays in the error state until a flush.\n\nUsage: Set it for streaming that must recover without software; clear the error flag after a recovery.\n\nValues:\n0x0 stay in error until flush (reset value);\n0x1 restart at a frame boundary.\n\nUnit: none.\n\nLimits: none."
+          "description": "Auto restart. The clocks keep running through an underrun or overrun. A frame for which the FIFO is not ready is skipped as a whole: a transmitter sends zeros, a receiver stores nothing. Otherwise the unit stays in the error state until a flush.\n\nUsage: Set it for streaming that must recover without software; clear the error flag after a recovery.\n\nValues:\n0x0 stay in error until flush (reset value);\n0x1 skip whole frames and continue.\n\nUnit: none.\n\nLimits: none."
         },
         {
           "name": "tri",
@@ -768,6 +873,27 @@
           "type": "rw",
           "reset": "0x0",
           "description": "DMA request enable. Connects the watermark condition of the FIFO to the DMA request output.\n\nUsage: Set it when a DMA controller serves the data register; keep the watermark interrupt masked in that case.\n\nValues:\n0x0 no DMA request (reset value);\n0x1 DMA request enabled.\n\nUnit: none.\n\nLimits: none."
+        },
+        {
+          "name": "mono",
+          "bits": "[10]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Receive mono. Only the first enabled slot of every frame is stored, one word per line and frame.\n\nUsage: Set to store one channel of a stereo or multi-slot frame.\n\nValues:\n0x0 off (reset value);\n0x1 on.\n\nUnit: none.\n\nLimits: takes effect at the next enable; write only while the unit is stopped; packing is ignored while the bit is set."
+        },
+        {
+          "name": "sext",
+          "bits": "[11]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Sign extension. The unused upper bits of a right aligned sample repeat its sign bit, also in each half of a packed word.\n\nUsage: Set when software wants signed samples without further processing.\n\nValues:\n0x0 the unused upper bits are zero (reset value);\n0x1 the unused upper bits repeat the sign bit.\n\nUnit: none.\n\nLimits: takes effect at the next enable; write only while the unit is stopped; no effect on left aligned samples."
+        },
+        {
+          "name": "grp",
+          "bits": "[13]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Group start. The unit waits after its enable until the other unit is also enabled with this bit, then both units leave the stopped state in the same master clock cycle.\n\nUsage: Set the bit in both control registers, then enable both units in any order.\n\nValues:\n0x0 the unit starts alone (reset value);\n0x1 the unit starts together with the other unit.\n\nUnit: none.\n\nLimits: set it in both units or in none; a unit that waits alone reads busy and does not start; ignored when the other unit is not built."
         }
       ]
     },
@@ -971,6 +1097,34 @@
           "type": "rw",
           "reset": "0x0",
           "description": "Timeout. When the unit is running and no bit clock edge or frame sync arrives for this time, the hung cause is raised.\n\nUsage: Set it in slave mode to detect a lost clock; 0 turns the detector off.\n\nValues:\n0x0000 detector off (reset value);\n0x0001 to 0xFFFF timeout in units of 256 master clock cycles.\n\nUnit: 256 master clock cycles.\n\nLimits: needs the timeout feature."
+        }
+      ]
+    },
+    {
+      "name": "i2s_rx_line",
+      "offset": "0x224",
+      "description": "Receive data line enables. A write flushes the receive FIFO. Write only while the unit is stopped.",
+      "fields": [
+        {
+          "name": "en",
+          "bits": "[3:0]",
+          "type": "rw",
+          "reset": "0xF",
+          "description": "Data line enables, one bit per receive line, bit 0 for line 0. A line with its bit at 0 is ignored and stores no words; the level, the full flag and the word order count the enabled lines only.\n\nUsage: Write while the unit is stopped; the write flushes the receive FIFO. Poll busy, then access the data register.\n\nValues:\n0x0 no line is used;\n0x1 to 0xF mask of the used lines (reset value 0xF).\n\nUnit: none.\n\nLimits: bits above the built lines have no effect; no effect when the feature is not built."
+        }
+      ]
+    },
+    {
+      "name": "i2s_rx_sil",
+      "offset": "0x228",
+      "description": "Receive silence register. Sets the number of consecutive zero frames that raises the silence cause.",
+      "fields": [
+        {
+          "name": "nfrm",
+          "bits": "[15:0]",
+          "type": "rw",
+          "reset": "0x0",
+          "description": "Silence length. Number of consecutive frames whose enabled samples are all zero that sets the cause rx_sil.\n\nUsage: Write before the unit is enabled.\n\nValues:\n0x0000 the detector is off (reset value);\n0x0001 to 0xFFFF number of frames.\n\nUnit: frames.\n\nLimits: takes effect at the next enable; write only while the unit is stopped."
         }
       ]
     }

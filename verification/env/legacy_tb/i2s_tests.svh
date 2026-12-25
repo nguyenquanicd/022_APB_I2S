@@ -20,13 +20,22 @@ function automatic logic [31:0] exp_cap();
   end
 endfunction
 
+// expected values that depend on the version of the design
+`ifdef BASE_V10
+localparam logic [31:0] EXP_VERSION = 32'h00010000;
+localparam logic [15:0] UNMAPPED [0:7] = '{16'h0020, 16'h0024, 16'h00F0, 16'h0124, 16'h01FC, 16'h0224, 16'h02F0, 16'h03FC};
+`else
+localparam logic [31:0] EXP_VERSION = 32'h00010001;
+localparam logic [15:0] UNMAPPED [0:7] = '{16'h0024, 16'h0028, 16'h00F0, 16'h0128, 16'h01FC, 16'h022C, 16'h02F0, 16'h03FC};
+`endif
+
 // ---------------------------------------------------------------- TEST-001 reset values (REQ-RESET-*, REQ-REG-005/008)
 task automatic t_reset();
   logic [31:0] v;
   begin
     begin_test("TEST-001 reset and capability", "REQ-FUNC-001 REQ-REG-005 REQ-REG-008 REQ-RESET-001/002");
     hw_reset();
-    rd32(R_VERSION, v); sb(10, 1'b1, v == 32'h00010000, $sformatf("version %h", v));
+    rd32(R_VERSION, v); sb(10, 1'b1, v == EXP_VERSION, $sformatf("version %h", v));
     rd32(R_CAP, v);     sb(10, 1'b1, v == exp_cap(), $sformatf("capability %h expected %h", v, exp_cap()));
     rd32(R_GCTRL, v);   sb(10, 1'b1, v == 32'h0, $sformatf("global control %h", v));
     rd32(R_GSTS, v);    sb(10, 1'b1, v == 32'h0, $sformatf("global status %h", v));
@@ -43,8 +52,16 @@ task automatic t_reset();
         rd32(U(u, R_FIFO), v);  sb(10, 1'b1, v == 32'h4, $sformatf("unit %0d fifo %h", u, v));
         rd32(U(u, R_STS), v);   sb(10, 1'b1, v == 32'h2, $sformatf("unit %0d status %h (empty only)", u, v));
         rd32(U(u, R_TMO), v);   sb(10, 1'b1, v == 32'h0, $sformatf("unit %0d timeout %h", u, v));
+`ifndef BASE_V10
+        rd32(U(u, R_LINE), v);  sb(10, 1'b1, v == 32'hF, $sformatf("unit %0d line enables %h", u, v));
+        if (u == 1) begin rd32(U(u, R_SIL), v); sb(10, 1'b1, v == 32'h0, $sformatf("silence limit %h", v)); end
+`endif
       end
     end
+`ifndef BASE_V10
+    rd32(R_CAP2, v);
+    sb(10, 1'b1, v == {29'h0, (LPBK_EN != 0 && TX_EN != 0 && RX_EN != 0), (AUD_EN != 0), (LINE_EN != 0)}, $sformatf("second capability %h", v));
+`endif
     dtx.check_idle(1'b1, 1'b1); drx.check_idle(1'b1, 1'b1);
     check(!sdo_oe && !bclk_tx_oe && !ws_tx_oe && !bclk_rx_oe && !ws_rx_oe && !sdo0 && !sdo1 && !sdo2 && !sdo3,
           "REQ-FUNC-001: data, enables, bit clock and frame sync low after reset");
@@ -53,7 +70,6 @@ task automatic t_reset();
   end
 endtask
 
-localparam logic [15:0] UNMAPPED [0:7] = '{16'h0020, 16'h0024, 16'h00F0, 16'h0124, 16'h01FC, 16'h0224, 16'h02F0, 16'h03FC};
 // ---------------------------------------------------------------- TEST-018 APB behavior (REQ-IF-001..006, REQ-SEC-001)
 task automatic t_apb();
   logic [31:0] v, v0;
@@ -92,7 +108,7 @@ task automatic t_apb();
     wa = U(TX_EN != 0 ? 0 : 1, R_FIFO);
     wr32(wa, 32'hFFFFFFFF); rd32(wa, v); sb(3, 1'b1, v == 32'h00000FFF, $sformatf("watermark register with reserved bits written: %h", v));
     wr32(wa, 32'h4);
-    wr32(R_VERSION, 32'hFFFFFFFF); rd32(R_VERSION, v); sb(3, 1'b1, v == 32'h00010000, "version register ignores writes");
+    wr32(R_VERSION, 32'hFFFFFFFF); rd32(R_VERSION, v); sb(3, 1'b1, v == EXP_VERSION, "version register ignores writes");
     wr32(R_CAP, 32'hFFFFFFFF); rd32(R_CAP, v); sb(3, 1'b1, v == exp_cap(), "capability register ignores writes");
     wr32(R_ISTS, 32'hFFFFFFFF); rd32(R_ISTS, v); sb(3, 1'b1, v == 32'h0, "masked status register ignores writes");
     // non-secure access with protection off is allowed
@@ -1133,29 +1149,143 @@ task automatic run_all(input string sel, input int wf);
   bit all;
   begin
     all = (sel == "ALL");
-    if (wf != 0) begin wf_run(wf); return; end     // waveform scenario of section 10.3 (R-033)
+`ifdef GRP_W
+    if (wf != 0) begin wf_run(wf); return; end
+`endif     // waveform scenario of section 10.3 (R-033)
+`ifdef GRP_A
     if (all || sel == "T001") t_reset();
+`endif
+`ifdef GRP_A
     if (all || sel == "T018") t_apb();
+`endif
+`ifdef GRP_A
     if (all || sel == "T019") t_data_regs();
+`endif
+`ifdef GRP_A
     if (all || sel == "T003") t_tx_formats();
+`endif
+`ifdef GRP_B
     if (all || sel == "T004") begin t_rx_formats(); t_ratio8(); end
+`endif
+`ifdef GRP_B
     if (all || sel == "T006") t_widths();
+`endif
+`ifdef GRP_C
     if (all || sel == "T007") t_lines_masks();
+`endif
+`ifdef GRP_C
     if (all || sel == "T008") t_mask_change();
+`endif
+`ifdef GRP_D
     if (all || sel == "T009") t_underrun();
+`endif
+`ifdef GRP_D
     if (all || sel == "T010") t_overrun();
+`endif
+`ifdef GRP_D
     if (all || sel == "T011") t_watermark();
+`endif
+`ifdef GRP_E
     if (all || sel == "T012") t_sync_hung();
+`endif
+`ifdef GRP_E
     if (all || sel == "T013") t_dividers();
+`endif
+`ifdef GRP_E
     if (all || sel == "T014") t_shared();
+`endif
+`ifdef GRP_F
     if (all || sel == "T015") t_ondemand();
+`endif
+`ifdef GRP_F
     if (all || sel == "T016") t_irq();
+`endif
+`ifdef GRP_F
     if (all || sel == "T017") t_dma();
+`endif
+`ifdef GRP_G
     if (all || sel == "T020") t_resets();
+`endif
+`ifdef GRP_G
     if (all || sel == "T021") t_clockratio();
+`endif
+`ifdef GRP_G
     if (all || sel == "T022") t_params();
+`endif
+`ifdef GRP_G
     if (all || sel == "T023") t_cfg_running();
+`endif
+`ifdef GRP_I
+    if (all || sel == "T024") t_grid();
+`endif
+`ifdef GRP_I
+    if (all || sel == "T025") t_order();
+`endif
+`ifdef GRP_J
+    if (all || sel == "T026") t_bus();
+`endif
+`ifdef GRP_J
+    if (all || sel == "T027") t_large();
+`endif
+`ifdef GRP_J
+    if (all || sel == "T047") t_large_slave();
+`endif
+`ifdef GRP_J
+    if (all || sel == "T028") t_mute();
+`endif
+`ifdef GRP_J
+    if (all || sel == "T029") t_silence();
+`endif
+`ifdef GRP_J
+    if (all || sel == "T030") t_mono();
+`endif
+`ifdef GRP_K
+    if (all || sel == "T031") t_sext();
+`endif
+`ifdef GRP_K
+    if (all || sel == "T032") t_line();
+`endif
+`ifdef GRP_L
+    if (all || sel == "T033") t_lpbk();
+`endif
+`ifdef GRP_L
+    if (all || sel == "T034") t_group();
+`endif
+`ifdef GRP_L
+    if (all || sel == "T035") t_int();
+`endif
+`ifdef GRP_L
+    if (all || sel == "T037") t_dead();
+`endif
+`ifdef GRP_L
+    if (all || sel == "T038") t_absent();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T040") t_reenable();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T041") t_fmt_rsvd();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T042") t_ws_miss();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T043") t_hung_slave();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T044") t_err_dis();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T045") t_stop_pos();
+`endif
+`ifdef GRP_M
+    if (all || sel == "T046") t_err_frame();
+`endif
+`ifdef GRP_H
     if (all || sel == "RND")  t_random();
+`endif
+`ifdef GRP_H
     if (all || sel == "FLOW") t_integrated();
+`endif
   end
 endtask

@@ -11,8 +11,11 @@
  *                The bits after the data width, masked slots, and the time without a frame are
  *                zeros; a masked slot releases the data lines when the tri-state option is on. An
  *                empty FIFO at a slot start sends zeros for the slot and raises the underrun pulse,
- *                and no word is taken. The serial outputs and the output enable are flops that
- *                change at the launch tick.
+ *                and no word is taken. A skipped frame, a muted frame and a disabled line are zeros
+ *                as well; only the muted frame takes its words. In mono every enabled slot of a
+ *                frame sends the word of the first one. With the tri-state option the data lines
+ *                are driven only while the unit owns them. The serial outputs and the output enable
+ *                are flops that change at the launch tick.
  * Decisions    : DEC-002, ASM-020, ASM-021, ASM-022, REQ-FUNC-003, REQ-FUNC-009..REQ-FUNC-014,
  *                INV-004, OP-003, OP-007
  */
@@ -47,11 +50,18 @@ module m_vlsit_i2s_txser #(
   input  wire                                    i_nx_slot_en,
   input  wire                                    i_nx_bit_vld,
   input  wire                                    i_nx_pack_hi,
+  input  wire                                    i_nx_rep,
+  input  wire                                    i_nx_mute,
+  input  wire                                    i_skip,
+  input  wire                                    i_starve,
   input  wire                                    i_on,
   input  wire  [5:0]                             i_data_w,
   input  wire                                    i_align,
   input  wire                                    i_pack,
   input  wire                                    i_tri,
+  input  wire                                    i_padz,
+  input  wire                                    i_lpbk,
+  input  wire  [PARA_I2S_LINES-1:0]              i_line,
 
   // Transmit FIFO read side
   input  wire  [PARA_I2S_LINES*LPARA_WORD_W-1:0] i_rd_data,
@@ -78,34 +88,43 @@ module m_vlsit_i2s_txser #(
   logic w_und;
   logic w_pop;
   logic w_slot_ok;
+  logic w_empty_any;
+  logic w_tri;
   logic [5:0] w_shift_full;
   logic [5:0] w_shift_half;
 
   // Packing is active when it is built in and selected; its second half uses the held word and no
-  // new word is taken.
+  // new word is taken. A repeated mono slot uses the held word too.
   assign w_pk = (PARA_I2S_PACK_EN != 32'd0) & i_pack;
-  assign w_hi = w_pk & i_nx_pack_hi;
+  assign w_hi = (w_pk & i_nx_pack_hi) | i_nx_rep;
 
   // A word is needed at the first bit of an enabled slot that carries data, unless it is the
   // second half of a packed word. An empty line, even a single one, is an underrun and the slot
-  // sends zeros; no line is popped, so the lines stay in lockstep.
-  assign w_need_word = i_tick_l & i_nx_active & i_nx_slot_start & i_nx_slot_en & ~w_hi;
-  assign w_und       = w_need_word & (|i_rd_empty);
-  assign w_pop       = w_need_word & ~(|i_rd_empty);
-  assign w_slot_ok   = ~(w_need_word & (|i_rd_empty));
+  // sends zeros; no line is popped, so the lines stay in lockstep. Disabled lines are not looked
+  // at, and a skipped frame needs no word.
+  assign w_empty_any = |(i_rd_empty & i_line);
+  assign w_need_word = i_tick_l & i_nx_active & i_nx_slot_start & i_nx_slot_en & ~w_hi & ~i_skip &
+                       (|i_line);
+  assign w_und       = w_need_word & w_empty_any;
+  assign w_pop       = w_need_word & ~w_empty_any;
+  assign w_slot_ok   = ~w_und & ~i_skip & ~i_nx_mute;
 
   // Output mapping of the underrun, pop and read enables.
   assign o_und      = w_und;
   assign o_pop_slot = w_pop;
-  assign o_rd_en    = {PARA_I2S_LINES{w_pop}};
+  assign o_rd_en    = {PARA_I2S_LINES{w_pop}} & i_line;
 
   // Left shift that puts the first data bit at bit 31: a right aligned sample is moved up by the
   // unused bits; with packing the sample sits in a 16-bit half.
   assign w_shift_full = LPARA_WORD_6[5:0] - i_data_w;
   assign w_shift_half = (i_data_w > LPARA_HALF_6[5:0]) ? 6'd0 : (LPARA_HALF_6[5:0] - i_data_w);
 
-  // Output enable: high while the unit is on, low in a masked slot when tri-state is selected.
-  assign w_oe_nxt = i_on & ~((PARA_I2S_TRI_EN != 32'd0) & i_tri & i_nx_active & ~i_nx_slot_en);
+  // Output enable: high while the unit is on. With tri-state selected it is high only in the
+  // enabled slots of a running frame, and with the padding release only inside the data width. In
+  // loopback the pins are not driven.
+  assign w_tri    = (PARA_I2S_TRI_EN != 32'd0) & i_tri;
+  assign w_oe_nxt = i_on & ~i_lpbk &
+                    (~w_tri | (i_nx_active & i_nx_slot_en & (i_nx_bit_vld | ~i_padz)));
 
   // One lane per data line: word source, aligned load value, shift register and next bit.
   for (genvar gen_line_idx = 0; gen_line_idx < PARA_I2S_LINES; gen_line_idx++) begin : gen_line
@@ -127,10 +146,10 @@ module m_vlsit_i2s_txser #(
     // Current word: loaded at the first bit of a slot, the shift register otherwise.
     assign w_cur = i_nx_slot_start ? w_ld : reg_sh;
 
-    // Next serial bit: zero after the data width, in masked slots, in an underrun slot and when
-    // no frame runs.
+    // Next serial bit: zero after the data width, in masked slots, in an underrun slot, in a
+    // skipped or muted frame, on a disabled line and when no frame runs.
     assign w_sdo_nxt[gen_line_idx] = i_nx_active & i_nx_slot_en & i_nx_bit_vld & w_slot_ok &
-                                     w_cur[LPARA_WORD_W-1];
+                                     i_line[gen_line_idx] & w_cur[LPARA_WORD_W-1];
 
     // Shift register and held word: payload state without reset, used only after a slot start
     // has loaded it.
@@ -157,12 +176,13 @@ module m_vlsit_i2s_txser #(
     end
   end
 
-  // Registered underrun pulse for the event crossing: launched from a flop (CDC-004).
+  // Registered underrun pulse for the event crossing: launched from a flop (CDC-004). The first
+  // skipped frame of an episode is an underrun too.
   always_ff @(posedge i_clk_mclk, negedge i_rst_n_mclk) begin : p_ff_und_q
     if (!i_rst_n_mclk)
       reg_und_q <= 1'b0;
     else
-      reg_und_q <= w_und;
+      reg_und_q <= w_und | i_starve;
   end
 
   // Output mapping.

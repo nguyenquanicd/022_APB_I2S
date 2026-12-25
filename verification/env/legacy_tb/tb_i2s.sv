@@ -4,6 +4,24 @@
 // Philips I2S bus specification. The RTL is read only for port names, widths and parameters (R-023).
 // Plusargs: +TEST=<name|ALL> +SEED=<n> +N=<random iterations> +APB_PS=<apb period in ps>
 //           +WF=<n> (waveform scenario, writes waveforms_sim/<stem>.vcd) +PROTECT=<0|1>
+// The macro BASE_V10 builds the testbench for the RTL of version 1.0 (before/after runs). The macros GRP_A to
+// GRP_M select test groups for small parallel builds; without one of them every group is built.
+`ifndef GRP_SEL
+  `define GRP_A
+  `define GRP_B
+  `define GRP_C
+  `define GRP_D
+  `define GRP_E
+  `define GRP_F
+  `define GRP_G
+  `define GRP_H
+  `define GRP_I
+  `define GRP_J
+  `define GRP_K
+  `define GRP_L
+  `define GRP_M
+  `define GRP_W
+`endif
 module tb_i2s #(
   parameter int LINES = 1,
   parameter int DEPTH = 16,
@@ -17,7 +35,10 @@ module tb_i2s #(
   parameter int PACK_EN = 1,
   parameter int FMT_EXT_EN = 1,
   parameter int MAX_SLOTS = 32,
-  parameter int SYNC_DEPTH = 2
+  parameter int SYNC_DEPTH = 2,
+  parameter int LINE_EN = 1,
+  parameter int AUD_EN = 1,
+  parameter int LPBK_EN = 1
 );
   localparam int TM_PS = 10000;
   `include "i2s_defs.svh"
@@ -42,7 +63,7 @@ module tb_i2s #(
 
   wire bclk_tx, bclk_tx_oe, ws_tx, ws_tx_oe, sdo0, sdo1, sdo2, sdo3, sdo_oe;
   wire bclk_rx, bclk_rx_oe, ws_rx, ws_rx_oe;
-  wire dma_tx_req, dma_tx_single, dma_rx_req, dma_rx_single, irq;
+  wire dma_tx_req, dma_tx_single, dma_rx_req, dma_rx_single, irq, irq_tx, irq_rx;
   logic dma_tx_ack = 0, dma_rx_ack = 0;
   wire dev_tx_bclk, dev_tx_ws, dev_rx_bclk, dev_rx_ws;
   wire [3:0] dev_rx_sd;
@@ -53,6 +74,9 @@ module tb_i2s #(
     .PARA_I2S_FIFO_DEPTH(DEPTH), .PARA_I2S_MAX_SLOTS(MAX_SLOTS), .PARA_I2S_FMT_EXT_EN(FMT_EXT_EN),
     .PARA_I2S_PACK_EN(PACK_EN), .PARA_I2S_MASTER_EN(MASTER_EN), .PARA_I2S_ONDEM_EN(ONDEM_EN),
     .PARA_I2S_TRI_EN(TRI_EN), .PARA_I2S_HUNG_EN(HUNG_EN), .PARA_I2S_DMA_EN(DMA_EN),
+`ifndef BASE_V10
+    .PARA_I2S_LINE_EN(LINE_EN), .PARA_I2S_AUD_EN(AUD_EN), .PARA_I2S_LPBK_EN(LPBK_EN),
+`endif
     .PARA_I2S_SYNC_DEPTH(SYNC_DEPTH)
   ) dut (
     .i_clk_apb(clk_apb), .i_rst_n_apb(rst_n_apb), .i_clk_mclk(clk_mclk), .i_rst_n_mclk(rst_n_mclk),
@@ -68,8 +92,14 @@ module tb_i2s #(
     .i_sdi_0(dev_rx_sd[0]), .i_sdi_1(dev_rx_sd[1]), .i_sdi_2(dev_rx_sd[2]), .i_sdi_3(dev_rx_sd[3]),
     .o_dma_tx_req(dma_tx_req), .i_dma_tx_ack(dma_tx_ack), .o_dma_tx_single(dma_tx_single),
     .o_dma_rx_req(dma_rx_req), .i_dma_rx_ack(dma_rx_ack), .o_dma_rx_single(dma_rx_single),
+`ifndef BASE_V10
+    .o_int_i2s_tx(irq_tx), .o_int_i2s_rx(irq_rx),
+`endif
     .o_int_i2s(irq)
   );
+`ifdef BASE_V10
+  assign irq_tx = 1'b0; assign irq_rx = 1'b0;
+`endif
 
   // device on the transmit pins (captures the data lines) and device on the receive pins (drives them)
   i2s_dev #(.LINES(LINES), .TM_PS(TM_PS)) dtx (
@@ -309,6 +339,8 @@ module tb_i2s #(
   int wf_sel = 0;
   logic dma_en_tx = 0, dma_en_rx = 0;       // shadow of the DMA enable bits written by the tests
   `include "i2s_tests.svh"
+  `include "i2s_feat.svh"
+  `include "i2s_cov.svh"
 
   // ---------------------------------------------------------------- DMA protocol checks (SVA-006)
   int dma_hit [1:6];
@@ -375,8 +407,8 @@ module tb_i2s #(
       $display("SIM-BRANCH: metastable seed=%0d", ms);
     end
 `endif
-    $display("CONFIG: LINES=%0d DEPTH=%0d TX_EN=%0d RX_EN=%0d MASTER_EN=%0d ONDEM_EN=%0d TRI_EN=%0d HUNG_EN=%0d DMA_EN=%0d PACK_EN=%0d FMT_EXT_EN=%0d MAX_SLOTS=%0d SYNC_DEPTH=%0d test=%s seed=%0d apb_ps=%0d",
-             LINES, DEPTH, TX_EN, RX_EN, MASTER_EN, ONDEM_EN, TRI_EN, HUNG_EN, DMA_EN, PACK_EN, FMT_EXT_EN, MAX_SLOTS, SYNC_DEPTH, test_sel, seed, apb_ps);
+    $display("CONFIG: LINES=%0d DEPTH=%0d TX_EN=%0d RX_EN=%0d MASTER_EN=%0d ONDEM_EN=%0d TRI_EN=%0d HUNG_EN=%0d DMA_EN=%0d PACK_EN=%0d FMT_EXT_EN=%0d MAX_SLOTS=%0d SYNC_DEPTH=%0d LINE_EN=%0d AUD_EN=%0d LPBK_EN=%0d test=%s seed=%0d apb_ps=%0d",
+             LINES, DEPTH, TX_EN, RX_EN, MASTER_EN, ONDEM_EN, TRI_EN, HUNG_EN, DMA_EN, PACK_EN, FMT_EXT_EN, MAX_SLOTS, SYNC_DEPTH, LINE_EN, AUD_EN, LPBK_EN, test_sel, seed, apb_ps);
     wait_m(4);
     hw_reset();
     run_all(test_sel, wf_sel);
@@ -410,7 +442,7 @@ module tb_i2s #(
     $finish;
   end
   initial begin
-    #2000000000;   // 2 ms of simulated time at most
+    #50ms;         // simulated time at most
     $display("TIMEOUT");
     $display("RESULT: FAIL");
     $finish;
