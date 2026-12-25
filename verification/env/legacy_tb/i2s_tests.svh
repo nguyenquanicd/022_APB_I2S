@@ -1275,6 +1275,9 @@ task automatic run_all(input string sel, input int wf);
 `ifdef GRP_M
     if (all || sel == "T045") t_stop_pos();
 `endif
+`ifdef GRP_M
+    if (all || sel == "T046") t_err_frame();
+`endif
 `ifdef GRP_H
     if (all || sel == "RND")  t_random();
 `endif

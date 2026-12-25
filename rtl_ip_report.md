@@ -1,10 +1,10 @@
-# RTL IP Report — VLSIT APB I2S — version 1.1 (BUG-001 to BUG-008, F-01 to F-09; BUG-010, BUG-011) — plan version 2
+# RTL IP Report — VLSIT APB I2S — version 1.1 (BUG-001 to BUG-008, F-01 to F-09; BUG-010, BUG-011) — plan version 3
 
 Status: Implemented
 
-Plan version 1 and plan version 2 (section 8.12, the correction of BUG-010 and BUG-011) are implemented. Section 9 describes the result of both.
+Plan version 1 and plan version 2 (section 8.12, the correction of BUG-010 and BUG-011) and plan version 3 (section 8.13, the correction of BUG-012) are implemented. Section 9 describes the result of all three.
 
-Plan version 1 was approved by the user on 2026-12-23 ("APPROVE"), plan version 2 on 2026-12-24 ("APPROVE"). Sections 1 to 8 describe the plan and version 1.0 of the RTL, so their line numbers refer to version 1.0. Section 9 describes the result.
+Plan version 1 was approved by the user on 2026-12-23 ("APPROVE"), plan version 2 on 2026-12-24 ("APPROVE") and plan version 3 on 2026-12-25 ("APPROVE"). Sections 1 to 8 describe the plan and version 1.0 of the RTL, so their line numbers refer to version 1.0. Section 9 describes the result.
 
 Decision page for a quick reading: sections 8.3 (strategy), 8.7 (registers), 8.9 (defects) and 8.11 (decisions).
 
@@ -967,6 +967,7 @@ PD-nnn is the number of the defect in this report; BUG-nnn with the same digits 
 | PD-009 (BUG-009) | `rtl/m_vlsit_i2s_frame.sv`, flop `reg_mbclk` (version 1.0 and 1.1) | **New, found by TEST-033.** Master with divider 1, inverted bit clock and an active-low frame sync: the idle level of the frame sync is not visible before the first frame, so a receiver misses that frame. All later frames are correct | A receiver can detect the first frame | Loopback probe on both versions | CONFIRMED | 2026-12-23: keep as a documented limitation, no RTL change |
 | PD-010 (BUG-010) | `rtl/m_vlsit_i2s_cfgsync.sv:171-188`, `rtl/m_vlsit_i2s_frame.sv:599-604` (version 1.0 and 1.1) | **New, found by TEST-040.** A running unit is disabled, enabled with configuration B, disabled and enabled with configuration C, all before its frame ends. It then runs with B; C waits in the handshake until the next stop. One enable during the stop works | Every enable latches the configuration (REQ-FUNC-002); the comment in the RTL says that the last configuration wins | TEST-040: frame period 256 instead of 128 master clocks in both units, all seeds and all builds with a master | CONFIRMED | 2026-12-24: corrected with C1 to C4 of plan version 2 |
 | PD-011 (BUG-011) | `rtl/m_vlsit_i2s_frame.sv`, `reg_commit` and `w_cont_ok` (version 1.1 measured) | **New, found by a probe.** A master with an early format that is disabled during the last bit of a frame has already activated the frame sync of the next frame. It stops one bit later and does not send that frame | No frame sync without a frame (REQ-FUNC-027 covers only the running frame) | Probe: 34 bit clocks and 2 frame sync starts; 66 bit clocks when the disable comes one bit later | CONFIRMED | 2026-12-24: corrected with C5 of plan version 2 |
+| PD-012 (BUG-012) | `rtl/m_vlsit_i2s_frame.sv:661`, `:697`, `:797` (line numbers after plan version 2; version 1.0 not measured) | **Found by TEST-045, cause measured on 2026-12-25.** A master with `auto` = 0 leaves a frame at once when an underrun or overrun occurs. The frame sync falls back and the rest of the frame is missing. At a frame boundary the next frame sync has already started, which is the case found first | A frame follows every frame sync that a master starts (the rule of REQ-FUNC-027, today written for a disable only) | Probe: the last frame is cut in 144 of 144 cases, both units, all six formats | CONFIRMED | 2026-12-25: corrected with D1 to D5 of plan version 3 |
 
 ### 8.10 Test plan
 
@@ -1135,6 +1136,96 @@ the validation commands? Reply APPROVE, REVISE, or STOP.
 
 Answer of the user on 2026-12-24: APPROVE.
 
+### 8.13 Plan version 3: correction of BUG-012
+
+This section is complete on its own. Line numbers refer to the committed RTL after plan version 2. The measurements are from 2026-12-25: a probe on the committed RTL and on a trial copy outside the repository. The text is the plan as approved; the results are in section 9.
+
+**Requirement**
+
+A master with automatic restart off sends a complete frame for every frame sync that it starts, also when an underrun or overrun occurs in the frame. After that frame it enters the error state and sends no frame sync until a flush.
+
+**What was measured on the committed RTL**
+
+The report of BUG-012 described one extra frame sync at the frame boundary. That is only one form of the defect. Per row: six formats and the dividers 1, 2 and 4, two slots of 16 data bits, FIFO depth 16.
+
+| Unit and place of the error | Slot width | Last frame cut |
+|---|---|---|
+| Transmitter, underrun in the first slot | 16 and 32 | 36 of 36 |
+| Transmitter, underrun in the last slot | 16 and 32 | 36 of 36 |
+| Receiver, overrun in the first slot | 16 and 32 | 36 of 36 |
+| Receiver, overrun in the last slot | 16 and 32 | 36 of 36 |
+
+Example, format 1, divider 4, slot width 16: the frame sync of a receiving master is active for 8 instead of 128 master clock cycles after an overrun in the last slot, and that of a transmitting master for 9 instead of 128 after an underrun in the first slot.
+
+**Cause.** An error in RUN sets `w_err_run` (`m_vlsit_i2s_frame.sv:661`), the state goes to ERR in the next cycle (`:697`), and ERR drives the frame sync inactive (`:797`). Nothing looks at the running frame or at `reg_commit`. A receiver sees the error some cycles after the last data bit, when the next frame sync has already started in the early formats and, with divider 1, also in the late ones.
+
+**The expected value in BUG-012 was wrong.** The next frame sync starts before the overrun of the last word is known, so the 18th frame sync cannot be avoided. It is correct when its frame is complete. The number stays 18 after the correction.
+
+**Strategies**
+
+| Rank | Strategy | Coverage | RTL change | Software | Risk |
+|---|---|---|---|---|---|
+| **A, recommended** | An error marks the running frame; the master finishes it, and an announced next frame too, without FIFO access, and then enters ERR | All 144 measured cases | 14 lines added, 5 deleted in 1 file, no flop (measured on the trial copy) | none | Low to medium: ERR is entered up to two frames later |
+| B | The same, only when the next frame sync has already started | The case found first; a frame that is cut in the middle stays | About the same as A, because it needs the same mechanism | none | Low, but a transmitter still cuts its frame at every underrun |
+| C | No RTL change; document it as a limitation | none | none | Receivers must tolerate a cut frame after an error; `auto` = 1 avoids it | None for the RTL |
+
+**Proposed change, strategy A.** All changes are in `rtl/m_vlsit_i2s_frame.sv`.
+
+| ID | Place | Change | Why |
+|---|---|---|---|
+| D1 | `:661` and the state RUN/STOP | For a master with `auto` = 0 an error sets the existing flop `reg_rec` instead of `w_err_run`. A flush clears it. A slave keeps the present path, because it drives no frame sync | `reg_rec` has no function today when `auto` = 0, so no flop is added |
+| D2 | `:537`, `w_go_now` | New term `w_err_pend` = `reg_rec` and not `reg_auto` blocks the start of another frame | At most the frame that is already announced follows |
+| D3 | `:580`, `w_skip_c`, and `:753`, `reg_skip` | The rest of the marked frame and an announced frame are skipped with the existing skip function | Zeros are sent or data discarded, and the FIFO is not accessed, as in ERR |
+| D4 | `:653` | At the end of the frame go to ERR instead of ARM when `w_err_pend` is 1 | The unit then waits for the flush as today |
+| D5 | state OFF, configuration load | Clear `reg_rec` | A unit that was disabled with an error pending can start again |
+
+**What changes for a user of the IP**
+
+- Registers, ports, parameters and the software sequence: no change. The version stays 1.1, because it is not pushed yet.
+- The underrun or overrun cause is set at the same time as today. The kept words and the sent samples are the same.
+- The bit clock and the frame sync go on until the end of the frame. For one or two frames more, the frame-done event and the silence counter see a complete frame.
+- With tri-state selected, a transmitter drives zeros in its own slots until the end of the frame. Today it releases the line at once.
+- A flush that arrives before the end of the frame cancels the pending error. The unit does not stop then and continues with the next frame on the same frame grid.
+- Not changed: a slave; automatic restart on; the frame sync still stops in ERR, so a second unit that shares the clock of this master still stops with it.
+
+**Trial result** (one seed, default build)
+
+| Check | Result |
+|---|---|
+| Probe | 0 of 144 frames cut |
+| Groups B, C, D, E, F, I, J, M | 0 failed checks, 0 assertion failures |
+| Lint, 3 builds | The same number of messages of every class as the committed RTL |
+| Not done on the trial copy | Groups A, G, H, K, L; seeds 2 and 3; the other parameter builds; the waveforms |
+
+**Budget**: 1 RTL file, no new module, no new FSM state, no new flop, at most 25 changed code lines (added and deleted). The total against version 1.0 becomes about 23.5 % (approved limit 25 %).
+
+**Tests** (*basic*: must pass before and after; *feature*: must fail before and pass after)
+
+| Test | Kind | Content |
+|---|---|---|
+| TEST-046, new | feature | The probe with checks: underrun and overrun in every slot, both units, all formats, three dividers, slot widths 16 and 32; every frame sync has its complete frame, and none follows until the flush |
+| TEST-046 | feature | Flush before the end of the marked frame: the frame grid is kept, and the first new word is in the first slot |
+| TEST-046 | basic | The oldest words are kept; disable, soft reset and a new enable with an error pending; the cause is set once |
+| TEST-045 | - | Its observation without a check moves to TEST-046 |
+| Groups A to M | basic | Complete regression: 3 seeds, synthesis branch, 8 parameter builds, illegal builds |
+| Injected bugs | - | The 42 present ones and four new ones that remove D2, D3, D4 or D5 |
+
+Validation commands: `verificationregress.sh`, `verificationrun_mutants.sh`, `verificationrun_wf.sh`, the coverage build, `vlsit_ip_verify.py lint-diff`, `vlsit_rtl_check.py check`, `vlsit_rtl_change_metrics.py compare`. A figure is redrawn only when its check fails.
+
+Files outside the RTL: the testbench and the injected-bug list; the specification (REQ-FUNC-014, REQ-FUNC-015, REQ-FUNC-027, the FSM table and its figure, OP-007, OP-008, ERR-001, ERR-003, TEST-046, traceability); the verification guide; the coverage report; the bug report with its summary, where BUG-010 and BUG-011 are also closed; and this report.
+
+**Decisions in this approval**
+
+| Decision | Proposal |
+|---|---|
+| BUG-012 | Confirm with the wider description; correct with D1 to D5 |
+| Version number | Keep 1.1 |
+
+Do you approve plan version 3, including the listed RTL file, the defect decision, the proposed behavior, the tests, and
+the validation commands? Reply APPROVE, REVISE, or STOP.
+
+Answer of the user on 2026-12-25: APPROVE.
+
 ## 9. Implementation results
 
 ### 9.1 Traceability and changed files
@@ -1155,6 +1246,7 @@ Answer of the user on 2026-12-24: APPROVE.
 | Configuration | `m_vlsit_i2s_cfgsync`, `m_vlsit_csr_i2s` | `rtl/m_vlsit_i2s_cfgsync.sv:34`, `rtl/csr/m_vlsit_csr_i2s.sv:103` | Snapshot payload and generated register block of version 1.1 |
 | BUG-010 (C1 to C4) | `m_vlsit_i2s_cfgsync` | `rtl/m_vlsit_i2s_cfgsync.sv:173`, `:187`, `:193`, `:229` | A snapshot is sent only to a stopped unit; a new enable waits until then, and the engine sees the enable low while it waits |
 | BUG-011 (C5) | `m_vlsit_i2s_frame` | `rtl/m_vlsit_i2s_frame.sv:557`, `:646` | A frame whose frame sync has been sent is completed |
+| BUG-012 (D1 to D5) | `m_vlsit_i2s_frame` | `rtl/m_vlsit_i2s_frame.sv:540`, `:583`, `:613`, `:657`, `:668`, `:765` | A master with `auto` = 0 completes the frames whose frame sync it has sent and then enters the error state |
 | BUG-004 | `m_vlsit_apb_i2s_top` | `rtl/m_vlsit_apb_i2s_top.sv:179` | An illegal parameter set selects a module that does not exist, the same method as in `007_AXI2APB_Bridge` |
 | BUG-005 | - | `rtl/filelist.f` | Three library files added |
 | BUG-006 | - | `verification/env/` | Paths and tool names corrected, output folder selectable, feature tests and injected bugs added |
@@ -1167,9 +1259,9 @@ Other files: `spec/I2S_CSR.xlsx`, `spec/I2S_CSR.json`, `spec/VLSIT_APB_I2S_HDS.m
 | Metric | Value |
 |---|---|
 | Baseline RTL code lines | 4019 |
-| Added code lines | 816, of them 18 by plan version 2 |
-| Deleted code lines | 111, of them 10 by plan version 2 |
-| Change percentage | 23.07 % (approved limit 25 %). Plan version 2 alone: 2 files, 18 lines added and 10 deleted, 0.59 % (approved: 30 lines), 2 flops |
+| Added code lines | 830, of them 18 by plan version 2 and 14 by plan version 3 |
+| Deleted code lines | 116, of them 10 by plan version 2 and 5 by plan version 3 |
+| Change percentage | 23.54 % (approved limit 25 %). Plan version 3 alone: 1 file, 14 lines added and 5 deleted, 0.40 % (approved: 25 lines), no flop. Plan version 2 alone: 2 files, 18 lines added and 10 deleted, 0.59 % (approved: 30 lines), 2 flops |
 | Changed files | 10 `.sv` files and `rtl/filelist.f` |
 | New modules | none |
 
@@ -1177,40 +1269,42 @@ Other files: `spec/I2S_CSR.xlsx`, `spec/I2S_CSR.json`, `spec/VLSIT_APB_I2S_HDS.m
 
 | Check | Command | Result | Log |
 |---|---|---|---|
+| Lint, plan version 3 against plan version 2 | Verilator `-Wall`, default, 4-line and minimum builds | PASS, the number of messages of every class is the same before and after | `logs/p3full/lint.txt` |
 | Lint, plan version 2 against commit `91dfab2` | Verilator `-Wall`, default, 4-line and minimum builds | PASS, the number of messages of every class is the same before and after | `logs/p2/lint.txt` |
 | Lint, plan version 1 against version 1.0 | Verilator `-Wall`, six builds, compared with version 1.0 | PASS for the default, 4-line and minimum builds, except 9 more `PINCONNECTEMPTY` messages for output pins left open on purpose, as in version 1.0. In the builds without a unit or option, inputs of the absent logic are reported as unused, the same class as in version 1.0 | `logs/lint_*.log` |
-| RTL rule check | `vlsit_rtl_check.py check` | No new finding. The 7 COM-13 findings of `m_vlsit_i2s_frame.sv` are those of version 1.0; they are outside the approved changes | `logs/p2/rule_*.txt` |
-| Tests, default build, metastability seeds 1, 2, 3 | 13 test groups | PASS, 7673 checks, 0 failed, 0 assertion failures (39 runs) | `logs/p2/full_*` |
+| RTL rule check | `vlsit_rtl_check.py check` | FAIL of the tool, no new finding: 7 COM-13 errors of `m_vlsit_i2s_frame.sv` and 4 HIE-02 errors of the top module (a rule that the tool did not report in the run of plan version 2), the same before and after plan version 3; they are outside the approved changes | `logs/p3full/rule_*.txt` |
+| Tests, default build, metastability seeds 1, 2, 3 | 13 test groups | PASS, 7853 checks, 0 failed, 0 assertion failures (39 runs) | `logs/p3full/full_*` |
+| Tests of plan version 3 before and after (group M with TEST-046, 394 checks per run) | default build, 3 seeds | Before: 19 checks fail on every seed, all in TEST-046. After: 0 fail | `logs/p3/run_before3_*`, `logs/p3full/full_M_*` |
 | Tests of plan version 2 before and after (group M, 332 checks per run) | default build, 3 seeds | Before: 69, 65 and 69 checks fail, all in TEST-040 and TEST-045. After: 0 fail | `logs/grpM/` |
-| Synthesis branch | 13 test groups | PASS, 2355 checks, 0 failed, 0 assertion failures (13 runs) | `logs/p2/syn_*` |
-| Parameter builds | 8 builds, 13 test groups each | PASS, 17863 checks, 0 failed, 0 assertion failures (104 runs) | `logs/p2/<build>_*` |
+| Synthesis branch | 13 test groups | PASS, 2417 checks, 0 failed, 0 assertion failures (13 runs) | `logs/p3full/syn_*` |
+| Parameter builds | 8 builds, 13 test groups each | PASS, 18165 checks, 0 failed, 0 assertion failures (104 runs) | `logs/p3full/<build>_*` |
 | Tests, baseline RTL (version 1.0), same testbench | 12 test groups | Groups A to H: 1431 checks, 0 failed. Groups I to L: 318 of 588 checks failed, as expected for features that version 1.0 does not have | `logs/run_b3_*` |
-| TEST-036 illegal builds | `verificationillegal.sh` | PASS, 12 sets rejected and 6 accepted; version 1.0 accepts all 12 illegal sets | `logs/p2/illegal.txt` |
-| Injected bugs | `mutate.py`, 42 bugs | 41 of 42 caught, among them the four new ones M39 to M42, each of which removes C1, C3, C4 or C5; M08 (DMA request raised while acknowledged) is not caught; it is equivalent as long as the DMA controller follows the handshake. The first round also missed M24, M18 in the group chosen for it, and M31: for M24 TEST-027 was extended by an error in the middle of a frame larger than the FIFO, M18 is caught by TEST-027, and M31 needs more than one data line and is caught in the `lines2` build | `logs/p2/M*` |
-| Waveforms | `verificationrun_wf.sh` | PASS, 21 of 21 figures match their simulated window, 0 assertion failures. WF-008 and WF-016 were redrawn, because start and stop moved by a few cycles | `logs/p2/wf2.txt` |
+| TEST-036 illegal builds | `verificationillegal.sh` | PASS, 12 sets rejected and 6 accepted; version 1.0 accepts all 12 illegal sets | `logs/p3full/illegal.txt` |
+| Injected bugs | `mutate.py`, 46 bugs | 44 of 46 caught, among them M39 to M42, each of which removes C1, C3, C4 or C5, and the four new ones M43 to M46, which remove D2, D3 (the announced frame), D4 or D5; M18 (a slave with automatic restart stops at an error inside a frame larger than the FIFO) is not caught by any of the 13 groups: since the correction of BUG-012 the changed line acts on slaves only, and TEST-027 checks such a frame for a master only. A trial test for the slave case (3 seeds) passes on the delivered RTL and fails on M18, so this is a gap of the test set, not of the RTL; the trial test is not part of the delivery. M08 (DMA request raised while acknowledged) is not caught; it is equivalent as long as the DMA controller follows the handshake. The first round also missed M24, M18 in the group chosen for it, and M31: for M24 TEST-027 was extended by an error in the middle of a frame larger than the FIFO, M18 was caught by TEST-027 until the correction of BUG-012, and M31 needs more than one data line and is caught in the `lines2` build | `logs/p3full/M*` |
+| Waveforms | `verificationrun_wf.sh` | PASS, 21 of 21 figures match their simulated window, 0 assertion failures. WF-008 and WF-016 were redrawn, because start and stop moved by a few cycles with plan version 2; plan version 3 changes no figure | `logs/p3full/wf.txt` |
 | CSR map | `vlsit_csr_info.py diff` | PASS, 4 registers added, 7 extended, 18 unchanged | - |
 | Specification | `vlsit_spec_tool.py check` | 4 findings, all present in version 1.0: a Mermaid diagram, the tie cells of the version fields, sections 13.1 and 13.2 | - |
 | CDC, RDC, synthesis, timing | - | NOT RUN (no tool provided) | - |
 
-The logs are in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/`. All results belong to the delivered RTL, except the row of version 1.0 and the lint comparison of plan version 1; its hashes are in `logs/p2/rtl.sha256`.
+The logs are in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/`. All results belong to the delivered RTL, except the row of version 1.0 and the comparisons of plan versions 1 and 2; its hashes are in `logs/p3full/rtl.sha256`. After these runs two comments of `m_vlsit_i2s_frame.sv` were wrapped at 100 characters (rule CMT-05); the code is identical line by line, groups M and J pass again on 3 seeds, and the delivered hashes are in `logs/p3full/rtl_final.sha256`.
 
 Test matrix, checks failed / checks run:
 
 | Build | A | B | C | D | E | F | G | H | I | J | K | L | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Version 1.0, default | 0/198 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 71/170 | 75/132 | 80/164 | 92/122 | - |
-| Version 1.1, default, 3 seeds | 0/606 | 0/1152 | 0/807 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1124 | 0/510 | 0/396 | 0/492 | 0/366 | 0/996 |
-| Version 1.1, synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/132 | 0/164 | 0/122 | 0/332 |
-| Version 1.1, `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/337 | 0/202 | 0/132 | 0/172 | 0/122 | 0/364 |
-| Version 1.1, `dual` | 0/472 | 0/1086 | 0/903 | 0/40 | 0/359 | 0/136 | 0/209 | 0/577 | 0/266 | 0/122 | 0/178 | 0/122 | 0/428 |
-| Version 1.1, `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/24 | 0/0 | 0/86 | 0/332 |
+| Version 1.1, default, 3 seeds | 0/606 | 0/1152 | 0/819 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1106 | 0/510 | 0/396 | 0/492 | 0/366 | 0/1182 |
+| Version 1.1, synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/132 | 0/164 | 0/122 | 0/394 |
+| Version 1.1, `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/269 | 0/202 | 0/132 | 0/172 | 0/122 | 0/426 |
+| Version 1.1, `dual` | 0/472 | 0/1086 | 0/887 | 0/40 | 0/359 | 0/136 | 0/209 | 0/653 | 0/266 | 0/122 | 0/178 | 0/122 | 0/490 |
+| Version 1.1, `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/24 | 0/0 | 0/86 | 0/394 |
 | Version 1.1, `mic` | 0/62 | 0/519 | 0/210 | 0/20 | 0/28 | 0/108 | 0/98 | 0/520 | 0/10 | 0/64 | 0/68 | 0/38 | 0/105 |
 | Version 1.1, `min` | 0/83 | 0/189 | 0/60 | 0/26 | 0/20 | 0/102 | 0/75 | 0/124 | 0/8 | 0/66 | 0/158 | 0/40 | 0/106 |
-| Version 1.1, `rxonly` | 0/62 | 0/249 | 0/68 | 0/20 | 0/72 | 0/113 | 0/38 | 0/175 | 0/56 | 0/87 | 0/68 | 0/39 | 0/173 |
-| Version 1.1, `txonly` | 0/190 | 0/135 | 0/197 | 0/20 | 0/63 | 0/125 | 0/56 | 0/72 | 0/112 | 0/45 | 0/96 | 0/39 | 0/156 |
-| Version 1.1, `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/132 | 0/164 | 0/122 | 0/332 |
+| Version 1.1, `rxonly` | 0/62 | 0/249 | 0/68 | 0/20 | 0/72 | 0/113 | 0/38 | 0/175 | 0/56 | 0/87 | 0/68 | 0/39 | 0/202 |
+| Version 1.1, `txonly` | 0/190 | 0/135 | 0/197 | 0/20 | 0/63 | 0/125 | 0/56 | 0/72 | 0/112 | 0/45 | 0/96 | 0/39 | 0/189 |
+| Version 1.1, `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/132 | 0/164 | 0/122 | 0/394 |
 
-Groups A to H: TEST-001 to TEST-023, TEST-RND, FLOW-001 (existing behavior). Groups I to L: TEST-024 to TEST-037. Group M: TEST-040 to TEST-045; version 1.0 was run only with its first form (TEST-040 to TEST-044: 14 of 160 checks failed). On version 1.0 only the feature groups fail.
+Groups A to H: TEST-001 to TEST-023, TEST-RND, FLOW-001 (existing behavior). Groups I to L: TEST-024 to TEST-037. Group M: TEST-040 to TEST-046; version 1.0 was run only with its first form (TEST-040 to TEST-044: 14 of 160 checks failed). On version 1.0 only the feature groups fail.
 
 ### 9.4 Remaining risks and completion
 
@@ -1220,8 +1314,9 @@ Groups A to H: TEST-001 to TEST-023, TEST-RND, FLOW-001 (existing behavior). Gro
 4. **A frame sync error inside a received frame** can still leave a partial frame in the FIFO, as described in section 8.6.
 5. The four added waveforms WF-018 to WF-021 have not been confirmed by the user.
 6. Clock domain crossings, synthesis and timing were not checked with a tool. The new crossings use the existing library cells: the event vector grew from 4 to 5 bits, one level synchronizer was added for `mute`, and the snapshot is wider.
-7. **Code coverage** of the delivered RTL (all 13 groups, 3 seeds): 99.4 % of the line and branch points (323 of 325) and 81.0 % of the toggle points of the design RTL. The two remaining line points are FSM default branches that cannot be reached. The functional coverage goals COV-001 to COV-007 are not measured, because the testbench has no cover groups. See `verification/docs/verificationREADME.md`.
+7. **Code coverage** of the delivered RTL (all 13 groups, 3 seeds): 99.4 % of the line and branch points (329 of 331) and 80.9 % of the toggle points of the design RTL. The two remaining line points are FSM default branches that cannot be reached. The functional coverage goals COV-001 to COV-007 are not measured, because the testbench has no cover groups. See `verification/docs/verificationREADME.md`.
 8. The runs were started with a session script that calls `verificationbuild.sh`, `verificationrun_wf.sh`, `verificationillegal.sh` and `mutate.py` and keeps only a few builds at a time. `verificationregress.sh` was not used for the complete regression; it keeps every build, about 160 MB each, until the target `clean` is used.
-9. **New observation, not corrected (outside plan version 2).** A receiving master with `auto` = 0 whose FIFO overruns at a frame boundary sends one more frame sync than frames: 18 frame syncs for depth 16 with one word per frame, where 17 are expected (16 stored frames and the one that overruns). It is the same before and after plan version 2. TEST-045 prints it without a check. It was not analysed further; it is BUG-012 of `bug_report/vlsit_apb_i2s_rtl_change.md` and needs a decision.
+9. **BUG-012** was reported as an extra frame sync after an overrun at the frame boundary. The measurement showed that a master with `auto` = 0 cut its last frame at every underrun and overrun; plan version 3 corrects it. The 18th frame sync in that test is legal and now has its frame.
+10. **Second unit on the same clock.** The frame sync still stops when a master with `auto` = 0 is in the error state, so a unit that shares its clock stops with it, as before.
 
-Completion: every item of plan versions 1 and 2 is implemented. Nothing is pushed; plan version 2 is not committed.
+Completion: every item of plan versions 1, 2 and 3 is implemented on the branch `feat/i2s-1.1`; nothing is pushed.

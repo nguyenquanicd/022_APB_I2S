@@ -276,6 +276,7 @@ module m_vlsit_i2s_frame #(
   logic reg_pre, w_pre_nxt;
   logic reg_commit, w_commit_nxt;
   logic reg_rec, w_rec_nxt;
+  logic w_err_pend;
   logic reg_pack_hi, w_pack_hi_nxt;
   logic reg_pack_par, w_pack_par_nxt;
   logic w_par_base;
@@ -531,10 +532,12 @@ module m_vlsit_i2s_frame #(
   end
 
   // Readiness of the FIFO for the next frame: needed for the on-demand start of a master. The
-  // decision to go for a frame needs the enable.
+  // decision to go for a frame needs the enable, and no error of a master without auto restart that
+  // waits for the end of the running frame.
   assign w_need_ready = w_master & reg_ondem & (PARA_I2S_ONDEM_EN != 32'd0);
   assign w_ready_ok   = ~w_need_ready | i_fifo_ok;
-  assign w_go_now     = i_en & w_ready_ok;
+  assign w_err_pend   = reg_rec & ~reg_auto;
+  assign w_go_now     = i_en & w_ready_ok & ~w_err_pend;
 
   // Start of a frame: a master at a launch tick, a slave at the active edge of the frame sync
   // (with the launch tick of the same bit; one cycle of skew is tolerated).
@@ -572,12 +575,12 @@ module m_vlsit_i2s_frame #(
   // must hold, or have room for, the whole frame. Otherwise the whole frame is skipped, and the
   // first skipped frame of an episode raises the cause. A frame larger than the FIFO can never be
   // held as a whole: it is taken without the check, and only after an error it waits for a full
-  // (transmit) or empty (receive) FIFO.
+  // (transmit) or empty (receive) FIFO. A frame that follows a pending error is skipped too.
   assign w_first_l = o_nx_active & w_nx_is_first;
   assign w_first_s = (PARA_I2S_RX_UNIT != 32'd0) & w_tick_s_sel & o_smp_active & o_smp_first;
   assign w_admit   = (PARA_I2S_RX_UNIT != 32'd0) ? w_first_s : w_first_l;
   assign w_big     = ({26'd0, o_words_pf} > PARA_I2S_FIFO_DEPTH);
-  assign w_skip_c  = w_admit ? (reg_auto & ~i_fifo_ok & (reg_rec | ~w_big)) : reg_skip;
+  assign w_skip_c  = w_admit ? (w_err_pend | (reg_auto & ~i_fifo_ok & (reg_rec | ~w_big))) : reg_skip;
   assign o_skip    = w_skip_c;
   assign o_starve  = w_admit & w_skip_c & ~reg_rec;
 
@@ -607,6 +610,7 @@ module m_vlsit_i2s_frame #(
         end else if (i_snap_valid && (!w_grp_wait || i_grp_rdy)) begin
           w_snap_take_c = 1'b1;
           w_cfg_load    = 1'b1;
+          w_rec_nxt     = 1'b0;
           w_state_pre = ENUM_ST_ARM;
         end
         w_mask_take_c = i_mask_valid;
@@ -650,7 +654,7 @@ module m_vlsit_i2s_frame #(
               w_bit_nxt  = 6'd0;
               w_mask_take_c = i_mask_valid;
             end else begin
-              w_state_pre = ENUM_ST_ARM;
+              w_state_pre = w_err_pend ? ENUM_ST_ERR : ENUM_ST_ARM;
             end
           end
           if (w_miss)
@@ -658,7 +662,15 @@ module m_vlsit_i2s_frame #(
         end
         if (!i_en && (w_state_pre == ENUM_ST_RUN))
           w_state_pre = ENUM_ST_STOP;
-        w_err_run = i_err & ~reg_auto & (reg_fsm_frame_current_state == ENUM_ST_RUN);
+        // Without auto restart a slave leaves the frame at once. A master keeps the error pending
+        // until the frames whose frame sync it has sent are complete (BUG-012); a flush cancels it.
+        w_err_run = i_err & ~reg_auto & ~w_master & (reg_fsm_frame_current_state == ENUM_ST_RUN);
+        if (!reg_auto && w_master) begin
+          if (i_flush_ev)
+            w_rec_nxt = 1'b0;
+          if (i_err)
+            w_rec_nxt = 1'b1;
+        end
       end
       ENUM_ST_ERR: begin
         w_mask_take_c = i_mask_valid;
@@ -689,9 +701,9 @@ module m_vlsit_i2s_frame #(
       if (i_err)
         w_rec_nxt = 1'b1;
     end
-    // Without auto restart an underrun or overrun in a running frame stops it until a flush. The
-    // error does not change the launch description of the same tick, which keeps the serializer and
-    // the engine free of a combinational loop.
+    // Without auto restart an underrun or overrun in a running frame stops a slave until a flush.
+    // The error does not change the launch description of the same tick, which keeps the serializer
+    // and the engine free of a combinational loop.
     w_fsm_frame_nxt_state = w_state_pre;
     if (w_err_run)
       w_fsm_frame_nxt_state = ENUM_ST_ERR;
@@ -750,7 +762,7 @@ module m_vlsit_i2s_frame #(
         reg_words <= w_words;
         reg_mute  <= i_mute;
       end
-      reg_skip <= w_skip_c | (reg_auto & (i_err | i_flush_ev));
+      reg_skip <= w_skip_c | ((reg_auto | w_master) & i_err) | (reg_auto & i_flush_ev);
     end
   end
 

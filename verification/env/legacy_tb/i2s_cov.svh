@@ -1,6 +1,6 @@
 // =====================================================================================
-// Tests TEST-040 to TEST-045 (group M): situations that the code coverage run of 2026-12-23 did not reach, and the
-// corrections of BUG-010 and BUG-011.
+// Tests TEST-040 to TEST-046 (group M): situations that the code coverage run of 2026-12-23 did not reach, and the
+// corrections of BUG-010, BUG-011 and BUG-012.
 // Expected values come from the requirements named in each test, not from the RTL.
 // =====================================================================================
 
@@ -304,12 +304,136 @@ task automatic t_stop_pos();
         check(kr >= 0 && kr <= 2, $sformatf("unit %0d format %0d: complete frames in the reference (%0d extra bit clocks)", u, f, kr));
         check(bad == 0, $sformatf("unit %0d format %0d: %0d of %0d places with a frame sync without its frame", u, f, bad, runs));
       end
-    // observation without a check: overrun of a receiving master at the frame boundary, auto restart off
-    if (MASTER_EN != 0 && RX_EN != 0) begin
-      feat_reset(0); cfg_unit(1, 1, 2, 16, 16, 0, 0, 32'h2, 2, 0, 1, 0, 1, 4);
-      n0 = nbk[1]; unit_en(1, 1 << C_ROLE); wait_m(128 * (DEPTH + 6)); rd32(R_IRAW, v);
-      $display("   observation: overrun at the frame boundary: cause %b, %0d frame syncs, FIFO depth %0d", v[I_RXOVR], wst[1].size(), DEPTH);
-      unit_dis(1);
+    end_test();
+  end
+endtask
+
+// ---------------------------------------------------------------- TEST-046 underrun and overrun of a master, auto restart off
+// Every frame sync that a master starts has its complete frame, also when an underrun or overrun occurs in that frame; then
+// no frame sync follows until the flush (REQ-FUNC-014, REQ-FUNC-015, REQ-FUNC-027, BUG-012).
+int     wlen  [0:1] = '{0, 0};                     // length of the running and of the last frame sync, master clock cycles
+int     wlast [0:1] = '{0, 0};
+longint cerr  [0:1] = '{0, 0};                     // cycle in which the engine enters the error state; 0: not since the reset
+logic   errq  [0:1] = '{1'b0, 1'b0};
+always @(posedge clk_mclk) begin
+  if (ws_tx_oe && ws_tx === ws_lvl) wlen[0]++; else begin if (wlen[0] != 0) wlast[0] = wlen[0]; wlen[0] = 0; end
+  if (ws_rx_oe && ws_rx === ws_lvl) wlen[1]++; else begin if (wlen[1] != 0) wlast[1] = wlen[1]; wlen[1] = 0; end
+end
+if (TX_EN != 0) begin : g_err0
+  always @(posedge clk_mclk) begin
+    if (dut.gen_tx.u_frame_0.reg_fsm_frame_current_state == 3 && !errq[0]) cerr[0] = mcyc;
+    errq[0] <= (dut.gen_tx.u_frame_0.reg_fsm_frame_current_state == 3);
+  end
+end
+if (RX_EN != 0) begin : g_err1
+  always @(posedge clk_mclk) begin
+    if (dut.gen_rx.u_frame_1.reg_fsm_frame_current_state == 3 && !errq[1]) cerr[1] = mcyc;
+    errq[1] <= (dut.gen_rx.u_frame_1.reg_fsm_frame_current_state == 3);
+  end
+end
+task automatic err_wait(input int u, output bit ok);  // waits for the error cause of the unit and clears it
+  logic [31:0] v; int c, t;
+  begin
+    c = (u == 0) ? I_TXUND : I_RXOVR; t = 0; v = 0;
+    while (!v[c] && t < 20000) begin wait_m(20); rd32(R_IRAW, v); t++; end
+    ok = v[c]; wr32(R_IRAW, 1 << c);
+  end
+endtask
+task automatic err_flush(input int u);                // flush of a unit that stays enabled
+  begin wr32(U(u, R_CTRL), (1 << C_ROLE) | (1 << C_FLUSH) | 1); wait_m(100); end
+endtask
+task automatic err_start(input int u, input int fmt, input int sw, input logic [31:0] mask, input int dv, input int words_l);
+  begin                                               // master with the device as slave; words_l words per line for the transmitter
+    feat_reset(fmt != 1 && fmt != 2); cerr[u] = 0; wlast[u] = 0;
+    dev_cfg(u, fmt, 2, sw, 16, 0, 1, 0, 1, mask); cfg_unit(u, fmt, 2, sw, 16, 0, 0, mask, dv, 0, 1, 0, 1, 4);
+    if (u == 0) begin
+      dtx.cap_en = 1; dtx.master = 0; dtx.run = 1;
+      for (int i = 0; i < words_l * LINES; i++) wr32(U(0, R_DATA), i + 1);
+    end else begin
+      drx.src_en = 1; drx.master = 0; drx.run = 1;
+      for (int i = 0; i < (2 * DEPTH + 16) * LINES; i++) drx.src_q.push_back(i + 1);
+    end
+    unit_en(u, 1 << C_ROLE);
+  end
+endtask
+function automatic int cap_order(input int first, input int n);  // n captured words from the first slot of a frame, in order
+  begin
+    cap_order = 0;
+    for (int i = 0; i + n <= dtx.cap_val.size(); i++) if (dtx.cap_val[i] === first) begin
+      cap_order = (dtx.cap_slot[i] == 0);
+      for (int j = 1; j < n; j++) if (dtx.cap_val[i + j] !== first + j) cap_order = 0;
+      break;
+    end
+  end
+endfunction
+task automatic t_err_frame();
+  int dv, fl, n, cut, wid, cnt, mis, again, tot, exp; bit ok; logic [31:0] v, d;
+  begin
+    begin_test("TEST-046 complete frame after an underrun or overrun", "REQ-FUNC-014 REQ-FUNC-015 REQ-FUNC-027 ERR-001 ERR-003");
+    for (int u = 0; u < 2; u++) if (MASTER_EN != 0 && ((u == 0) ? (TX_EN != 0) : (RX_EN != 0))) begin
+      // the error in the first (pl = 0) and in the last slot, slot width 16 and 32, every format, divider 1, 2 and 4
+      for (int sw = 16; sw <= 32; sw += 16) for (int pl = 0; pl < 2; pl++) begin
+        cut = 0; wid = 0; cnt = 0; mis = 0; again = 0; tot = 0;
+        for (int f = 0; f < 6; f++) if (FMT_EXT_EN != 0 || f == 1) for (int k = 0; k < ((DEPTH > 16) ? 2 : 3); k++) begin
+          dv = 1 << k; fl = 4 * sw * dv; tot++;
+          err_start(u, f, sw, (u == 0) ? 32'h3 : (1 << pl), dv, 2 + pl);
+          err_wait(u, ok); if (!ok) mis++;
+          wait_m(fl * 3);
+          n = wst[u].size(); exp = (u == 0) ? 2 : DEPTH + 1;
+          if (n < exp || n > exp + ((u == 1 && pl == 1) ? 1 : 0)) cnt++;        // the next frame sync may be on its way
+          if (cerr[u] == 0 || n == 0 || cerr[u] - wst[u][n - 1] < fl) cut++;
+          if (wlast[u] != ((f == 1 || f == 2 || f == 4) ? sw * 2 * dv : 2 * dv)) wid++;
+          rd32(R_IRAW, v); if (v[(u == 0) ? I_TXUND : I_RXOVR]) again++;
+          if (u == 1) begin rd32(U(1, R_STS), v); if (v[27:16] != DEPTH * LINES) again++; end
+          wait_m(fl * 2); if (wst[u].size() != n) cnt++;
+          err_flush(u); wait_m(fl * 2); if (wst[u].size() <= n) mis++;
+        end
+        check(cut == 0, $sformatf("unit %0d slot width %0d error in slot %0d: %0d of %0d last frames are cut", u, sw, pl, cut, tot));
+        check(wid == 0, $sformatf("unit %0d slot width %0d error in slot %0d: %0d of %0d last frame syncs have a wrong length", u, sw, pl, wid, tot));
+        check(cnt == 0, $sformatf("unit %0d slot width %0d error in slot %0d: %0d of %0d wrong numbers of frame syncs", u, sw, pl, cnt, tot));
+        check(mis == 0, $sformatf("unit %0d slot width %0d error in slot %0d: %0d missing causes or restarts after the flush", u, sw, pl, mis));
+        check(again == 0, $sformatf("unit %0d slot width %0d error in slot %0d: %0d second causes or lost words", u, sw, pl, again));
+      end
+      // flush before the end of the frame with the error: no stop, same frame grid, new words from the first slot
+      dv = 32; fl = 64 * dv; err_start(u, 1, 16, 32'h3, dv, 2); err_wait(u, ok); check(ok, $sformatf("unit %0d early flush: error cause", u));
+      err_flush(u);
+      if (u == 0) for (int i = 0; i < 4 * LINES; i++) wr32(U(0, R_DATA), 32'hC000 + i);
+      wait_m(fl + fl / 2);
+      check(cerr[u] == 0, $sformatf("unit %0d early flush: the unit does not enter the error state", u));
+      if (u == 0) begin wait_m(fl * 2); check(cap_order(32'hC000, 4 * LINES) == 1, "early flush: the new words are sent from the first slot of a frame"); end
+      else begin
+        rd32(U(1, R_STS), v); check(v[27:16] >= 2 * LINES, $sformatf("early flush: words are stored again (%0d)", v[27:16]));
+        rd32(U(1, R_DATA), v); ok = ((v - 1) % (2 * LINES) == 0);
+        for (int i = 1; i < 2 * LINES; i++) begin rd32(U(1, R_DATA), d); if (d != v + i) ok = 0; end
+        check(ok, $sformatf("early flush: the first stored word is of the first slot (%0d)", v));
+      end
+      check(off_grid(u, fl) == 0, $sformatf("unit %0d early flush: %0d frame syncs off the grid", u, off_grid(u, fl)));
+      unit_dis(u);
+      // a frame that was announced before the error stores nothing, although the FIFO has room again
+      if (u == 1) begin
+        dv = 16; fl = 64 * dv; err_start(1, 1, 16, 32'h2, dv, 0); err_wait(1, ok); check(ok, "announced frame: error cause");
+        for (int i = 0; i < LINES; i++) rd32(U(1, R_DATA), v);
+        wait_m(fl * 3); rd32(U(1, R_STS), v);
+        check(v[27:16] == (DEPTH - 1) * LINES, $sformatf("announced frame: no word is stored (%0d words)", v[27:16]));
+        check(wst[1].size() == DEPTH + 2 && cerr[1] - wst[1][$] >= fl, $sformatf("announced frame: it is complete (%0d frame syncs)", wst[1].size()));
+        unit_dis(1);
+      end
+      // disable while the error is pending, then a new start; soft reset while the error is pending
+      if (u == 0) begin
+        dv = 16; fl = 64 * dv; err_start(0, 1, 16, 32'h3, dv, 2); err_wait(0, ok); check(ok, "disable: error cause");
+        unit_dis(0);
+        check(wst[0].size() == 2 && wlast[0] == 32 * dv, $sformatf("disable: the frame with the error is complete (%0d frame syncs, length %0d)", wst[0].size(), wlast[0]));
+        flush_unit(0, 1 << C_ROLE); dtx.reset_tracker(); dtx.cap_val.delete(); dtx.cap_slot.delete(); dtx.cap_line.delete();
+        for (int i = 0; i < 4 * LINES; i++) wr32(U(0, R_DATA), 32'hD000 + i);
+        unit_en(0, 1 << C_ROLE); wait_m(fl * 5);
+        check(cap_order(32'hD000, 4 * LINES) == 1 && wst[0].size() == 5, $sformatf("disable: the unit starts again (%0d frame syncs)", wst[0].size()));
+        unit_dis(0);
+        err_start(0, 1, 16, 32'h3, dv, 2); err_wait(0, ok); check(ok, "soft reset: error cause");
+        for (int i = 0; i < 4 * LINES; i++) wr32(U(0, R_DATA), 32'hE000 + i);
+        wr32(U(0, R_CTRL), (1 << C_ROLE) | (1 << C_SRST) | 1); n = wst[0].size(); wait_m(fl * 6);
+        check(wst[0].size() >= n + 1 && cerr[0] != 0, $sformatf("soft reset: the unit starts again (%0d new frame syncs)", wst[0].size() - n));
+        unit_dis(0);
+      end
     end
     end_test();
   end

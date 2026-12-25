@@ -32,7 +32,7 @@ MUT = [
     ("M16", "m_vlsit_i2s_irq.sv", "assign o_irq_any = |o_sts;", "assign o_irq_any = |i_raw;", "REQ-IF-010 pin is the OR of the masked status"),
     ("M17", "m_vlsit_i2s_regctl.sv", "assign o_tx_full  = (o_tx_level >= ", "assign o_tx_full  = (o_tx_level > ", "REQ-FUNC-030 full flag of the transmit FIFO"),
     ("M18", "m_vlsit_i2s_frame.sv", "w_err_run = i_err & ~reg_auto & ", "w_err_run = i_err & ", "F-01, BUG-001 automatic restart keeps the clocks running"),
-    ("M19", "m_vlsit_i2s_frame.sv", "w_admit ? (reg_auto & ~i_fifo_ok & (reg_rec | ~w_big)) : reg_skip", "w_admit ? 1'b0 : reg_skip", "F-01, BUG-008 frame without a full set of words is skipped as a whole"),
+    ("M19", "m_vlsit_i2s_frame.sv", "w_admit ? (w_err_pend | (reg_auto & ~i_fifo_ok & (reg_rec | ~w_big))) : reg_skip", "w_admit ? w_err_pend : reg_skip", "F-01, BUG-008 frame without a full set of words is skipped as a whole"),
     ("M20", "m_vlsit_i2s_frame.sv", "assign o_starve  = w_admit & w_skip_c & ~reg_rec;", "assign o_starve  = 1'b0;", "F-01 cause set at the first skipped frame"),
     ("M21", "m_vlsit_i2s_txser.sv", "(~w_tri | (i_nx_active & i_nx_slot_en &", "(~w_tri | ~i_nx_active | (i_nx_slot_en &", "F-02, BUG-002 line released without a frame"),
     ("M22", "m_vlsit_i2s_txser.sv", "(i_nx_bit_vld | ~i_padz)", "1'b1", "F-02 line released in the padding"),
@@ -56,6 +56,10 @@ MUT = [
     ("M40", "m_vlsit_i2s_cfgsync.sv", ".i_d         (reg_en_req),", ".i_d         (i_en),", "REQ-FUNC-002 the engine sees a short disable (BUG-010)"),
     ("M41", "m_vlsit_i2s_cfgsync.sv", ".i_ack       (reg_snap_taken),", ".i_ack       (w_snap_ack_dst),", "REQ-FUNC-002 no idle handshake before busy (BUG-010)"),
     ("M42", "m_vlsit_i2s_frame.sv", "assign w_commit_run = w_master & w_early & reg_commit;", "assign w_commit_run = 1'b0;", "REQ-FUNC-027 every frame sync has its frame (BUG-011)"),
+    ("M43", "m_vlsit_i2s_frame.sv", "i_en & w_ready_ok & ~w_err_pend;", "i_en & w_ready_ok;", "REQ-FUNC-014 no frame sync after the frame with the error (BUG-012)"),
+    ("M44", "m_vlsit_i2s_frame.sv", "(w_err_pend | (reg_auto & ~i_fifo_ok", "((reg_auto & ~i_fifo_ok", "REQ-FUNC-015 an announced frame stores nothing after an overrun (BUG-012)"),
+    ("M45", "m_vlsit_i2s_frame.sv", "w_err_pend ? ENUM_ST_ERR : ENUM_ST_ARM", "ENUM_ST_ARM", "REQ-FUNC-014 error state at the end of the frame (BUG-012)"),
+    ("M46", "m_vlsit_i2s_frame.sv", "          w_cfg_load    = 1'b1;\n          w_rec_nxt     = 1'b0;", "          w_cfg_load    = 1'b1;", "REQ-FUNC-026 new start after a disable with a pending error (BUG-012)"),
 ]
 
 

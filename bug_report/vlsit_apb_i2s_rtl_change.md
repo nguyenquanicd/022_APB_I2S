@@ -31,9 +31,9 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-007 | A disabled slave with a stopped bit clock stays busy | Low | Specification ambiguity | Update document | Update document | Closed |
 | BUG-008 | Slot order is lost after an error in the middle of a frame | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-009 | First frame of a master is not visible in one clock setting | Low | RTL defect | Waive | Waive | Closed |
-| BUG-010 | A quick disable and enable runs with an old configuration | Medium | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
-| BUG-011 | A frame sync is sent without its frame | Medium | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
-| BUG-012 | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | Need more info | Pending | Open |
+| BUG-010 | A quick disable and enable runs with an old configuration | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-011 | A frame sync is sent without its frame | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-012 | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
 
 ## 2. Summary
 
@@ -44,9 +44,9 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | High | 2 |
 | Medium | 3 |
 | Low | 6 |
-| Pending confirmation | 1 |
-| Engineer confirmed | 11 |
-| Closed | 9 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 12 |
+| Closed | 11 |
 
 ## 3. Bugs
 
@@ -337,8 +337,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-24 |
-| Resolution | Corrected in the working tree, not committed. Fails before: `logs/grpM/run_before2_s1.log`; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
-| Status | Fixed - awaiting regression |
+| Resolution | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| Status | Closed |
 
 ### BUG-011 A frame sync is sent without its frame
 
@@ -366,8 +366,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-24 |
-| Resolution | Corrected in the working tree, not committed. Fails before: `logs/grpM/run_before2_s1.log`; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
-| Status | Fixed - awaiting regression |
+| Resolution | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| Status | Closed |
 
 ### BUG-012 One frame sync too many after an overrun at the frame boundary
 
@@ -375,28 +375,28 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 |---|---|
 | ID | BUG-012 |
 | Title | One frame sync too many after an overrun at the frame boundary |
-| Source ID | none |
+| Source ID | rtl_ip_report.md#PD-012 |
 | Found on | 2026-12-24 |
 | Level | block |
 | Found by | TEST-045, observation without a check |
-| Testcase | TEST-045, default build |
+| Testcase | TEST-046, default build |
 | Seed | 1, 2, 3 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p2/full_M_s1.log:113` |
-| Reproduction | Receiving master, format 1, `auto` = 0, one enabled slot, FIFO not read |
-| Symptom | 18 frame syncs for depth 16; the overrun cause is set |
-| Expected | 17 frame syncs: 16 stored frames and the one that overruns (REQ-FUNC-027 describes only the disable) |
-| Root-cause analysis | Read from the source, not traced in a simulation: in an early format the frame sync of the next frame is sent with the last bit of the running frame. The overrun appears when the last word of that frame is written (`rtl/m_vlsit_i2s_rxdes.sv:152`), and the engine then goes to ERR at once (`rtl/m_vlsit_i2s_frame.sv:661`, `:697`), without the frame it has announced |
-| Evidence | The same number before and after the correction of BUG-010 and BUG-011 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3/run_before3_s1.log:115` |
+| Reproduction | Master with `auto` = 0, any format; let the transmit FIFO run empty or do not read the receive FIFO |
+| Symptom | The unit leaves the frame at once: the last frame is cut in 144 of 144 measured cases. At a frame boundary the next frame sync has already started (18 frame syncs for depth 16) |
+| Expected | Every frame sync that the master starts has a complete frame; the unit then waits for the flush. The 18th frame sync is legal when its frame is complete |
+| Root-cause analysis | An error in RUN sets `w_err_run` (`rtl/m_vlsit_i2s_frame.sv:661`), the state goes to ERR in the next cycle (`:697`), and ERR drives the frame sync inactive (`:797`), without a look at the running or the announced frame |
+| Evidence | TEST-046 before: 19 of 63 checks fail on seeds 1, 2 and 3; the last frame is cut in 144 of 144 cases |
 | Classification | RTL defect |
-| Confidence | INFERENCE |
+| Confidence | FACT |
 | Severity | Low: the unit has stopped with an error anyway; a transmitting device sees one frame sync without a frame |
-| Proposed action | Need more info: decide whether the announced frame must be completed before the stop. If yes, the change is in `rtl/m_vlsit_i2s_frame.sv`, and the observation of TEST-045 becomes a check |
-| Conclusion | The count points to a frame sync without its frame; it was outside the approved plan and is not corrected. |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Open |
+| Proposed action | Fix RTL: complete the frame before the error state (D1 to D5 of plan version 3); TEST-046, injected bugs M43 to M46 |
+| Conclusion | A master cut its last frame at every underrun or overrun without automatic restart; corrected with plan version 3. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-25 |
+| Resolution | Corrected with plan version 3 on branch `feat/i2s-1.1`, in the commit that contains this entry. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| Status | Fixed - awaiting regression |
 
 ## 4. Closing rules
 

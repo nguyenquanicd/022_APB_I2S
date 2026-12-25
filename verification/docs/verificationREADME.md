@@ -15,7 +15,7 @@ make -f verificationMakefile regress    # quick + the configuration matrix (logs
 make -f verificationMakefile illegal    # TEST-036 only
 make -f verificationMakefile wf         # 21 waveform scenarios and the comparison with the figures (waveforms_sim/)
 make -f verificationMakefile cov        # coverage build, three seeds, merged report (logs/coverage_report.md)
-make -f verificationMakefile mutants    # 42 injected-bug copies of the RTL, each with the test group of verificationmutants.txt (logs/mutants.txt)
+make -f verificationMakefile mutants    # 46 injected-bug copies of the RTL, each with the test group of verificationmutants.txt (logs/mutants.txt)
 ```
 
 Without `make`: `sh verificationregress.sh`, `sh verificationillegal.sh`, `sh verificationrun_wf.sh`, `sh verificationrun_mutants.sh`,
@@ -61,27 +61,29 @@ an error; TEST-026 line released on a shared bus; TEST-027 frame larger than the
 TEST-031 sign extension; TEST-032 line enable; TEST-033 loopback; TEST-034 group start; TEST-035 interrupt outputs per unit; TEST-036 illegal
 parameter sets (`verificationillegal.sh`); TEST-037 dead clock recovery (passes on version 1.0 too); TEST-040 enabled again
 while stopping (BUG-010); TEST-041 reserved formats; TEST-042 missing frame sync; TEST-043 hung bit clock; TEST-044 disable and flush in the error state;
-TEST-045 disable at every place of a frame (BUG-011). To run the suite on version 1.0, add
+TEST-045 disable at every place of a frame (BUG-011); TEST-046 complete frame after an underrun or overrun (BUG-012). To run the suite on version 1.0, add
 `+define+BASE_V10` and `--rtl=<folder of version 1.0>`.
 
-## Seeds, branches and configurations (version 1.1 with the correction of BUG-010 and BUG-011, 2026-12-24)
+## Seeds, branches and configurations (version 1.1 with the correction of BUG-010, BUG-011 and BUG-012, 2026-12-25)
 
 | Run | Result |
 |---|---|
-| default build, metastability seeds 1, 2, 3 | PASS, 7673 checks, 0 failed, 0 assertion failures (39 runs) |
-| default build, synthesis branch | PASS, 2355 checks, 0 failed, 0 assertion failures (13 runs) |
-| `lines2` | PASS, 3130 checks, 0 failed, 0 assertion failures (13 runs) |
-| `dual` | PASS, 4898 checks, 0 failed, 0 assertion failures (13 runs) |
-| `off` | PASS, 2047 checks, 0 failed, 0 assertion failures (13 runs) |
+| default build, metastability seeds 1, 2, 3 | PASS, 7853 checks, 0 failed, 0 assertion failures (39 runs) |
+| default build, synthesis branch | PASS, 2417 checks, 0 failed, 0 assertion failures (13 runs) |
+| `lines2` | PASS, 3124 checks, 0 failed, 0 assertion failures (13 runs) |
+| `dual` | PASS, 5020 checks, 0 failed, 0 assertion failures (13 runs) |
+| `off` | PASS, 2109 checks, 0 failed, 0 assertion failures (13 runs) |
 | `mic` | PASS, 1850 checks, 0 failed, 0 assertion failures (13 runs) |
 | `min` | PASS, 1057 checks, 0 failed, 0 assertion failures (13 runs) |
-| `rxonly` | PASS, 1220 checks, 0 failed, 0 assertion failures (13 runs) |
-| `txonly` | PASS, 1306 checks, 0 failed, 0 assertion failures (13 runs) |
-| `sync3` | PASS, 2355 checks, 0 failed, 0 assertion failures (13 runs) |
+| `rxonly` | PASS, 1249 checks, 0 failed, 0 assertion failures (13 runs) |
+| `txonly` | PASS, 1339 checks, 0 failed, 0 assertion failures (13 runs) |
+| `sync3` | PASS, 2417 checks, 0 failed, 0 assertion failures (13 runs) |
 
 Groups A to M, built in 13 groups. TEST-036: 18 parameter sets, 0 failed.
 
-Group M (TEST-040 to TEST-045) before the correction (commit `91dfab2`, default build, seeds 1, 2, 3): 69, 65 and 69 of 332 checks fail, all in TEST-040 (BUG-010) and
+TEST-046 before the correction of BUG-012 (RTL with BUG-010 and BUG-011 corrected, default build, seeds 1, 2, 3): 19 of the 394 checks of group M fail on every seed, all in TEST-046. After it: 0 of 394.
+
+Group M without TEST-046 before the correction of BUG-010 and BUG-011 (commit `91dfab2`, default build, seeds 1, 2, 3): 69, 65 and 69 of 332 checks fail, all in TEST-040 (BUG-010) and
 TEST-045 (BUG-011). After it: 0 of 332 on every seed. Its first form, TEST-040 to TEST-044 with fewer cases, failed 14 of 160 checks on version 1.0, all in TEST-040; most
 of them come from the restart outside the frame grid that version 1.1 corrected (BUG-001).
 
@@ -100,6 +102,7 @@ of them come from the restart outside the frame grid that version 1.1 corrected 
 Version 1.1: `verificationrun_wf.sh` simulates 21 scenarios and compares every figure of the specification with its simulated window: 21 of 21 match.
 WF-006 and WF-009 were redrawn because the behavior changed, WF-018 to WF-021 are new, and the other 15 figures of version 1.0 matched without a change.
 WF-008 and WF-016 were redrawn on 2026-12-24, because start and stop moved by a few cycles with the correction of BUG-010.
+The correction of BUG-012 changes no figure.
 The figures are drawn from the simulation, so the match shows that they follow the RTL; it is not an independent check. Version 1.0:
 
 17 of 17 waveforms of section 10.3 are simulated (synthesis branch, one VCD per scenario, `run_wf.sh`). Round 1 compared the original figures with the
@@ -114,17 +117,17 @@ deviation of the generated CSR, APB-19), the DMA request returning two cycles af
 ## Coverage
 
 Version 1.1, default build, seeds 1, 2, 3, `N=40`, no target set: test groups A to M on the corrected RTL (39 runs, 0 failed checks,
-2026-12-24). The full table is [coverage_report_v1_1.md](coverage_report_v1_1.md). Verilator counts branch points in the line column and
+2026-12-25). The full table is [coverage_report_v1_1.md](coverage_report_v1_1.md). Verilator counts branch points in the line column and
 has no condition metric.
 
 | Scope | Line (with branches) | Toggle | Before group M |
 |---|---|---|---|
-| Design RTL, point reached in any instance | 323 / 325 = 99.4 % | 6455 / 7974 = 81.0 % | 98.8 %, 80.4 % |
-| Design RTL, every instance counted | 450 / 453 = 99.3 % | 7456 / 9368 = 79.6 % | 98.0 %, 78.6 % |
-| Generated CSR | 160 / 160 = 100 % | 2829 / 4878 = 58.0 % | 100 %, 57.0 % |
+| Design RTL, point reached in any instance | 329 / 331 = 99.4 % | 6449 / 7976 = 80.9 % | 98.8 %, 80.4 % |
+| Design RTL, every instance counted | 462 / 465 = 99.4 % | 7454 / 9372 = 79.5 % | 98.0 %, 78.6 % |
+| Generated CSR | 160 / 160 = 100.0 % | 2829 / 4878 = 58.0 % | 100 %, 57.0 % |
 | Reused library | 181 / 197 = 91.9 % | 4283 / 6620 = 64.7 % | 91.9 %, 64.7 % |
 
-The only points of the design RTL that no test reaches are `m_vlsit_i2s_frame.sv:673` and `m_vlsit_i2s_dmahs.sv:70`, the default branches of two FSMs whose states are
+The only points of the design RTL that no test reaches are `m_vlsit_i2s_frame.sv:685` and `m_vlsit_i2s_dmahs.sv:70`, the default branches of two FSMs whose states are
 all listed: they cannot be reached. Coverage shows that a line was executed, not that its behavior is correct: before the correction, TEST-040 reached the line with BUG-010 and failed (F-8).
 
 The largest toggle gaps are the upper bits of wide values that the tests keep small: hung clock timeout, silence frame count, clock divider,
@@ -132,9 +135,9 @@ receive slot mask, watermark and level, register address. Code for more than one
 
 The functional coverage goals COV-001 to COV-007 of the specification are not measured: the testbench has no cover groups.
 
-## Injected bugs (mutation, version 1.1, 2026-12-24)
+## Injected bugs (mutation, version 1.1, 2026-12-25)
 
-42 copies of the RTL with one bug each (`mutate.py list`), each run with the test group of its function: 41 caught. M39 to M42 each remove one part of the correction of BUG-010 and BUG-011. M08 (DMA request raised while acknowledged) is not caught; it is equivalent as long as the DMA controller follows the handshake. The first round also missed M24, M18 in the group chosen for it, and M31: for M24 TEST-027 was extended by an error in the middle of a frame larger than the FIFO, M18 is caught by TEST-027, and M31 needs more than one data line and is caught in the `lines2` build
+46 copies of the RTL with one bug each (`mutate.py list`), each run with the test group of its function: 44 caught. M43 to M46 each remove one part of the correction of BUG-012 (D2 to D5). M18 (a slave with automatic restart stops at an error inside a frame larger than the FIFO) is not caught by any of the 13 groups: since the correction of BUG-012 the changed line acts on slaves only, and TEST-027 checks such a frame for a master only. A trial test for the slave case (3 seeds) passes on the delivered RTL and fails on M18, so this is a gap of the test set, not of the RTL; the trial test is not part of the delivery. M39 to M42 each remove one part of the correction of BUG-010 and BUG-011. M08 (DMA request raised while acknowledged) is not caught; it is equivalent as long as the DMA controller follows the handshake. The first round also missed M24, M18 in the group chosen for it, and M31: for M24 TEST-027 was extended by an error in the middle of a frame larger than the FIFO, M18 was caught by TEST-027 until the correction of BUG-012, and M31 needs more than one data line and is caught in the `lines2` build
 
 ## Injected bugs (mutation, version 1.0)
 
@@ -161,7 +164,7 @@ Result: 16 of 17 caught, 1 equivalent.
 | F-7 | the first frame of a master with divider 1, inverted bit clock and active-low frame sync is missed by a receiver | cause: RTL, the same on version 1.0 (BUG-009 of `rtl_ip_report.md`) | accepted limitation (user decision of 2026-12-23); TEST-033 compares this case from the second frame |
 | F-8 | a unit that is disabled, enabled, disabled and enabled again within one frame runs with the configuration of the first of the two enables | cause: RTL, the same on version 1.0 (BUG-010 of `rtl_ip_report.md`) | corrected on 2026-12-24; TEST-040, M39 to M41 |
 | F-9 | a master that is disabled during the last bit of a frame has already started the frame sync of the next frame and stops without sending that frame | cause: RTL (BUG-011 of `rtl_ip_report.md`), first seen with a probe | corrected on 2026-12-24; TEST-045, M42 |
-| F-10 | (BUG-012) a receiving master without auto restart whose FIFO overruns at a frame boundary sends one frame sync more than frames (18 for depth 16 with one word per frame) | not analysed in detail; the same before and after the correction of F-8 and F-9; TEST-045 prints it without a check | open, decision needed |
+| F-10 | a master without auto restart leaves its frame at once when an underrun or overrun occurs, so the last frame sync has no complete frame; first seen as one extra frame sync after an overrun at the frame boundary | cause: RTL (BUG-012 of `rtl_ip_report.md`), measured in 144 of 144 cases | corrected on 2026-12-25; TEST-046, M43 to M46 |
 
 ## Not verified
 

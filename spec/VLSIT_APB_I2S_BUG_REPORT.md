@@ -16,16 +16,16 @@ Last update: 2026-12-25 by step `rtl_change`.
 | High | 2 |
 | Medium | 3 |
 | Low | 6 |
-| Pending confirmation | 1 |
-| Engineer confirmed | 11 |
-| Closed | 9 |
-| Open | 3 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 12 |
+| Closed | 11 |
+| Open | 1 |
 
 ## 2. Step reports
 
 | Step | Report | Last run | Bugs | Open | Pending | Closed |
 |---|---|---|---|---|---|---|
-| rtl_change | [vlsit_apb_i2s_rtl_change.md](../bug_report/vlsit_apb_i2s_rtl_change.md) | 2026-12-25 | 12 | 3 | 1 | 9 |
+| rtl_change | [vlsit_apb_i2s_rtl_change.md](../bug_report/vlsit_apb_i2s_rtl_change.md) | 2026-12-25 | 12 | 1 | 0 | 11 |
 
 ## 3. All bugs
 
@@ -40,17 +40,15 @@ Last update: 2026-12-25 by step `rtl_change`.
 | [BUG-007](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-007-a-disabled-slave-with-a-stopped-bit-clock-stays-busy) | A disabled slave with a stopped bit clock stays busy | Low | Specification ambiguity | rtl_change | 2026-12-23 | Update document | IP owner (approval in the chat) | 2026-12-23 | Closed | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, step S14 and ERR-005; commit `91dfab2` |
 | [BUG-008](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-008-slot-order-is-lost-after-an-error-in-the-middle-of-a-frame) | Slot order is lost after an error in the middle of a frame | Critical | RTL defect | rtl_change | 2026-12-23 | Fix RTL | IP owner (approval in the chat) | 2026-12-23 | Closed | commit `91dfab2`; fails before: version 1.0 run of TEST-025; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
 | [BUG-009](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-009-first-frame-of-a-master-is-not-visible-in-one-clock-setting) | First frame of a master is not visible in one clock setting | Low | RTL defect | rtl_change | 2026-12-23 | Waive | IP owner (approval in the chat) | 2026-12-23 | Closed | Waiver ASM-023 of the specification. Reason: one frame in one setting. Risk: the first frame after a start is lost. Reopen when a product needs divider 1 with an inverted bit clock and an active-low frame sync |
-| [BUG-010](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-010-a-quick-disable-and-enable-runs-with-an-old-configuration) | A quick disable and enable runs with an old configuration | Medium | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-24 | Fixed - awaiting regression | Corrected in the working tree, not committed. Fails before: `logs/grpM/run_before2_s1.log`; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
-| [BUG-011](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-011-a-frame-sync-is-sent-without-its-frame) | A frame sync is sent without its frame | Medium | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-24 | Fixed - awaiting regression | Corrected in the working tree, not committed. Fails before: `logs/grpM/run_before2_s1.log`; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) |
-| [BUG-012](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-012-one-frame-sync-too-many-after-an-overrun-at-the-frame-boundary) | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | rtl_change | 2026-12-24 | Pending | - | - | Open | - |
+| [BUG-010](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-010-a-quick-disable-and-enable-runs-with-an-old-configuration) | A quick disable and enable runs with an old configuration | Medium | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-24 | Closed | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| [BUG-011](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-011-a-frame-sync-is-sent-without-its-frame) | A frame sync is sent without its frame | Medium | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-24 | Closed | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| [BUG-012](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-012-one-frame-sync-too-many-after-an-overrun-at-the-frame-boundary) | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-25 | Fixed - awaiting regression | Corrected with plan version 3 on branch `feat/i2s-1.1`, in the commit that contains this entry. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
 
 ## 4. Open bugs by severity
 
 | Bug ID | Title | Severity | Step | Decision | Status |
 |---|---|---|---|---|---|
-| [BUG-010](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-010-a-quick-disable-and-enable-runs-with-an-old-configuration) | A quick disable and enable runs with an old configuration | Medium | rtl_change | Fix RTL | Fixed - awaiting regression |
-| [BUG-011](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-011-a-frame-sync-is-sent-without-its-frame) | A frame sync is sent without its frame | Medium | rtl_change | Fix RTL | Fixed - awaiting regression |
-| [BUG-012](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-012-one-frame-sync-too-many-after-an-overrun-at-the-frame-boundary) | One frame sync too many after an overrun at the frame boundary | Low | rtl_change | Pending | Open |
+| [BUG-012](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-012-one-frame-sync-too-many-after-an-overrun-at-the-frame-boundary) | One frame sync too many after an overrun at the frame boundary | Low | rtl_change | Fix RTL | Fixed - awaiting regression |
 
 ## 5. History
 
@@ -93,5 +91,13 @@ Oldest first; rows are only appended.
 | 2026-12-25 | rtl_change | BUG-011 | Decision | Pending -> Fix RTL |
 | 2026-12-25 | rtl_change | BUG-011 | Status | Open -> Fixed - awaiting regression |
 | 2026-12-25 | rtl_change | BUG-012 | New | Low, RTL defect, found by rtl_change |
+| 2026-12-25 | rtl_change | [report](../bug_report/vlsit_apb_i2s_rtl_change.md) | Step run | 12 bug(s), 0 pending, 11 closed |
+| 2026-12-25 | rtl_change | BUG-010 | Status | Fixed - awaiting regression -> Closed |
+| 2026-12-25 | rtl_change | BUG-010 | Resolution | Corrected in the working tree, not committed. Fails before: `logs/grpM/run_before2_s1.log`; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) -> Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| 2026-12-25 | rtl_change | BUG-011 | Status | Fixed - awaiting regression -> Closed |
+| 2026-12-25 | rtl_change | BUG-011 | Resolution | Corrected in the working tree, not committed. Fails before: `logs/grpM/run_before2_s1.log`; passes after: complete regression of 2026-12-24 passed, 0 of 27891 checks failed (`logs/p2`) -> Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| 2026-12-25 | rtl_change | BUG-012 | Decision | Pending -> Fix RTL |
+| 2026-12-25 | rtl_change | BUG-012 | Status | Open -> Fixed - awaiting regression |
+| 2026-12-25 | rtl_change | BUG-012 | Resolution | - -> Corrected with plan version 3 on branch `feat/i2s-1.1`, in the commit that contains this entry. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
 
 <!-- VLSIT_BUG_SUMMARY_END -->
