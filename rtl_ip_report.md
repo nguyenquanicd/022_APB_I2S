@@ -1229,11 +1229,11 @@ Answer of the user on 2026-12-25: APPROVE.
 
 ### 8.14 Plan version 4: scan control of the resets and 600 MHz APB clock
 
-The plan and the measurements are in `review/I2S_dft_clock_reset_600mhz_review.md`, section 3. Approved by the user on 2026-12-26 ("Approve the plan"). Implemented in the working tree, not committed; the results are in section 9.5.
+The plan and the measurements are in `review/I2S_dft_clock_reset_600mhz_review.md`, section 3. Approved by the user on 2026-12-26 ("Approve the plan"). Implemented in commit `7edbe6c`; the results are in section 9.5.
 
 ### 8.15 Plan version 5: correction of BUG-013
 
-Status: approved by the user on 2026-12-26 ("APPROVE") and implemented in the working tree; section 9.6 has the results. The text below is the plan as it was approved. Line numbers refer to `rtl/m_vlsit_i2s_frame.sv` in the working tree of plan version 4. The measurements are from 2026-12-26, with a trial copy outside the repository.
+Status: approved by the user on 2026-12-26 ("APPROVE") and implemented in commit `7edbe6c`; section 9.6 has the results. The text below is the plan as it was approved. Line numbers refer to `rtl/m_vlsit_i2s_frame.sv` in the working tree of plan version 4. The measurements are from 2026-12-26, with a trial copy outside the repository.
 
 **Requirement**
 
@@ -1403,7 +1403,7 @@ Groups A to H: TEST-001 to TEST-023, TEST-RND, FLOW-001 (existing behavior). Gro
 
 Completion: every item of plan versions 1, 2 and 3 is implemented on the branch `feat/i2s-1.1`; nothing is pushed.
 
-### 9.5 Plan version 4: scan control and 600 MHz APB clock (2026-12-26, working tree)
+### 9.5 Plan version 4: scan control and 600 MHz APB clock (2026-12-26, commit `7edbe6c`)
 
 | Item | File | Change |
 |---|---|---|
@@ -1459,7 +1459,7 @@ Remaining points:
 3. Every instance of the IP must connect `i_dft_scan_mode` (0 without scan).
 4. The summary line of the run of group L with seed 2 was lost in the first round; its log was complete and passed, and the group was run again.
 
-### 9.6 Plan version 5: correction of BUG-013 (2026-12-26, working tree)
+### 9.6 Plan version 5: correction of BUG-013 (2026-12-26, commit `7edbe6c`)
 
 | Item | `rtl/m_vlsit_i2s_frame.sv` | Change |
 |---|---|---|
