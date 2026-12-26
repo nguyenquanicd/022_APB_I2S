@@ -1,0 +1,46 @@
+{
+ "signal": [
+  {
+   "name": "i_bclk_rx",
+   "wave": "1010101010101010101010101010101010101010101010101010101010101010101010101010"
+  },
+  {
+   "name": "i_ws_rx",
+   "wave": "1..............0...............1...............0...............1............"
+  },
+  {
+   "name": "i_sdi_0",
+   "wave": "0..........1...0.........1.0.............1.0.1.0.........1...0...........1.."
+  },
+  {
+   "name": "receive unit: enable",
+   "wave": "0........1.................................................................."
+  },
+  {
+   "name": "state",
+   "wave": "=.........=....................=............................................",
+   "data": [
+    "OFF",
+    "ARM",
+    "RUN"
+   ]
+  },
+  {
+   "name": "w_ws_edge",
+   "wave": "0..............................10..............................10..........."
+  },
+  {
+   "name": "w_rx_push",
+   "wave": "0.............................................10..............10............"
+  }
+ ],
+ "head": {
+  "text": "TEST-050 slave receiver enabled while the frame sync is active (format 4, PCM long)"
+ },
+ "foot": {
+  "text": "Cell = half a bit clock (6 master clock cycles), two 8-bit slots. The unit is enabled inside an active frame sync; it waits in ARM and starts with the next active edge."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

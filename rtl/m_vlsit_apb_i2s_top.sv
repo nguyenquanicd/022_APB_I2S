@@ -119,6 +119,9 @@ module m_vlsit_apb_i2s_top #(
   input  wire                     i_clk_mclk,
   input  wire                     i_rst_n_mclk,
 
+  // Scan mode: 1 = the internal resets follow the reset pins; static, 0 in function mode
+  input  wire                     i_dft_scan_mode,
+
   // APB4 completer
   input  wire                     i_apb_psel,
   input  wire                     i_apb_penable,
@@ -337,19 +340,22 @@ module m_vlsit_apb_i2s_top #(
   logic [LPARA_MAX_LINES-1:0] w_sdi4;
 
   // Reset synchronizers: asynchronous assertion, synchronous release in each domain (DEC-007).
-  m_vlsit_rst_sync #(
+  // In scan mode each internal reset is its reset pin (DEC-032).
+  m_vlsit_rst_sync_scan #(
     .PARA_RST_SYNC_TYPE (PARA_I2S_SYNC_DEPTH)
   ) u_rstsync_apb (
     .i_clk_dst   (i_clk_apb),
     .i_rst_n_src (i_rst_n_apb),
+    .i_scan_mode (i_dft_scan_mode),
     .o_rst_n_dst (w_rst_n_apb)
   );
 
-  m_vlsit_rst_sync #(
+  m_vlsit_rst_sync_scan #(
     .PARA_RST_SYNC_TYPE (PARA_I2S_SYNC_DEPTH)
   ) u_rstsync_mclk (
     .i_clk_dst   (i_clk_mclk),
     .i_rst_n_src (i_rst_n_mclk),
+    .i_scan_mode (i_dft_scan_mode),
     .o_rst_n_dst (w_rst_n_mclk)
   );
 

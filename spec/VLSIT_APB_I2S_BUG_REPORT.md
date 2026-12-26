@@ -11,21 +11,21 @@ Last update: 2026-12-26 by step `rtl_change`.
 
 | Item | Count |
 |---|---|
-| Bugs | 12 |
+| Bugs | 13 |
 | Critical | 1 |
-| High | 2 |
+| High | 3 |
 | Medium | 3 |
 | Low | 6 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 12 |
+| Engineer confirmed | 13 |
 | Closed | 12 |
-| Open | 0 |
+| Open | 1 |
 
 ## 2. Step reports
 
 | Step | Report | Last run | Bugs | Open | Pending | Closed |
 |---|---|---|---|---|---|---|
-| rtl_change | [vlsit_apb_i2s_rtl_change.md](../bug_report/vlsit_apb_i2s_rtl_change.md) | 2026-12-26 | 12 | 0 | 0 | 12 |
+| rtl_change | [vlsit_apb_i2s_rtl_change.md](../bug_report/vlsit_apb_i2s_rtl_change.md) | 2026-12-26 | 13 | 1 | 0 | 12 |
 
 ## 3. All bugs
 
@@ -43,10 +43,13 @@ Last update: 2026-12-26 by step `rtl_change`.
 | [BUG-010](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-010-a-quick-disable-and-enable-runs-with-an-old-configuration) | A quick disable and enable runs with an old configuration | Medium | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-24 | Closed | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
 | [BUG-011](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-011-a-frame-sync-is-sent-without-its-frame) | A frame sync is sent without its frame | Medium | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-24 | Closed | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
 | [BUG-012](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-012-one-frame-sync-too-many-after-an-overrun-at-the-frame-boundary) | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-25 | Closed | Corrected in commit `a4a365f`. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| [BUG-013](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-013-false-start-of-a-frame-when-a-unit-is-enabled) | False start of a frame when a unit is enabled | High | RTL defect | rtl_change | 2026-12-26 | Fix RTL | IP owner (approval in the chat) | 2026-12-26 | Fixed - awaiting regression | Corrected in the working tree (not committed yet; RTL hashes in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/rtl.sha256`). Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7d3/oldd2_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/old_L_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/full_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/full_L_s1.log`; complete regression passed. To close: enter the commit |
 
 ## 4. Open bugs by severity
 
-No open bug.
+| Bug ID | Title | Severity | Step | Decision | Status |
+|---|---|---|---|---|---|
+| [BUG-013](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-013-false-start-of-a-frame-when-a-unit-is-enabled) | False start of a frame when a unit is enabled | High | rtl_change | Fix RTL | Fixed - awaiting regression |
 
 ## 5. History
 
@@ -100,5 +103,11 @@ Oldest first; rows are only appended.
 | 2026-12-26 | rtl_change | [report](../bug_report/vlsit_apb_i2s_rtl_change.md) | Step run | 12 bug(s), 0 pending, 12 closed |
 | 2026-12-26 | rtl_change | BUG-012 | Status | Fixed - awaiting regression -> Closed |
 | 2026-12-26 | rtl_change | BUG-012 | Resolution | Corrected with plan version 3 on branch `feat/i2s-1.1`, in the commit that contains this entry. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed -> Corrected in commit `a4a365f`. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| 2026-12-26 | rtl_change | [report](../bug_report/vlsit_apb_i2s_rtl_change.md) | Step run | 13 bug(s), 1 pending, 12 closed |
+| 2026-12-26 | rtl_change | BUG-013 | New | High, RTL defect, found by rtl_change |
+| 2026-12-26 | rtl_change | [report](../bug_report/vlsit_apb_i2s_rtl_change.md) | Step run | 13 bug(s), 0 pending, 12 closed |
+| 2026-12-26 | rtl_change | BUG-013 | Decision | Pending -> Fix RTL |
+| 2026-12-26 | rtl_change | BUG-013 | Status | Open -> Fixed - awaiting regression |
+| 2026-12-26 | rtl_change | BUG-013 | Resolution | - -> Corrected in the working tree (not committed yet; RTL hashes in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/rtl.sha256`). Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7d3/oldd2_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/old_L_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/full_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/full_L_s1.log`; complete regression passed. To close: enter the commit |
 
 <!-- VLSIT_BUG_SUMMARY_END -->

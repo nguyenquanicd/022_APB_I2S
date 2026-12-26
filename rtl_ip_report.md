@@ -968,6 +968,7 @@ PD-nnn is the number of the defect in this report; BUG-nnn with the same digits 
 | PD-010 (BUG-010) | `rtl/m_vlsit_i2s_cfgsync.sv:171-188`, `rtl/m_vlsit_i2s_frame.sv:599-604` (version 1.0 and 1.1) | **New, found by TEST-040.** A running unit is disabled, enabled with configuration B, disabled and enabled with configuration C, all before its frame ends. It then runs with B; C waits in the handshake until the next stop. One enable during the stop works | Every enable latches the configuration (REQ-FUNC-002); the comment in the RTL says that the last configuration wins | TEST-040: frame period 256 instead of 128 master clocks in both units, all seeds and all builds with a master | CONFIRMED | 2026-12-24: corrected with C1 to C4 of plan version 2 |
 | PD-011 (BUG-011) | `rtl/m_vlsit_i2s_frame.sv`, `reg_commit` and `w_cont_ok` (version 1.1 measured) | **New, found by a probe.** A master with an early format that is disabled during the last bit of a frame has already activated the frame sync of the next frame. It stops one bit later and does not send that frame | No frame sync without a frame (REQ-FUNC-027 covers only the running frame) | Probe: 34 bit clocks and 2 frame sync starts; 66 bit clocks when the disable comes one bit later | CONFIRMED | 2026-12-24: corrected with C5 of plan version 2 |
 | PD-012 (BUG-012) | `rtl/m_vlsit_i2s_frame.sv:661`, `:697`, `:797` (line numbers after plan version 2; version 1.0 not measured) | **Found by TEST-045, cause measured on 2026-12-25.** A master with `auto` = 0 leaves a frame at once when an underrun or overrun occurs. The frame sync falls back and the rest of the frame is missing. At a frame boundary the next frame sync has already started, which is the case found first | A frame follows every frame sync that a master starts (the rule of REQ-FUNC-027, today written for a disable only) | Probe: the last frame is cut in 144 of 144 cases, both units, all six formats | CONFIRMED | 2026-12-25: corrected with D1 to D5 of plan version 3 |
+| PD-013 (BUG-013) | `rtl/m_vlsit_i2s_frame.sv:478`, `:801`, `:986` (version 1.1 and the RTL of plan version 4) | **New, found on 2026-12-26.** A unit can take the change of its configuration, or the start of the other unit, for a frame sync edge | A frame starts only with an active edge of the frame sync | Probe judged by the serial device model: 30 of 240 slave starts and 58 of 400 shared-clock cases wrong; 8 of the 58 are BUG-009 | CONFIRMED | Fix RTL (user, 2026-12-26): plan version 5, sections 8.15 and 9.6 |
 
 ### 8.10 Test plan
 
@@ -1226,7 +1227,88 @@ the validation commands? Reply APPROVE, REVISE, or STOP.
 
 Answer of the user on 2026-12-25: APPROVE.
 
+### 8.14 Plan version 4: scan control of the resets and 600 MHz APB clock
+
+The plan and the measurements are in `review/I2S_dft_clock_reset_600mhz_review.md`, section 3. Approved by the user on 2026-12-26 ("Approve the plan"). Implemented in the working tree, not committed; the results are in section 9.5.
+
+### 8.15 Plan version 5: correction of BUG-013
+
+Status: approved by the user on 2026-12-26 ("APPROVE") and implemented in the working tree; section 9.6 has the results. The text below is the plan as it was approved. Line numbers refer to `rtl/m_vlsit_i2s_frame.sv` in the working tree of plan version 4. The measurements are from 2026-12-26, with a trial copy outside the repository.
+
+**Requirement**
+
+A unit starts a frame only with an active edge of the frame sync that occurs after its configuration is loaded. The level at that moment, the pins that it does not use and the start of the other unit are not an edge.
+
+**What was measured** (default build, seed 1; wrong cases of all cases)
+
+| Case | Present RTL | Trial with A only | Trial with A and B |
+|---|---|---|---|
+| Slave receiver enabled while the external master runs, format 4 (PCM long) | 26 of 48 | 0 of 48 | 0 of 48 |
+| The same, formats 3 and 5 | 4 of 96 | 0 of 96 | 0 of 96 |
+| The same, formats 1 and 2 | 0 of 96 | 0 of 96 | 0 of 96 |
+| Loopback, receiver on the transmitter clock and transmitter on the receiver clock; five formats, four pin levels, both clock polarities, dividers 1, 2 and 6 | 58 of 400 | 6 of 120 (divider 6 only) | 0 of 400 |
+
+Of the 58 cases, 50 have the bit clock and frame sync pins high. The other 8 are BUG-009 (divider 1, inverted bit clock, active-low frame sync).
+
+**Causes.** A: the flop with the last frame sync level is updated while the unit is off, with the old source and the old active level. B: the delayed frame sync of a starting master still holds the 0 of its off state, which is the active level of the active-low formats.
+
+**Strategies**
+
+| Rank | Strategy | Coverage | RTL change | Software | Risk |
+|---|---|---|---|---|---|
+| **1, recommended** | Correct A and B | All measured cases | 5 lines added, 3 deleted in 1 file, no flop (measured on the trial copy) | None | Low: only the start of a unit changes |
+| 2 | Correct A only | The slave; the shared clock stays wrong for the active-low formats | 1 line | Hold the pins low for the shared clock | Low, but BUG-013 stays partly open |
+| 3 | No RTL change, document it | None | None | Enable a slave only while the master is stopped; hold the pins low for the shared clock | The user of the IP must know the rule |
+
+**Proposed change, strategy 1**
+
+| ID | Place | Change | Why |
+|---|---|---|---|
+| E1 | `:801`, `reg_ws_lvl_d` | The level counts as active while the unit is off | The first cycle after the configuration load cannot show an edge |
+| E2 | `:478`, `reg_ws_pipe` | While a master is in ARM, all stages of the frame sync delay take the inactive level | No old value leaves the delay after the start |
+| E3 | `:986`, `o_eff_ws` | While a master is in ARM, the other unit sees the inactive level | The delay itself is one cycle late |
+
+**What changes for a user of the IP**
+
+- Registers, ports, parameters and the software sequence: no change.
+- A slave that is enabled inside an active frame sync waits for the next edge. It starts up to one frame later than today, but aligned.
+- An edge in the very first master clock cycle after the configuration load is not used; the unit then starts one frame later.
+- Loopback and the shared clock no longer lose the first frame of BUG-009. For an external receiver nothing changes, so the waiver ASM-023 stays, limited to external receivers.
+
+**Trial result.** Lint, default build: the same number of messages of every class. Existing tests with one seed: groups C, D, E, H, I, J, L and M ran 1,508 checks and 1 failed. The failing check is TEST-033, inverted bit clock with divider 1. For BUG-009 this test skips the first frame in that setting; with the trial the first frame is received, so its comparison is one frame off. The probe, which compares from the first word, passes in the same setting. Not done on the trial: the other groups, seeds and builds, the timing estimate and the waveforms.
+
+**Budget**: 1 RTL file, no new module, state or flop, at most 15 changed code lines.
+
+**Tests.** They follow the rules R-281 to R-283, R-286, R-310 to R-312 and R-320 to R-322 of the skill `vlsit-verification-generator`. The expected values come from the self-written serial device model `i2s_dev`, which is written from the specification and REF-006 and reads no signal inside the design. A comparison of transmitted and received loopback data alone is not accepted as evidence (R-320).
+
+| Test | Kind | Content | Judge |
+|---|---|---|---|
+| TEST-050, new | feature | Slave receiver and slave transmitter enabled at 24 places of a running frame: six formats, both clock polarities, also after a change from an active-high to an active-low format. Checks: the first word is the first slot; word order; no sync error; a frame starts only after an edge; no word before the first frame | `i2s_dev` as master, source and capture |
+| TEST-051, new | feature | Shared clock in both directions, four pin levels, start gaps of 3 and 60 cycles, and a group start. Checks: received words; transmitted words; frame count; no sync error; no word before the first frame sync | `i2s_dev` as source and capture on the pins of the clock master |
+| TEST-033, changed | feature | Loopback with the four pin levels; the exception for BUG-009 is removed | A new small loopback predictor made from the specification: mask, data width and word order. The sent-to-received comparison stays as an extra check |
+| TEST-049 | basic | Goes back to its place before TEST-033, so that the order of the tests no longer hides the defect | As today |
+| Groups A to M | basic | Complete regression: 3 seeds, synthesis branch, 8 parameter builds, illegal builds, coverage | As today |
+| Injected bugs M52 to M54 | - | Remove E1, E2 and E3 one by one. One that is not caught means a missing check or a change that is not needed | TEST-050, TEST-051 |
+
+Each new test gets the header of R-281 with at least five checks, and one waveform. The model is first qualified with known frames and with a wrong frame that it must reject.
+
+New file: `verification/docs/model_register.json`, with every interface of the IP and the model that judges it. `vlsit_model_check.py check` reads it. An interface without an independent model is reported as a gap, not as a pass. A difference that the specification does not decide goes to the user (R-322).
+
+Validation commands: `verificationbuild.sh`, `mutate.py`, `verificationrun_wf.sh`, `verificationillegal.sh`, `vlsit_model_check.py check`, `vlsit_bug_report.py check`, `vlsit_rtl_check.py check`, lint before and after, and the 600 MHz estimate.
+
+Other files: the testbench and the list of injected bugs; the specification (state ARM, REQ-FUNC-018, REQ-FUNC-019, ASM-023, ASM-025, tests and traceability); the verification guide, the coverage report, the bug report and this report.
+
+**Decision in this approval**
+
+| Decision | Proposal |
+|---|---|
+| BUG-013 | Fix RTL with E1 to E3 |
+
+Do you approve plan version 5, including the RTL file, the behavior, the tests and the validation commands? Reply APPROVE, REVISE, or STOP.
+
 ## 9. Implementation results
+
+Sections 9.1 to 9.4 describe plan versions 1 to 3 (commit `0755517`). Section 9.5 describes plan version 4 and section 9.6 plan version 5.
 
 ### 9.1 Traceability and changed files
 
@@ -1320,3 +1402,118 @@ Groups A to H: TEST-001 to TEST-023, TEST-RND, FLOW-001 (existing behavior). Gro
 10. **Second unit on the same clock.** The frame sync still stops when a master with `auto` = 0 is in the error state, so a unit that shares its clock stops with it, as before.
 
 Completion: every item of plan versions 1, 2 and 3 is implemented on the branch `feat/i2s-1.1`; nothing is pushed.
+
+### 9.5 Plan version 4: scan control and 600 MHz APB clock (2026-12-26, working tree)
+
+| Item | File | Change |
+|---|---|---|
+| Scan control of the resets (REQ-DFT-002) | `rtl/m_vlsit_apb_i2s_top.sv`, `rtl/filelist.f` | New input `i_dft_scan_mode`; both reset synchronizers use `m_vlsit_rst_sync_scan` |
+| Level path (DEC-033) | `rtl/m_vlsit_i2s_txfifo.sv`, `rtl/m_vlsit_i2s_rxfifo.sv` | The word count from the master domain and the level are registered; the count plus one is precomputed |
+| Constraints | `sdc/i2s_clocks.sdc`, `sdc/i2s_io.sdc` | New |
+
+Change metrics against commit `0755517`: 3 `.sv` files, 100 code lines added and 33 deleted, 2.81 %. No new module in the IP.
+
+| Check | Result | Log |
+|---|---|---|
+| Tests, default build, seeds 1, 2, 3 | PASS, 8,089 checks, 0 failed, 0 assertion failures (39 runs) | `logs/p5full`, group L `logs/p5l` |
+| Synthesis branch | PASS, 2,497 checks, 0 failed, 0 assertion failures (13 runs) | the same |
+| Parameter builds, 8 builds | PASS, 18,616 checks, 0 failed, 0 assertion failures (104 runs) | the same |
+| TEST-036 illegal builds | PASS, 18 parameter sets, 0 failed | `logs/p5full/illegal.txt` |
+| Injected bugs | 50 of 51 caught; M08 is equivalent. The first round missed M47 and M48; TEST-049 was made stronger and now catches both | the same |
+| Waveforms | 21 of 21 match after WF-010, WF-016, WF-018 and WF-019 were redrawn; only the rows of the FIFO level changed | `logs/p5full/wf.txt`, `wf_after.txt` |
+| Code coverage, design RTL, any instance | Line (with branches) 349 / 351 = 99.4%, toggle 6471 / 7854 = 82.4%; no target is set | `verification/docs/coverage_report_v1_1.md` |
+| Lint, three builds | The number of messages of every class is the same before and after | - |
+| RTL rule check | 11 errors and 28 warnings, the same before and after | - |
+| Constraint files | Load in OpenSTA without an error | - |
+| CDC, RDC, scan insertion, signed-off timing | NOT RUN (no tool or target library) | - |
+
+Timing estimate (open 45 nm library, before layout, not a sign-off):
+
+| Build | APB before | APB now | Limit 1,667 ps and 15 cells |
+|---|---|---|---|
+| Smallest | 1,690 ps | 1,067 ps, 13 cells | Met |
+| Default | 2,197 ps | 1,483 ps, 20 cells | Delay met; 2 registers have more than 15 cells |
+| Largest | 2,377 ps | 1,814 ps, 32 cells | **Not met**: 174 registers over a limit; the worst path is the read path of the shared FIFO `001_AsyncGrayFIFO` |
+
+The master clock keeps its goal of 100 MHz (worst estimate 6,808 ps).
+
+Test matrix, checks failed / checks run:
+
+| Build | A | B | C | D | E | F | G | H | I | J | K | L | M |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Default, 3 seeds | 0/606 | 0/1152 | 0/819 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1102 | 0/510 | 0/417 | 0/492 | 0/585 | 0/1182 |
+| Synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/195 | 0/394 |
+| `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/269 | 0/202 | 0/139 | 0/172 | 0/195 | 0/426 |
+| `dual` | 0/472 | 0/1086 | 0/887 | 0/40 | 0/359 | 0/136 | 0/209 | 0/653 | 0/266 | 0/122 | 0/178 | 0/195 | 0/490 |
+| `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/31 | 0/0 | 0/159 | 0/394 |
+| `mic` | 0/62 | 0/519 | 0/210 | 0/20 | 0/28 | 0/108 | 0/98 | 0/520 | 0/10 | 0/64 | 0/68 | 0/94 | 0/105 |
+| `min` | 0/83 | 0/189 | 0/60 | 0/26 | 0/20 | 0/102 | 0/75 | 0/124 | 0/8 | 0/66 | 0/158 | 0/81 | 0/106 |
+| `rxonly` | 0/62 | 0/249 | 0/68 | 0/20 | 0/72 | 0/113 | 0/38 | 0/124 | 0/56 | 0/91 | 0/68 | 0/95 | 0/202 |
+| `txonly` | 0/190 | 0/135 | 0/197 | 0/20 | 0/63 | 0/125 | 0/56 | 0/72 | 0/112 | 0/48 | 0/96 | 0/68 | 0/189 |
+| `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/195 | 0/394 |
+
+Remaining points:
+
+1. The largest build does not reach 600 MHz in the estimate. A correction needs a change of the shared FIFO, which is outside this plan.
+2. BUG-013 was found by the new tests. It is also in version 1.1; plan version 5 corrects it: section 9.6.
+3. Every instance of the IP must connect `i_dft_scan_mode` (0 without scan).
+4. The summary line of the run of group L with seed 2 was lost in the first round; its log was complete and passed, and the group was run again.
+
+### 9.6 Plan version 5: correction of BUG-013 (2026-12-26, working tree)
+
+| Item | `rtl/m_vlsit_i2s_frame.sv` | Change |
+|---|---|---|
+| E1 | `reg_ws_lvl_d` in `p_ff_frame` | Active while the unit is in OFF, so a new configuration is not an edge |
+| E2 | `reg_ws_pipe` in `p_ff_pipe` | Inactive level in all stages while a master is in ARM |
+| E3 | `o_eff_ws` | Inactive level for the other unit while a master is in ARM |
+
+Change metrics against plan version 4: 1 file, 6 code lines added and 3 deleted, 0.19 % (approved: 15 lines). No new flop, state or module; no register or port change.
+
+| Check | Result | Log |
+|---|---|---|
+| New tests on the old and the new RTL | Default build, seed 1: the old RTL fails 123 of 612 checks of group N (TEST-050, TEST-051) and 59 of 311 checks of group L (all in TEST-033); the corrected RTL fails none. TEST-050 and TEST-051 were also run with synchronizer depth 3: 123 checks fail before, 0 after (seeds 1, 2, 3) | `logs/p7first`, `logs/p7l33`, `logs/p7d3` |
+| Tests, default build, seeds 1, 2, 3 | PASS, 10,273 checks, 0 failed, 0 assertion failures (42 runs) | `logs/p7full`; group L: `logs/p7l33` |
+| Synthesis branch | PASS, 3,225 checks, 0 failed, 0 assertion failures (14 runs) | the same |
+| Parameter builds, 8 builds | PASS, 22,126 checks, 0 failed, 0 assertion failures (112 runs) | the same |
+| TEST-036 illegal builds | PASS, 18 parameter sets, 0 failed | `logs/p7full/illegal.txt` |
+| Injected bugs | 53 of 54 caught, among them M52 to M54, which remove E1, E2 and E3; M08 is equivalent | `logs/p7full` |
+| Qualification of the models | PASS, 12 known answers, 0 failed | `verificationqual.sh` |
+| Model register | 2 errors: the DMA handshake, and the interrupts, level and register values, have no separate model. This was so before; it is a gap, not a pass | `verification/docs/model_register.json` |
+| Waveforms | 21 of 21 figures match without a change; one new waveform for each of TEST-050 and TEST-051 | `verification/docs/wf_test_050.svg`, `wf_test_051.svg` |
+| Code coverage, design RTL, any instance | Line (with branches) 349 / 351 = 99.4%, toggle 6475 / 7854 = 82.4%; no target is set | `verification/docs/coverage_report_v1_1.md` |
+| Lint, default, minimum and largest build | The number of messages of every class is the same before and after | `logs/p7lint_*` |
+| RTL rule check | 11 errors and 28 warnings, the same before and after | - |
+| CDC, RDC, scan insertion, signed-off timing | NOT RUN (no tool or target library) | - |
+
+Timing estimate (open 45 nm library, before layout, not a sign-off). The number of flops is the same as with plan version 4 in all three builds (1,486, 3,148 and 19,857):
+
+| Build | APB, plan version 4 | APB, plan version 5 | Limit 1,667 ps and 15 cells | Master clock, worst |
+|---|---|---|---|---|
+| Smallest | 1,067 ps, 13 cells | 1,071 ps, 13 cells | Met | 2,758 ps |
+| Default | 1,483 ps, 20 cells | 1,390 ps, 20 cells | Delay met; 2 registers have more than 15 cells | 5,482 ps |
+| Largest | 1,814 ps, 32 cells | 1,819 ps, 31 cells | **Not met**, as before: 173 registers over a limit; the worst APB paths belong to the FIFO level and the read path of the shared FIFO `001_AsyncGrayFIFO` | 6,945 ps |
+
+The change touches only the master clock domain, whose goal is 100 MHz (10,000 ps). The small differences on the APB side come from the mapping of the whole netlist.
+
+Test matrix, checks failed / checks run:
+
+| Build | A | B | C | D | E | F | G | H | I | J | K | L | M | N |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Default, 3 seeds | 0/606 | 0/1152 | 0/819 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1102 | 0/510 | 0/417 | 0/492 | 0/933 | 0/1182 | 0/1836 |
+| Synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/612 |
+| `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/269 | 0/202 | 0/139 | 0/172 | 0/311 | 0/426 | 0/612 |
+| `dual` | 0/472 | 0/1086 | 0/887 | 0/40 | 0/359 | 0/136 | 0/209 | 0/653 | 0/266 | 0/122 | 0/178 | 0/311 | 0/490 | 0/612 |
+| `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/31 | 0/0 | 0/159 | 0/394 | 0/612 |
+| `mic` | 0/62 | 0/519 | 0/210 | 0/20 | 0/28 | 0/108 | 0/98 | 0/520 | 0/10 | 0/64 | 0/68 | 0/94 | 0/105 | 0/240 |
+| `min` | 0/83 | 0/189 | 0/60 | 0/26 | 0/20 | 0/102 | 0/75 | 0/124 | 0/8 | 0/66 | 0/158 | 0/81 | 0/106 | 0/18 |
+| `rxonly` | 0/62 | 0/249 | 0/68 | 0/20 | 0/72 | 0/113 | 0/38 | 0/124 | 0/56 | 0/91 | 0/68 | 0/95 | 0/202 | 0/240 |
+| `txonly` | 0/190 | 0/135 | 0/197 | 0/20 | 0/63 | 0/125 | 0/56 | 0/72 | 0/112 | 0/48 | 0/96 | 0/68 | 0/189 | 0/216 |
+| `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/612 |
+
+The first complete run had one failed run: build `dual` (4 lines, FIFO depth 64), group L, 3 checks L33-4 of TEST-033 at divider 1. The cause was the test, not the RTL. With auto restart off the transmitter stops when its FIFO is empty, and the receiver then correctly reports the missing frame sync (measured: 30 ns later); the test read the flag up to 100 master clock cycles after the last word and counted this as an error. In the default build the receive FIFO overflows first, which hid the mistake. L33-4 now counts a sync error only while the transmitter has not reported an empty FIFO. All builds, seeds and injected bugs of group L were run again with the corrected test; the other groups do not use it. An RTL copy with a false sync error at the end of each frame fails L33-4 in all 28 settings of both the default and the `dual` build, so the corrected check still works.
+
+Remaining points:
+
+1. **E2 is needed only in a corner**: divider 1, synchronizer depth 3 and a global soft reset inside a frame. The first tests did not show it (M53 was missed); TEST-051 now contains the case.
+2. For an external receiver, divider 1 with an inverted bit clock and an active-low frame sync still shows no first edge (BUG-009, ASM-023).
+3. The review of the new tests and waveforms by a hardware verification engineer (R-284) is open.

@@ -7,6 +7,7 @@
 #   illegal    TEST-036 only
 #   wf         the 21 waveform scenarios and the comparison with the figures (waveforms_sim)
 #   cov        build with coverage, three seeds, merged report (logs/coverage_report.md)
+#   qual       known answers for the verification models, without the design (logs/qual.log)
 #   mutants    injected-bug copies of the RTL and the suite against each (logs/mutants.txt)
 #   clean      remove the generated folders
 
@@ -15,10 +16,10 @@ PY        ?= python3
 VERILATOR ?= verilator
 VCOV      ?= verilator_coverage
 I2S_OUT   ?= $(CURDIR)
-GRPS      ?= A B C D E F G H I J K L M
+GRPS      ?= A B C D E F G H I J K L M N
 export PY VERILATOR I2S_OUT GRPS
 
-.PHONY: quick regress illegal wf cov mutants clean
+.PHONY: quick regress illegal qual wf cov mutants clean
 
 quick:
 	$(SH) ./verificationregress.sh quick
@@ -28,6 +29,9 @@ regress:
 
 illegal:
 	$(SH) ./verificationillegal.sh
+
+qual:
+	$(SH) ./verificationqual.sh
 
 wf:
 	$(SH) ./verificationrun_wf.sh

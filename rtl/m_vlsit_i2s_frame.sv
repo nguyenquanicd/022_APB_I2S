@@ -475,7 +475,9 @@ module m_vlsit_i2s_frame #(
       reg_tick_l_d   <= w_tick_l;
       reg_tsmp_pipe  <= {reg_tsmp_pipe[LPARA_PIPE_W-2:0], w_tick_s_m};
       reg_bclk_pipe  <= {reg_bclk_pipe[LPARA_PIPE_W-2:0], reg_mbclk};
-      reg_ws_pipe    <= {reg_ws_pipe[LPARA_PIPE_W-2:0], reg_ws};
+      // Inactive level in ARM: the 0 of the OFF state is not seen as a frame sync.
+      reg_ws_pipe    <= (reg_fsm_frame_current_state == ENUM_ST_ARM) ? {LPARA_PIPE_W{~w_ws_lvl_act}} :
+                        {reg_ws_pipe[LPARA_PIPE_W-2:0], reg_ws};
       reg_ctx_pipe   <= {reg_ctx_pipe[(LPARA_PIPE_W-1)*LPARA_CTX_W-1:0], w_cur_ctx};
     end
   end
@@ -798,7 +800,8 @@ module m_vlsit_i2s_frame #(
       reg_pre      <= w_pre_nxt;
       reg_commit   <= w_commit_nxt;
       reg_rec      <= w_rec_nxt;
-      reg_ws_lvl_d <= w_ws_act_lvl;
+      // Active in OFF: a new source or active level of the configuration is not an edge.
+      reg_ws_lvl_d <= w_ws_act_lvl | (reg_fsm_frame_current_state == ENUM_ST_OFF);
       if (w_launch) begin
         reg_pack_hi  <= w_pack_hi_nxt;
         reg_pack_par <= w_pack_par_nxt;
@@ -977,13 +980,16 @@ module m_vlsit_i2s_frame #(
     end
   end
 
-  // Output mapping.
+  // Output mapping. In ARM the other unit sees the inactive frame sync level of a master.
   assign o_bclk     = reg_mbclk & w_master;
   assign o_bclk_oe  = reg_bclk_oe;
   assign o_ws       = reg_ws & w_master;
   assign o_ws_oe    = reg_ws_oe;
   assign o_eff_bclk = w_master ? reg_bclk_pipe[LPARA_PIPE_W-1] : w_bclk_pin_s;
-  assign o_eff_ws   = w_master ? reg_ws_pipe[LPARA_PIPE_W-1] : w_ws_pin_s;
+  assign o_eff_ws   = ~w_master ? w_ws_pin_s :
+                      (reg_fsm_frame_current_state == ENUM_ST_ARM) ? ~w_ws_lvl_act :
+                      reg_ws_pipe[LPARA_PIPE_W-1];
+  // Loaded configuration for the other blocks of the unit.
   assign o_data_w   = reg_data_w;
   assign o_align    = reg_align;
   assign o_pack     = w_pack;

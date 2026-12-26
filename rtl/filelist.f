@@ -3,6 +3,7 @@
 # Paths are relative to this file; invoke the simulator from this directory.
 ../../000_Common/rtl_lib/m_vlsit_afifo_cell_sync.sv
 ../../000_Common/rtl_lib/m_vlsit_rst_sync.sv
+../../000_Common/rtl_lib/m_vlsit_rst_sync_scan.sv
 ../../000_Common/rtl_lib/m_vlsit_event_sync.sv
 csr/m_vlsit_csr_sync.sv
 csr/m_vlsit_csr_i2s.sv

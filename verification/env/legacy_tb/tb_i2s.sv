@@ -5,7 +5,7 @@
 // Plusargs: +TEST=<name|ALL> +SEED=<n> +N=<random iterations> +APB_PS=<apb period in ps>
 //           +WF=<n> (waveform scenario, writes waveforms_sim/<stem>.vcd) +PROTECT=<0|1>
 // The macro BASE_V10 builds the testbench for the RTL of version 1.0 (before/after runs). The macros GRP_A to
-// GRP_M select test groups for small parallel builds; without one of them every group is built.
+// GRP_N select test groups for small parallel builds; without one of them every group is built.
 `ifndef GRP_SEL
   `define GRP_A
   `define GRP_B
@@ -20,6 +20,7 @@
   `define GRP_K
   `define GRP_L
   `define GRP_M
+  `define GRP_N
   `define GRP_W
 `endif
 module tb_i2s #(
@@ -60,6 +61,7 @@ module tb_i2s #(
   wire pready, pslverr;
   wire [31:0] prdata;
   logic protect_en = 0, slverr_en = 1;
+  logic scan_mode = 0;
 
   wire bclk_tx, bclk_tx_oe, ws_tx, ws_tx_oe, sdo0, sdo1, sdo2, sdo3, sdo_oe;
   wire bclk_rx, bclk_rx_oe, ws_rx, ws_rx_oe;
@@ -67,6 +69,7 @@ module tb_i2s #(
   logic dma_tx_ack = 0, dma_rx_ack = 0;
   wire dev_tx_bclk, dev_tx_ws, dev_rx_bclk, dev_rx_ws;
   wire [3:0] dev_rx_sd;
+  bit tx_follow_rx = 0;       // the transmit device follows the pins of the receive unit (shared clock)
   bit rx_follow_tx = 0;       // the receive device follows the pins of the transmit unit (shared clock)
 
   m_vlsit_apb_i2s_top #(
@@ -80,6 +83,9 @@ module tb_i2s #(
     .PARA_I2S_SYNC_DEPTH(SYNC_DEPTH)
   ) dut (
     .i_clk_apb(clk_apb), .i_rst_n_apb(rst_n_apb), .i_clk_mclk(clk_mclk), .i_rst_n_mclk(rst_n_mclk),
+`ifndef NO_SCAN
+    .i_dft_scan_mode(scan_mode),
+`endif
     .i_apb_psel(psel), .i_apb_penable(penable), .i_apb_pwrite(pwrite), .i_apb_paddr(paddr),
     .i_apb_pwdata(pwdata), .i_apb_pstrb(pstrb), .i_apb_pprot(pprot),
     .o_apb_pready(pready), .o_apb_pslverr(pslverr), .o_apb_prdata(prdata),
@@ -104,7 +110,8 @@ module tb_i2s #(
   // device on the transmit pins (captures the data lines) and device on the receive pins (drives them)
   i2s_dev #(.LINES(LINES), .TM_PS(TM_PS)) dtx (
     .clk_m(clk_mclk), .dut_sd({sdo3, sdo2, sdo1, sdo0}), .dut_sd_oe(sdo_oe),
-    .dut_bclk(bclk_tx), .dut_bclk_oe(bclk_tx_oe), .dut_ws(ws_tx), .dut_ws_oe(ws_tx_oe),
+    .dut_bclk(tx_follow_rx ? bclk_rx : bclk_tx), .dut_bclk_oe(tx_follow_rx ? bclk_rx_oe : bclk_tx_oe),
+    .dut_ws(tx_follow_rx ? ws_rx : ws_tx), .dut_ws_oe(tx_follow_rx ? ws_rx_oe : ws_tx_oe),
     .bclk_out(dev_tx_bclk), .ws_out(dev_tx_ws), .sd_out()
   );
   wire rbclk = rx_follow_tx ? bclk_tx : bclk_rx;
@@ -252,7 +259,7 @@ module tb_i2s #(
       @(posedge clk_apb); #1 rst_n_apb = 1; @(posedge clk_mclk); #1 rst_n_mclk = 1;
       wait_apb(8); wait_m(12);
       dtx.reset_tracker(); drx.reset_tracker(); dtx.clear_results(); drx.clear_results();
-      rx_follow_tx = 0; dma_tx_ack = 0; dma_rx_ack = 0;
+      rx_follow_tx = 0; tx_follow_rx = 0; dma_tx_ack = 0; dma_rx_ack = 0;
     end
   endtask
   // unit configuration (frame, sync, clock, mask, watermark); control bits are written by the caller
@@ -340,6 +347,8 @@ module tb_i2s #(
   logic dma_en_tx = 0, dma_en_rx = 0;       // shadow of the DMA enable bits written by the tests
   `include "i2s_tests.svh"
   `include "i2s_feat.svh"
+  `include "i2s_lpbk_model.svh"
+  `include "i2s_start.svh"
   `include "i2s_cov.svh"
 
   // ---------------------------------------------------------------- DMA protocol checks (SVA-006)

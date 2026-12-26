@@ -4,7 +4,7 @@
 |---|---|
 | Document | `bug_report/vlsit_apb_i2s_rtl_change.md` |
 | IP | VLSIT APB I2S |
-| Top module and RTL baseline | `m_vlsit_apb_i2s_top`; version 1.0 for BUG-001 to BUG-009, commit `91dfab2` for BUG-010 to BUG-012 |
+| Top module and RTL baseline | `m_vlsit_apb_i2s_top`; version 1.0 for BUG-001 to BUG-009, commit `91dfab2` for BUG-010 to BUG-012, the working tree of 2026-12-26 for BUG-013 |
 | Version | 1.1 |
 | Date | 2026-12-25 |
 | Author | AI agent (Claude Opus 5.6) |
@@ -34,18 +34,19 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-010 | A quick disable and enable runs with an old configuration | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-011 | A frame sync is sent without its frame | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-012 | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-013 | False start of a frame when a unit is enabled | High | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 12 |
+| Bugs | 13 |
 | Critical | 1 |
-| High | 2 |
+| High | 3 |
 | Medium | 3 |
 | Low | 6 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 12 |
+| Engineer confirmed | 13 |
 | Closed | 12 |
 
 ## 3. Bugs
@@ -397,6 +398,35 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Date | 2026-12-25 |
 | Resolution | Corrected in commit `a4a365f`. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
 | Status | Closed |
+
+### BUG-013 False start of a frame when a unit is enabled
+
+| Field | Value |
+|---|---|
+| ID | BUG-013 |
+| Title | False start of a frame when a unit is enabled |
+| Source ID | rtl_ip_report.md#PD-013 |
+| Found on | 2026-12-26 |
+| Level | block |
+| Found by | TEST-033 after TEST-049 was added; probe judged by the serial device model `i2s_dev` |
+| Testcase | TEST-050, TEST-051 and TEST-033 with the four pin levels, default build. First seen with a probe in place of TEST-033. The first loopback probe gave the same result on version 1.1 (`0755517`) |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/bug13/cur.log:496` |
+| Reproduction | (a) Slave receiver, format 4, external master already running: set the enable bit while the frame sync is high. (b) `i_bclk_rx` and `i_ws_rx` high, shared clock or loopback: enable the receiver, then the transmitter. Script `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/scripts/q13b.sh` |
+| Symptom | (a) At 13 of 24 enable positions the words are not aligned to the frame in format 4, at 1 of 24 in formats 3 and 5, at none in formats 1 and 2. (b) All compared words are wrong in 58 of 400 cases; 8 of them are the known BUG-009 |
+| Expected | A slave waits in ARM for the active edge of the frame sync (state table of the frame engine, ENUM_ST_ARM; REQ-FUNC-019 for the shared clock). A level is not an edge |
+| Root-cause analysis | Two causes. **A**, `rtl/m_vlsit_i2s_frame.sv:801`: `reg_ws_lvl_d` samples the frame sync level also in OFF, with the source and the active level of the old configuration. The configuration load changes both, and `w_ws_edge` (`:499`) reads the change as an edge in the first cycle of ARM. **B**, `:478` and `:986`: when a master leaves OFF, its delayed frame sync still holds the 0 of the OFF state. For an active-low format a unit on the shared clock reads this as the active level |
+| Evidence | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/bug13/cur.log` and `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/bug13/fix.log`: with a trial correction of A and B 0 of 240 slave starts and 0 of 400 shared-clock cases are wrong. With A alone 6 of 120 shared-clock cases stay wrong. With the final tests: default build, seed 1: the old RTL fails 123 of 612 checks of group N (TEST-050, TEST-051) and 59 of 311 checks of group L (all in TEST-033); the corrected RTL fails none |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | High: a receiver that is enabled while the bus is running can deliver wrong samples in format 4, and loopback fails when the receive pins are high |
+| Proposed action | Fix RTL: changes E1 to E3 of plan version 5 (`rtl_ip_report.md`, section 8.15); TEST-050 and TEST-051 fail before and pass after |
+| Conclusion | The frame engine can take the change of its configuration for a frame sync edge. Three small changes in one file remove it, and injected bugs M52 to M54 show that each one is needed. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-26 |
+| Resolution | Corrected in the working tree (not committed yet; RTL hashes in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/rtl.sha256`). Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7d3/oldd2_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/old_L_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/full_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/full_L_s1.log`; complete regression passed. To close: enter the commit |
+| Status | Fixed - awaiting regression |
 
 ## 4. Closing rules
 

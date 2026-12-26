@@ -34,6 +34,7 @@ module m_vlsit_i2s_txfifo #(
   parameter logic [31:0] PARA_I2S_SYNC_DEPTH = 2,
   localparam logic [31:0] LPARA_PTR_W = $clog2(PARA_I2S_FIFO_DEPTH) + 32'd1,
   localparam logic [31:0] LPARA_CNT_W = 32'd12,
+  localparam logic [31:0] LPARA_LEV_W = $clog2(PARA_I2S_LINES * PARA_I2S_FIFO_DEPTH) + 32'd1,
   localparam logic [31:0] LPARA_WORD_W = 32'd32,
   localparam logic [31:0] LPARA_NLINE_W = 32'd3
 ) (
@@ -71,17 +72,22 @@ module m_vlsit_i2s_txfifo #(
   logic [PARA_I2S_LINES-1:0] w_empty_thr;
   logic [LPARA_PTR_W-1:0] w_empty_thr_val;
 
-  logic [LPARA_CNT_W-1:0] reg_wcnt;
-  logic [LPARA_CNT_W-1:0] w_wcnt_nxt;
+  logic [LPARA_LEV_W-1:0] reg_wcnt;
+  logic [LPARA_LEV_W-1:0] w_wcnt_nxt;
   logic w_wr_acc;
 
-  logic [LPARA_CNT_W-1:0] reg_pcnt;
-  logic [LPARA_CNT_W-1:0] w_pcnt_nxt;
-  logic [LPARA_CNT_W-1:0] reg_pgray;
-  logic [LPARA_CNT_W-1:0] w_pgray_nxt;
-  logic [LPARA_CNT_W-1:0] w_pgray_s;
-  logic [LPARA_CNT_W-1:0] w_pbin_s;
-  logic [LPARA_CNT_W-1:0] w_pop_words;
+  logic [LPARA_LEV_W-1:0] reg_pcnt;
+  logic [LPARA_LEV_W-1:0] w_pcnt_nxt;
+  logic [LPARA_LEV_W-1:0] reg_pgray;
+  logic [LPARA_LEV_W-1:0] w_pgray_nxt;
+  logic [LPARA_LEV_W-1:0] w_pgray_s;
+  logic [LPARA_LEV_W-1:0] w_pbin_s;
+  logic [LPARA_LEV_W-1:0] w_pop_words;
+  logic [LPARA_LEV_W-1:0] reg_pop_words;
+  logic [LPARA_LEV_W-1:0] reg_wcnt_inc;
+  logic [LPARA_LEV_W-1:0] w_wcnt_inc_nxt;
+  logic [LPARA_LEV_W-1:0] w_level_nxt;
+  logic [LPARA_LEV_W-1:0] reg_level;
 
   // Software reset of the line FIFOs: a registered active-low pulse, one cycle low per flush.
   always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_rst_n_sw
@@ -111,35 +117,70 @@ module m_vlsit_i2s_txfifo #(
   // Gray to binary conversion of the synchronized pop count: bit i is the XOR of Gray bits i up.
   always_comb begin : p_com_pbin_s
     w_pbin_s = '0;
-    for (int idx = 0; idx < LPARA_CNT_W; idx++) begin
+    for (int idx = 0; idx < LPARA_LEV_W; idx++) begin
       w_pbin_s[idx] = ^(w_pgray_s >> idx);
     end
   end
 
   // Words popped so far: the pop count times the number of enabled lines, truncated to the count
   // width.
-  assign w_pop_words = LPARA_CNT_W'(i_nline_apb * w_pbin_s);
+  assign w_pop_words = LPARA_LEV_W'(i_nline_apb * w_pbin_s);
+
+  // Popped words flop: cuts the path from the count crossing to the level (DEC-033). Control state,
+  // asynchronously reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_pop_words
+    if (!i_rst_n_apb)
+      reg_pop_words <= '0;
+    else
+      reg_pop_words <= w_pop_words;
+  end
 
   // Next write count: counts accepted writes; after a flush it is set to the popped words, so the
   // level is 0 (the pop count is stable when the flush has finished).
   always_comb begin : p_com_wcnt_nxt
-    w_wcnt_nxt = reg_wcnt;
-    if (w_busy_fall)
-      w_wcnt_nxt = w_pop_words;
-    else if (w_wr_acc)
-      w_wcnt_nxt = reg_wcnt + 1'b1;
+    w_wcnt_nxt     = reg_wcnt;
+    w_wcnt_inc_nxt = reg_wcnt_inc;
+    if (w_busy_fall) begin
+      w_wcnt_nxt     = reg_pop_words;
+      w_wcnt_inc_nxt = reg_pop_words + 1'b1;
+    end else if (w_wr_acc) begin
+      w_wcnt_nxt     = reg_wcnt_inc;
+      w_wcnt_inc_nxt = reg_wcnt_inc + 1'b1;
+    end
   end
 
-  // Write count flop: control state, asynchronously reset to 0.
+  // Write count flop and the flop of the count plus one, which keeps the increment out of the level
+  // path (DEC-033). Control state, asynchronously reset to 0 and 1.
   always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_wcnt
-    if (!i_rst_n_apb)
-      reg_wcnt <= '0;
-    else
-      reg_wcnt <= w_wcnt_nxt;
+    if (!i_rst_n_apb) begin
+      reg_wcnt     <= '0;
+      reg_wcnt_inc <= LPARA_LEV_W'(1'b1);
+    end else begin
+      reg_wcnt     <= w_wcnt_nxt;
+      reg_wcnt_inc <= w_wcnt_inc_nxt;
+    end
   end
 
-  // Level in words: writes minus popped words; 0 while a flush is running.
-  assign o_level = w_busy_any ? '0 : (reg_wcnt - w_pop_words);
+  // Next level in words: writes minus popped words, with the write of this cycle included, so the
+  // level is never late for a write (DEC-033); 0 while a flush is running and when it ends.
+  always_comb begin : p_com_level_nxt
+    w_level_nxt = reg_wcnt - reg_pop_words;
+    if (w_busy_any || w_busy_fall)
+      w_level_nxt = '0;
+    else if (w_wr_acc)
+      w_level_nxt = reg_wcnt_inc - reg_pop_words;
+  end
+
+  // Level flop: control state, asynchronously reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_level
+    if (!i_rst_n_apb)
+      reg_level <= '0;
+    else
+      reg_level <= w_level_nxt;
+  end
+
+  // Output mapping of the level: the counts have only the bits that the FIFO size needs.
+  assign o_level = LPARA_CNT_W'(reg_level);
 
   // Pop count and its Gray code in the master domain: one count per popped slot (all lines).
   assign w_pcnt_nxt  = i_pop_slot ? (reg_pcnt + 1'b1) : reg_pcnt;
@@ -163,7 +204,7 @@ module m_vlsit_i2s_txfifo #(
 
   // Crossing of the Gray pop count to the APB domain, reset to the Gray value 0.
   m_vlsit_afifo_sync #(
-    .PARA_AFIFO_SYNC_W       (LPARA_CNT_W),
+    .PARA_AFIFO_SYNC_W       (LPARA_LEV_W),
     .PARA_AFIFO_SYNC_RST_VAL (32'd0),
     .PARA_AFIFO_CELL_TYPE    (PARA_I2S_SYNC_DEPTH)
   ) u_sync_pgray (

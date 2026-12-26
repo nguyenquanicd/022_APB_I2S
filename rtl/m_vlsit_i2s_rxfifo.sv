@@ -35,6 +35,7 @@ module m_vlsit_i2s_rxfifo #(
   parameter logic [31:0] PARA_I2S_SYNC_DEPTH = 2,
   localparam logic [31:0] LPARA_PTR_W = $clog2(PARA_I2S_FIFO_DEPTH) + 32'd1,
   localparam logic [31:0] LPARA_CNT_W = 32'd12,
+  localparam logic [31:0] LPARA_LEV_W = $clog2(PARA_I2S_LINES * PARA_I2S_FIFO_DEPTH) + 32'd2,
   localparam logic [31:0] LPARA_WORD_W = 32'd32,
   localparam logic [31:0] LPARA_NLINE_W = 32'd3,
   localparam logic [31:0] LPARA_SYNC_TYPE = 32'd2
@@ -70,17 +71,22 @@ module m_vlsit_i2s_rxfifo #(
   logic [PARA_I2S_LINES-1:0] w_full_thr;
   logic [LPARA_PTR_W-1:0] w_full_thr_val;
 
-  logic [LPARA_CNT_W-1:0] reg_pcnt;
-  logic [LPARA_CNT_W-1:0] w_pcnt_nxt;
-  logic [LPARA_CNT_W-1:0] reg_pgray;
-  logic [LPARA_CNT_W-1:0] w_pgray_nxt;
-  logic [LPARA_CNT_W-1:0] w_pgray_s;
-  logic [LPARA_CNT_W-1:0] w_pbin_s;
-  logic [LPARA_CNT_W-1:0] w_push_words;
+  logic [LPARA_LEV_W-1:0] reg_pcnt;
+  logic [LPARA_LEV_W-1:0] w_pcnt_nxt;
+  logic [LPARA_LEV_W-1:0] reg_pgray;
+  logic [LPARA_LEV_W-1:0] w_pgray_nxt;
+  logic [LPARA_LEV_W-1:0] w_pgray_s;
+  logic [LPARA_LEV_W-1:0] w_pbin_s;
+  logic [LPARA_LEV_W-1:0] w_push_words;
+  logic [LPARA_LEV_W-1:0] reg_push_words;
+  logic [LPARA_LEV_W-1:0] w_level_nxt;
+  logic [LPARA_LEV_W-1:0] reg_level;
   logic w_push_acc;
 
-  logic [LPARA_CNT_W-1:0] reg_rcnt;
-  logic [LPARA_CNT_W-1:0] w_rcnt_nxt;
+  logic [LPARA_LEV_W-1:0] reg_rcnt;
+  logic [LPARA_LEV_W-1:0] w_rcnt_nxt;
+  logic [LPARA_LEV_W-1:0] reg_rcnt_inc;
+  logic [LPARA_LEV_W-1:0] w_rcnt_inc_nxt;
   logic w_rd_acc;
   logic w_flush_done_apb;
   logic reg_flush_done_d;
@@ -132,7 +138,7 @@ module m_vlsit_i2s_rxfifo #(
 
   // Crossing of the Gray push count to the APB domain, reset to the Gray value 0.
   m_vlsit_afifo_sync #(
-    .PARA_AFIFO_SYNC_W       (LPARA_CNT_W),
+    .PARA_AFIFO_SYNC_W       (LPARA_LEV_W),
     .PARA_AFIFO_SYNC_RST_VAL (32'd0),
     .PARA_AFIFO_CELL_TYPE    (PARA_I2S_SYNC_DEPTH)
   ) u_sync_pgray (
@@ -145,14 +151,23 @@ module m_vlsit_i2s_rxfifo #(
   // Gray to binary conversion of the synchronized push count: bit i is the XOR of Gray bits i up.
   always_comb begin : p_com_pbin_s
     w_pbin_s = '0;
-    for (int idx = 0; idx < LPARA_CNT_W; idx++) begin
+    for (int idx = 0; idx < LPARA_LEV_W; idx++) begin
       w_pbin_s[idx] = ^(w_pgray_s >> idx);
     end
   end
 
   // Words pushed so far: the push count times the number of enabled lines, truncated to the count
   // width.
-  assign w_push_words = LPARA_CNT_W'(i_nline_apb * w_pbin_s);
+  assign w_push_words = LPARA_LEV_W'(i_nline_apb * w_pbin_s);
+
+  // Pushed words flop: cuts the path from the count crossing to the level (DEC-033). Control state,
+  // asynchronously reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_push_words
+    if (!i_rst_n_apb)
+      reg_push_words <= '0;
+    else
+      reg_push_words <= w_push_words;
+  end
 
   // Accepted read: a line is read and it is not empty (the library empty flag includes the
   // software reset block). The read enable is one-hot.
@@ -161,19 +176,27 @@ module m_vlsit_i2s_rxfifo #(
   // Next pop count: counts accepted reads; one APB cycle after the flush-done pulse it is set to
   // the pushed words, so the level is 0 (the push count is stable by then).
   always_comb begin : p_com_rcnt_nxt
-    w_rcnt_nxt = reg_rcnt;
-    if (reg_flush_done_d)
-      w_rcnt_nxt = w_push_words;
-    else if (w_rd_acc)
-      w_rcnt_nxt = reg_rcnt + 1'b1;
+    w_rcnt_nxt     = reg_rcnt;
+    w_rcnt_inc_nxt = reg_rcnt_inc;
+    if (reg_flush_done_d) begin
+      w_rcnt_nxt     = reg_push_words;
+      w_rcnt_inc_nxt = reg_push_words + 1'b1;
+    end else if (w_rd_acc) begin
+      w_rcnt_nxt     = reg_rcnt_inc;
+      w_rcnt_inc_nxt = reg_rcnt_inc + 1'b1;
+    end
   end
 
-  // Pop count flop: control state, asynchronously reset to 0.
+  // Pop count flop and the flop of the count plus one, which keeps the increment out of the level
+  // path (DEC-033). Control state, asynchronously reset to 0 and 1.
   always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_rcnt
-    if (!i_rst_n_apb)
-      reg_rcnt <= '0;
-    else
-      reg_rcnt <= w_rcnt_nxt;
+    if (!i_rst_n_apb) begin
+      reg_rcnt     <= '0;
+      reg_rcnt_inc <= LPARA_LEV_W'(1'b1);
+    end else begin
+      reg_rcnt     <= w_rcnt_nxt;
+      reg_rcnt_inc <= w_rcnt_inc_nxt;
+    end
   end
 
   // Delayed flush-done pulse that triggers the re-baseline, asynchronously reset to 0.
@@ -184,8 +207,27 @@ module m_vlsit_i2s_rxfifo #(
       reg_flush_done_d <= w_flush_done_apb;
   end
 
-  // Level in words: pushed words minus popped words.
-  assign o_level = w_push_words - reg_rcnt;
+  // Next level in words: pushed words minus popped words, with the read of this cycle included, so
+  // the level is never late for a read (DEC-033); 0 when the count is rebased after a flush.
+  always_comb begin : p_com_level_nxt
+    w_level_nxt = reg_push_words - reg_rcnt;
+    if (reg_flush_done_d)
+      w_level_nxt = '0;
+    else if (w_rd_acc)
+      w_level_nxt = reg_push_words - reg_rcnt_inc;
+  end
+
+  // Level flop: control state, asynchronously reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_level
+    if (!i_rst_n_apb)
+      reg_level <= '0;
+    else
+      reg_level <= w_level_nxt;
+  end
+
+  // Output mapping of the level. A word can be read before its count has arrived here: the level is
+  // then negative for a moment (top bit 1) and reads 0.
+  assign o_level = reg_level[LPARA_LEV_W-1] ? '0 : LPARA_CNT_W'(reg_level);
 
   // Flush done pulse in the APB domain: it is sent one cycle later than the internal pulse so the
   // register logic sees the empty FIFO after the count is rebased.

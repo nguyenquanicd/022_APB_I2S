@@ -1230,6 +1230,9 @@ task automatic run_all(input string sel, input int wf);
 `ifdef GRP_J
     if (all || sel == "T047") t_large_slave();
 `endif
+`ifdef GRP_L
+    if (all || sel == "T048") t_scan_rst();
+`endif
 `ifdef GRP_J
     if (all || sel == "T028") t_mute();
 `endif
@@ -1244,6 +1247,10 @@ task automatic run_all(input string sel, input int wf);
 `endif
 `ifdef GRP_K
     if (all || sel == "T032") t_line();
+`endif
+`ifdef GRP_L
+    // before TEST-033 on purpose: its device leaves the receive pins high (BUG-013)
+    if (all || sel == "T049") t_level_fresh();
 `endif
 `ifdef GRP_L
     if (all || sel == "T033") t_lpbk();
@@ -1286,6 +1293,12 @@ task automatic run_all(input string sel, input int wf);
 `endif
 `ifdef GRP_H
     if (all || sel == "FLOW") t_integrated();
+`endif
+`ifdef GRP_N
+    if (all || sel == "T050") t_start_slave();
+`endif
+`ifdef GRP_N
+    if (all || sel == "T051") t_start_shared();
 `endif
   end
 endtask

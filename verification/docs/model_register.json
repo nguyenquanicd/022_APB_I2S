@@ -1,0 +1,110 @@
+{
+  "ip": "apb_i2s",
+  "spec_revision": "VLSIT_APB_I2S_HDS.md 1.1, working tree of 2026-12-26",
+  "rtl": ["rtl"],
+  "models": [
+    {
+      "id": "MDL-01",
+      "name": "Serial audio device: master or slave, source or capture, with 8 serial assertions",
+      "language": "SystemVerilog",
+      "origin": "self-written",
+      "sources": ["verification/env/legacy_tb/i2s_dev.sv"],
+      "derived_from": ["VLSIT_APB_I2S_HDS.md, REQ-FUNC-003 to REQ-FUNC-012 and section 10.3", "REF-006, Philips I2S bus specification"],
+      "requirements": ["REQ-FUNC-003", "REQ-FUNC-004", "REQ-FUNC-005", "REQ-FUNC-006", "REQ-FUNC-007", "REQ-FUNC-008", "REQ-FUNC-009", "REQ-FUNC-011", "REQ-FUNC-012", "REQ-FUNC-017", "REQ-FUNC-018", "REQ-FUNC-019"],
+      "qualification": "verification/env/legacy_tb/tb_i2s_dev_qual.sv, run with verificationqual.sh: hand-written I2S, left-justified, PCM short and PCM long frames accepted; shifted data and a short frame sync rejected"
+    },
+    {
+      "id": "MDL-02",
+      "name": "Loopback predictor: slot mask, data width, bit order and word order",
+      "language": "SystemVerilog",
+      "origin": "self-written",
+      "sources": ["verification/env/legacy_tb/i2s_lpbk_model.svh"],
+      "derived_from": ["VLSIT_APB_I2S_HDS.md, REQ-FUNC-003, REQ-FUNC-009, REQ-FUNC-011, REQ-FUNC-012 and REQ-FUNC-039"],
+      "requirements": ["REQ-FUNC-003", "REQ-FUNC-009", "REQ-FUNC-011", "REQ-FUNC-012", "REQ-FUNC-039"],
+      "qualification": "verification/env/legacy_tb/tb_i2s_dev_qual.sv, run with verificationqual.sh: four known answers calculated by hand"
+    },
+    {
+      "id": "MDL-03",
+      "name": "APB protocol and register access checker, 22 assertions",
+      "language": "SystemVerilog",
+      "origin": "self-written",
+      "sources": ["verification/env/legacy_tb/i2s_apb_chk.sv"],
+      "derived_from": ["Arm IHI 0024 issue D", "VLSIT_APB_I2S_HDS.md, REQ-IF-001 to REQ-IF-005"],
+      "requirements": ["REQ-IF-001", "REQ-IF-002", "REQ-IF-003", "REQ-IF-004", "REQ-IF-005"],
+      "qualification": "Injected bugs of the RTL only (verificationmutants.txt); no stand-alone qualification"
+    }
+  ],
+  "links": [
+    {
+      "id": "LNK-01",
+      "function": "Serial transmit, master and slave",
+      "dut": "dut (transmit unit)",
+      "peer": "dtx",
+      "peer_kind": "model",
+      "models": ["MDL-01"],
+      "compared": "Every captured word with the written word, its slot, line and frame; frame sync pattern and data edges",
+      "sampled_at": "i2s_dev dtx on the serial pins"
+    },
+    {
+      "id": "LNK-02",
+      "function": "Serial receive, master and slave",
+      "dut": "dut (receive unit)",
+      "peer": "drx",
+      "peer_kind": "model",
+      "models": ["MDL-01"],
+      "compared": "Every word read from the receive register with the word sent by the model, its slot, line and frame",
+      "sampled_at": "APB read data and i2s_dev drx on the serial pins"
+    },
+    {
+      "id": "LNK-03",
+      "function": "Shared clock between the units, both directions and group start (TEST-051)",
+      "dut": "dut (both units)",
+      "peer": "dtx and drx",
+      "peer_kind": "model",
+      "models": ["MDL-01"],
+      "compared": "Received and transmitted words, frame number and slot from the first frame on",
+      "sampled_at": "i2s_dev dtx and drx on the pins of the clock master"
+    },
+    {
+      "id": "LNK-04",
+      "function": "Internal loopback (TEST-033)",
+      "dut": "dut (both units)",
+      "peer": "none",
+      "peer_kind": "none",
+      "models": ["MDL-02"],
+      "compared": "Number, order and value of the received words with the prediction",
+      "sampled_at": "APB read data"
+    },
+    {
+      "id": "LNK-05",
+      "function": "APB slave interface",
+      "dut": "dut",
+      "peer": "APB requester tasks of tb_i2s",
+      "peer_kind": "bfm",
+      "models": ["MDL-03"],
+      "compared": "Protocol phases, ready, error response and read data stability",
+      "sampled_at": "i2s_apb_chk on the APB pins"
+    },
+    {
+      "id": "LNK-06",
+      "function": "DMA handshake. GAP: 6 assertions and directed tests, no separate model",
+      "dut": "dut",
+      "peer": "DMA controller tasks of tb_i2s",
+      "peer_kind": "bfm",
+      "models": [],
+      "compared": "Order of request, acknowledge and single (DMA-01 to DMA-06)",
+      "sampled_at": "tb_i2s on the DMA pins"
+    },
+    {
+      "id": "LNK-07",
+      "function": "Interrupts, status, FIFO level and register values. GAP: expected values are calculated inside each test, no separate model",
+      "dut": "dut",
+      "peer": "none",
+      "peer_kind": "none",
+      "models": [],
+      "compared": "Causes, enables, level and reset values (SB-02 to SB-12)",
+      "sampled_at": "APB read data and interrupt pins"
+    }
+  ],
+  "discrepancies": []
+}

@@ -381,6 +381,134 @@ task automatic t_large_slave();
   end
 endtask
 
+// ---------------------------------------------------------------- TEST-048 reset control in scan mode (DEC-032)
+// NO_SCAN (macro): the design has no scan mode input (version 1.1 at 0755517).
+task automatic t_scan_rst();
+  logic [31:0] v; bit ok_a, ok_m;
+  begin
+    begin_test("TEST-048 reset control in scan mode", "REQ-DFT-001 REQ-DFT-002 REQ-RESET-001");
+`ifndef NO_SCAN
+    // function mode: assertion at once, release only after clock edges
+    hw_reset();
+    @(posedge clk_apb); #1 rst_n_apb = 0; #1;
+    check(dut.w_rst_n_apb === 1'b0 && dut.w_rst_n_mclk === 1'b1, "function mode: the APB reset asserts at once, the other domain keeps running");
+    wait_apb(3); #1 rst_n_apb = 1; #1;
+    check(dut.w_rst_n_apb === 1'b0, "function mode: the APB reset is not released without a clock edge");
+    wait_apb(8); #1; check(dut.w_rst_n_apb === 1'b1, "function mode: the APB reset is released after clock edges");
+    @(posedge clk_mclk); #1 rst_n_mclk = 0; #1;
+    check(dut.w_rst_n_mclk === 1'b0 && dut.w_rst_n_apb === 1'b1, "function mode: the master reset asserts at once, the other domain keeps running");
+    wait_m(3); #1 rst_n_mclk = 1; #1;
+    check(dut.w_rst_n_mclk === 1'b0, "function mode: the master reset is not released without a clock edge");
+    wait_m(8); #1; check(dut.w_rst_n_mclk === 1'b1, "function mode: the master reset is released after clock edges");
+    // scan mode: each internal reset follows its own pin, without a clock edge in both directions
+    hw_reset(); ok_a = 1; ok_m = 1;
+    scan_mode = 1; #1;
+    check(dut.w_rst_n_apb === 1'b1 && dut.w_rst_n_mclk === 1'b1, "entry to scan mode with the reset pins high gives no reset");
+    for (int i = 0; i < 20; i++) begin
+      @(posedge clk_apb); #1 rst_n_apb = 0; #1 ok_a &= (dut.w_rst_n_apb === 1'b0) && (dut.w_rst_n_mclk === 1'b1);
+      #1 rst_n_apb = 1; #1 ok_a &= (dut.w_rst_n_apb === 1'b1) && (dut.w_rst_n_mclk === 1'b1);
+      @(posedge clk_mclk); #1 rst_n_mclk = 0; #1 ok_m &= (dut.w_rst_n_mclk === 1'b0) && (dut.w_rst_n_apb === 1'b1);
+      #1 rst_n_mclk = 1; #1 ok_m &= (dut.w_rst_n_mclk === 1'b1) && (dut.w_rst_n_apb === 1'b1);
+    end
+    check(ok_a, "scan mode: the APB reset follows its pin only, with no clock edge");
+    check(ok_m, "scan mode: the master reset follows its pin only, with no clock edge");
+    // the reset pin really resets the flops in scan mode
+    wr32(R_IEN, 32'h1); rd32(R_IEN, v); check(v == 32'h1, "a register holds its value in scan mode with the reset pins high");
+    @(posedge clk_apb); #1 rst_n_apb = 0; #2 rst_n_apb = 1; wait_apb(2);
+    rd32(R_IEN, v); check(v == 32'h0, "the reset pin clears a register in scan mode");
+    scan_mode = 0; hw_reset();
+    rd32(R_VERSION, v); check(v == EXP_VERSION, "function mode works after scan mode and a reset");
+`endif
+    end_test();
+  end
+endtask
+
+// ---------------------------------------------------------------- TEST-049 level and DMA request right after a transfer (DEC-033)
+// The level must contain every write and read of the APB side at once, so the DMA handshake never sees an old level.
+task automatic t_level_fresh();
+  logic [31:0] v; int bad, neg, n, tot; bit re;
+  begin
+    begin_test("TEST-049 level and DMA request right after a transfer", "REQ-FUNC-016 REQ-FUNC-028 INV-006");
+    tot = DEPTH * LINES;
+    if (TX_EN != 0) begin
+      hw_reset(); bad = 0;
+      cfg_unit(0, 1, 2, 16, 16, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 1);
+      for (int i = 1; i <= tot; i++) begin
+        wr32(U(0, R_DATA), i); rd32(U(0, R_STS), v);
+        if (v[27:16] != i || v[1] != 0 || v[2] != (i == tot)) bad++;
+      end
+      check(bad == 0, $sformatf("transmit: %0d wrong level or flag values right after a write", bad));
+      flush_unit(0); rd32(U(0, R_STS), v); check(v[27:16] == 0 && v[1], "transmit: level 0 when the flush has finished");
+      wr32(U(0, R_DATA), 1); rd32(U(0, R_STS), v); check(v[27:16] == 1, "transmit: level 1 after the first write behind a flush");
+      if (DMA_EN != 0) for (int d = 0; d < 6; d++) begin
+        // two words lift the level above the watermark of 1; the acknowledge falls d cycles after the last write
+        hw_reset(); wr32(U(0, R_FIFO), 1); dma_en_tx = 1; wr32(U(0, R_CTRL), 1 << C_DMA); wait_apb(8);
+        check(dma_tx_req, "transmit: request at level 0");
+        wr32(U(0, R_DATA), 1); #1 dma_tx_ack = 1; wait_apb(3); wr32(U(0, R_DATA), 2);
+        if (d > 0) wait_apb(d);
+        #1 dma_tx_ack = 0; re = 0;
+        repeat (24) begin @(posedge clk_apb); #1 re |= dma_tx_req; end
+        check(!re, $sformatf("transmit: no second request, acknowledge low %0d cycles after the last write", d));
+        dma_en_tx = 0; wr32(U(0, R_CTRL), 0); wait_apb(4);
+      end
+      if (DMA_EN != 0) begin
+        // the write of the last free word is in the level when the acknowledge falls: single shows no free word
+        hw_reset(); cfg_unit(0, 1, 2, 16, 16, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 1);
+        dma_en_tx = 1; wr32(U(0, R_CTRL), 1 << C_DMA); wait_apb(8);
+        for (int i = 1; i < tot; i++) wr32(U(0, R_DATA), i);
+        wait_apb(4); check(dma_tx_single, "transmit: single high with one free word");
+        #1 dma_tx_ack = 1; wait_apb(3); wr32(U(0, R_DATA), tot); dma_tx_ack = 0; re = 0;
+        repeat (8) begin @(posedge clk_apb); #1 re |= dma_tx_single; end
+        check(!re, "transmit: no single after the write of the last free word");
+        dma_en_tx = 0; wr32(U(0, R_CTRL), 0); wait_apb(4);
+      end
+    end
+    if (RX_EN != 0) begin
+      for (int d = 0; d < 6; d++) begin
+        hw_reset(); dev_cfg(1, 1, 2, 16, 16, 0, 1, 0, 1, 32'hFFFFFFFF);
+        drx.src_en = 1; drx.master = 1; drx.hp_ps = 16 * TM_PS;
+        for (int i = 0; i < 4 * tot; i++) drx.src_q.push_back(32'h100 + i);
+        cfg_unit(1, 1, 2, 16, 16, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 2);
+        unit_en(1, 0); wait_apb(20); drx.run = 1; n = 0; v = 0;
+        while (v[27:16] < 2 * LINES && n < 2000) begin wait_m(50); rd32(U(1, R_STS), v); n++; end
+        unit_dis(1); drx.run = 0; wait_apb(20); rd32(U(1, R_STS), v); n = v[27:16]; bad = 0;
+        check(n >= 2, $sformatf("receive: %0d words received", n));
+        if (DMA_EN != 0) begin dma_en_rx = 1; wr32(U(1, R_CTRL), 1 << C_DMA); wait_apb(8); check(dma_rx_req, "receive: request at or above the watermark"); end
+        while (n > 1) begin
+          if (n == 2 && DMA_EN != 0) begin #1 dma_rx_ack = 1; wait_apb(3); end
+          rd32(U(1, R_DATA), v); n--;
+          if (n > 1) begin rd32(U(1, R_STS), v); if (v[27:16] != n) bad++; end
+        end
+        if (d > 0) wait_apb(d);
+        #1 dma_rx_ack = 0; re = 0;
+        repeat (24) begin @(posedge clk_apb); #1 re |= dma_rx_req; end
+        check(bad == 0, $sformatf("receive: %0d wrong level values right after a read", bad));
+        check(!re, $sformatf("receive: no second request, acknowledge low %0d cycles after the last read", d));
+        if (DMA_EN != 0) begin
+          check(dma_rx_single, "receive: single high with one word left");
+          rd32(U(1, R_DATA), v); re = dma_rx_single;                     // read by software, acknowledge low
+          repeat (8) begin @(posedge clk_apb); #1 re |= dma_rx_single; end
+          check(!re, "receive: single low when the read of the last word has ended");
+        end
+        dma_en_rx = 0; wr32(U(1, R_CTRL), 0); wait_apb(4);
+      end
+      // reads that do not look at the flags: the level never shows a count that cannot exist
+      hw_reset(); dev_cfg(1, 1, 2, 16, 16, 0, 1, 0, 1, 32'hFFFFFFFF); neg = 0;
+      drx.src_en = 1; drx.master = 1; drx.hp_ps = 8 * TM_PS;
+      for (int i = 0; i < 400; i++) drx.src_q.push_back(32'h100 + i);
+      cfg_unit(1, 1, 2, 16, 16, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 3);
+      unit_en(1, 0); wait_apb(20); drx.run = 1;
+      fork
+        repeat (1500) rd32(U(1, R_DATA), v);
+        repeat (3000) begin @(posedge clk_apb); #1 if (dut.w_rx_level > 2 * LINES) neg++; end
+      join
+      check(neg == 0, $sformatf("receive: level out of range in %0d cycles while words are read without a check", neg));
+      unit_dis(1); drx.run = 0;
+    end
+    end_test();
+  end
+endtask
+
 // ---------------------------------------------------------------- TEST-028 mute (F-03)
 task automatic t_mute();
   int w, k, z, edges, bad; bit inz; logic [31:0] v;
@@ -607,29 +735,56 @@ task automatic t_line();
   end
 endtask
 
-// ---------------------------------------------------------------- TEST-033 loopback (F-07)
+/* ---------------------------------------------------------------- TEST-033 loopback (F-07)
+Priority 3. Purpose: the receiver gets the words of the transmitter inside the IP, whatever the level of the serial input pins is.
+Requirements: REQ-FUNC-003, REQ-FUNC-009, REQ-FUNC-011, REQ-FUNC-012, REQ-FUNC-019, REQ-FUNC-039; BUG-009 and BUG-013 inside the IP.
+Configuration: both units, PARA_I2S_MASTER_EN = 1, PARA_I2S_LPBK_EN = 1. Software flow: reset, configure both units, set the
+loopback bit, fill the transmit FIFO, enable the receiver, enable the transmitter, poll the level, read the words.
+Stimulus: case 0 I2S, 1 I2S with inverted clock, 2 TDM with 4 slots, 3 receive width 12 of 16, 4 TDM with slot masks; dividers 1 to 8
+(cases 3 and 4: 1 and 2); all four levels of the bit clock and frame sync pins; random words.
+Checks per case: L33-1 the number of words, L33-2 the words of the predictor (REQ-FUNC-003, 009, 011, 012), L33-3 no serial pin is driven
+(REQ-FUNC-039), L33-4 no sync error before the transmitter runs empty (it then stops: auto restart is off) (REQ-FUNC-022), L33-5 the first frame arrives (REQ-FUNC-001), L33-6 extra: sent and received words are equal
+(cases without masks and with equal widths). Deadline: 40,000 master clock cycles per case.
+Oracle: lpbk_predict (MDL-02), qualified by tb_i2s_dev_qual.sv. Defects: M52 to M54 and the loopback bugs of group L.
+Replay: verificationbuild.sh l --group=L ; Vtb_i2s +TEST=T033 +SEED=1. Waveform: WF-019 shows the same function. */
 task automatic t_lpbk();
-  int nw, bad, n0, n1, fmt, sl, k0; logic [31:0] v;
+  int nw, ne, bad, n0, n1, fmt, sl, dr, eq, se; int c [1:6]; logic [31:0] v, st, mt, mr; logic [31:0] txq [$], exq [$];
   begin
-    begin_test("TEST-033 internal loopback", "F-07");
+    begin_test("TEST-033 internal loopback", "F-07 BUG-009 BUG-013 REQ-FUNC-012 REQ-FUNC-039");
     if (TX_EN != 0 && RX_EN != 0 && MASTER_EN != 0 && LPBK_EN != 0)
-      for (int div = 1; div <= 8; div++) for (int c = 0; c < 3; c++) if (c != 2 || FMT_EXT_EN != 0) begin
-        feat_reset(0); fmt = (c == 2) ? 5 : 1; sl = (c == 2) ? 4 : 2;
-        cfg_unit(0, fmt, sl, 16, 16, 0, 0, 32'hFFFFFFFF, div, c == 1, 1, 0, 1, 4);
-        cfg_unit(1, fmt, sl, 16, 16, 0, 0, 32'hFFFFFFFF, div, c == 1, 1, 0, 1, 4);
-        wr32(R_GCTRL, 32'h100);
-        nw = (DEPTH / sl) * sl * LINES; if (nw > 16 * LINES) nw = 16 * LINES;
-        for (int i = 0; i < nw; i++) begin words[i] = rnd32() & 32'hFFFF; wr32(U(0, R_DATA), words[i]); end
-        n0 = n_oe_pin; n1 = n_sd_oe;
-        unit_en(1, 1 << C_SHR); wait_m(40); unit_en(0, 1 << C_ROLE);
-        v = 0; for (int t = 0; v[27:16] < nw && t < 400; t++) begin wait_m(100); rd32(U(1, R_STS), v); end
-        // Known defect BUG-009 (also in version 1.0): with divider 1, inverted clock and an active-low frame sync the
-        // first frame of a master has no visible activation edge, so a receiver starts with the second frame.
-        k0 = (div == 1 && c == 1) ? sl * LINES : 0;
-        if (k0 != 0) $display("   known defect BUG-009: case %0d div %0d is compared from the second frame", c, div);
-        bad = 0; for (int i = k0; i < nw; i++) begin rd32(U(1, R_DATA), v); if (v !== words[i]) bad++; end
-        check(bad == 0, $sformatf("case %0d div %0d: %0d of %0d words wrong", c, div, bad, nw));
-        check(n_oe_pin == n0 && n_sd_oe == n1, $sformatf("no serial pin is driven (%0d, %0d cycles)", n_oe_pin - n0, n_sd_oe - n1));
+      for (int cs = 0; cs < 5; cs++) for (int div = 1; div <= ((cs < 3) ? 8 : 2); div++) if ((cs != 2 && cs != 4) || FMT_EXT_EN != 0) begin
+        for (int i = 1; i <= 6; i++) c[i] = 0;
+        fmt = (cs == 2 || cs == 4) ? 5 : 1; sl = (cs == 2 || cs == 4) ? 4 : 2; dr = (cs == 3) ? 12 : 16;
+        mt = (cs == 4) ? 32'hB : 32'hFFFFFFFF; mr = (cs == 4) ? 32'hE : 32'hFFFFFFFF; eq = (cs < 3);
+        for (int lv = 0; lv < 4; lv++) begin
+          feat_reset(0);
+          dtx.master = 0; drx.master = 0; dtx.bclk_out = lv[1]; dtx.ws_out = lv[0]; drx.bclk_out = lv[1]; drx.ws_out = lv[0]; wait_m(10);
+          cfg_unit(0, fmt, sl, 16, 16, 0, 0, mt, div, cs == 1, 1, 0, 1, 4);
+          cfg_unit(1, fmt, sl, 16, dr, 0, 0, mr, div, cs == 1, 1, 0, 1, 4);
+          wr32(R_GCTRL, 32'h100);
+          ne = (cs == 4) ? 3 : sl; nw = (DEPTH / ne) * ne * LINES; if (nw > (16 / ne) * ne * LINES) nw = (16 / ne) * ne * LINES;
+          txq.delete(); for (int i = 0; i < nw; i++) begin v = 1 + rnd32() % 65535; txq.push_back(v); wr32(U(0, R_DATA), v); end
+          lpbk_predict(txq, exq, sl, 16, 16, dr, mt, mr, LINES); ne = exq.size();
+          n0 = n_oe_pin; n1 = n_sd_oe;
+          unit_en(1, 1 << C_SHR); wait_m(40); unit_en(0, 1 << C_ROLE);
+          st = 0; se = 0; for (int t = 0; st[27:16] < ne && t < 4000; t++) begin rd32(R_IRAW, v); if (v[I_SYNC] && !v[I_TXUND]) se = 1; rd32(U(1, R_STS), st); end
+          if (st[27:16] < ne) c[1]++;
+          rd32(R_IRAW, v); if (se != 0 || (v[I_SYNC] && !v[I_TXUND])) c[4]++;
+          bad = 0;
+          for (int i = 0; i < ne; i++) begin
+            rd32(U(1, R_DATA), v);
+            if (v !== exq[i]) begin c[2]++; if (i < sl * LINES) bad++; end
+            if (eq != 0 && v !== txq[i]) c[6]++;
+          end
+          if (bad != 0) c[5]++;
+          if (n_oe_pin != n0 || n_sd_oe != n1) c[3]++;
+        end
+        check(c[1] == 0, $sformatf("L33-1 case %0d div %0d: words missing at %0d of 4 pin levels", cs, div, c[1]));
+        check(c[2] == 0, $sformatf("L33-2 case %0d div %0d: %0d words differ from the predictor", cs, div, c[2]));
+        check(c[3] == 0, $sformatf("L33-3 case %0d div %0d: a serial pin is driven at %0d of 4 pin levels", cs, div, c[3]));
+        check(c[4] == 0, $sformatf("L33-4 case %0d div %0d: sync error at %0d of 4 pin levels", cs, div, c[4]));
+        check(c[5] == 0, $sformatf("L33-5 case %0d div %0d: first frame wrong at %0d of 4 pin levels", cs, div, c[5]));
+        if (eq != 0) check(c[6] == 0, $sformatf("L33-6 case %0d div %0d: %0d received words differ from the sent words", cs, div, c[6]));
       end
     end_test();
   end
