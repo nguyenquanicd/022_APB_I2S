@@ -5,6 +5,7 @@
 #   quick      three metastability seeds and the synthesis branch of the full configuration
 #   regress    quick plus the configuration matrix and the illegal builds (logs/summary.txt)
 #   illegal    TEST-036 only
+#   adi        convert the I2S controller of Analog Devices for TEST-058 (needs GHDL and ADI_I2S_DIR)
 #   wf         the 21 waveform scenarios and the comparison with the figures (waveforms_sim)
 #   cov        build with coverage, three seeds, merged report (logs/coverage_report.md)
 #   qual       known answers for the verification models, without the design (logs/qual.log)
@@ -16,10 +17,10 @@ PY        ?= python3
 VERILATOR ?= verilator
 VCOV      ?= verilator_coverage
 I2S_OUT   ?= $(CURDIR)
-GRPS      ?= A B C D E F G H I J K L M N
+GRPS      ?= A B C D E F G H I J K L M N O P
 export PY VERILATOR I2S_OUT GRPS
 
-.PHONY: quick regress illegal qual wf cov mutants clean
+.PHONY: quick regress illegal qual adi wf cov mutants clean
 
 quick:
 	$(SH) ./verificationregress.sh quick
@@ -32,6 +33,9 @@ illegal:
 
 qual:
 	$(SH) ./verificationqual.sh
+
+adi:
+	$(SH) ./verificationadi.sh
 
 wf:
 	$(SH) ./verificationrun_wf.sh

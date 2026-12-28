@@ -1,0 +1,46 @@
+{
+ "signal": [
+  {
+   "name": "i_apb_psel",
+   "wave": "1..........................................................."
+  },
+  {
+   "name": "i_apb_penable",
+   "wave": "01.01.01.01.01.01.01.01.01.01.01.01.01.01.01.01.01.01.01.01."
+  },
+  {
+   "name": "w_rx_rd_ev",
+   "wave": "010.10.10.10.10.10.10.10.10.10.10.10.10.10.10.10.10.10.10.10"
+  },
+  {
+   "name": "w_rx_acc (accepted read)",
+   "wave": "0..................10......................................."
+  },
+  {
+   "name": "reg_rx_pop",
+   "wave": "0...................10......................................"
+  },
+  {
+   "name": "o_rx_empty",
+   "wave": "1..........................................................."
+  },
+  {
+   "name": "o_level",
+   "wave": "=...................==......................................",
+   "data": [
+    "0",
+    "1",
+    "0"
+   ]
+  }
+ ],
+ "head": {
+  "text": "TEST-052 reads of an almost empty receive FIFO"
+ },
+ "foot": {
+  "text": "Cell = one APB clock cycle. Software reads without a look at the flags. Only a read that finds a word is accepted, and its word leaves the FIFO one cycle later (DEC-035). The word can be read one cycle before the level shows it, because the level follows later (DEC-033)."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

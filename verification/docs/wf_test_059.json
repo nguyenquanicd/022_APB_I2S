@@ -1,0 +1,41 @@
+{
+ "signal": [
+  {
+   "name": "bit clock at the pin",
+   "wave": "1......0...........1...........0...........1...........0...........1.."
+  },
+  {
+   "name": "frame sync at the pin",
+   "wave": "1.................0..................................................."
+  },
+  {
+   "name": "w_tick_l (launch edge)",
+   "wave": "0........10......................10......................10..........."
+  },
+  {
+   "name": "w_ws_edge",
+   "wave": "0...................10................................................"
+  },
+  {
+   "name": "w_late_s",
+   "wave": "0...................10................................................"
+  },
+  {
+   "name": "receive unit: state",
+   "wave": "=....................=................................................",
+   "data": [
+    "ARM",
+    "RUN"
+   ]
+  }
+ ],
+ "head": {
+  "text": "TEST-059 slave start, frame sync 45 % of the bit clock period after the launch edge"
+ },
+ "foot": {
+  "text": "Cell = one master clock cycle, bit clock ratio 24, I2S format. The frame sync changes shortly before the sample edge. The start at w_ws_edge belongs to the bit of the last launch edge, so the data begin one bit clock after that launch edge."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

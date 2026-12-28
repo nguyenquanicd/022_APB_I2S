@@ -52,12 +52,12 @@
 <polyline points="954.0,51.0 954.0,33.0 972.0,33.0 972.0,51.0 990.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="990.0,51.0 990.0,33.0 1008.0,33.0 1008.0,51.0 1026.0,51.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <text x="154" y="79" font-size="12" text-anchor="end">w_rx_level</text>
-<polygon points="166.0,63.0 194.0,63.0 198.0,72.0 194.0,81.0 166.0,81.0 162.0,72.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
-<text x="180.0" y="76.0" text-anchor="middle" font-size="11">3</text>
-<polygon points="202.0,63.0 626.0,63.0 630.0,72.0 626.0,81.0 202.0,81.0 198.0,72.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
-<text x="414.0" y="76.0" text-anchor="middle" font-size="11">2</text>
-<polygon points="634.0,63.0 1022.0,63.0 1026.0,72.0 1022.0,81.0 634.0,81.0 630.0,72.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
-<text x="828.0" y="76.0" text-anchor="middle" font-size="11">1</text>
+<polygon points="166.0,63.0 230.0,63.0 234.0,72.0 230.0,81.0 166.0,81.0 162.0,72.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="198.0" y="76.0" text-anchor="middle" font-size="11">3</text>
+<polygon points="238.0,63.0 662.0,63.0 666.0,72.0 662.0,81.0 238.0,81.0 234.0,72.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="450.0" y="76.0" text-anchor="middle" font-size="11">2</text>
+<polygon points="670.0,63.0 1022.0,63.0 1026.0,72.0 1022.0,81.0 670.0,81.0 666.0,72.0" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="846.0" y="76.0" text-anchor="middle" font-size="11">1</text>
 <text x="154" y="109" font-size="12" text-anchor="end">o_dma_rx_req</text>
 <polyline points="162.0,111.0 198.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="198.0,111.0 234.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>

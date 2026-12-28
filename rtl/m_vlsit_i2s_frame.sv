@@ -257,7 +257,6 @@ module m_vlsit_i2s_frame #(
   logic w_tick_s_s;
   logic w_tick_l;
   logic w_tick_s_sel;
-  logic reg_tick_l_d;
   logic [LPARA_PIPE_W-1:0] reg_tsmp_pipe;
   logic [LPARA_PIPE_W-1:0] reg_bclk_pipe;
   logic [LPARA_PIPE_W-1:0] reg_ws_pipe;
@@ -460,19 +459,17 @@ module m_vlsit_i2s_frame #(
   end
 
   // Clock history and delay pipelines (control state, reset to 0): the source clock for the edge
-  // detector, the previous launch tick, and the delayed sample tick, bit clock and frame sync of
-  // a master, aligned with the synchronized data inputs.
+  // detector, and the delayed sample tick, bit clock and frame sync of a master, aligned with the
+  // synchronized data inputs.
   always_ff @(posedge i_clk_mclk, negedge i_rst_n_mclk) begin : p_ff_pipe
     if (!i_rst_n_mclk) begin
       reg_src_bclk_d <= 1'b0;
-      reg_tick_l_d   <= 1'b0;
       reg_tsmp_pipe  <= '0;
       reg_bclk_pipe  <= '0;
       reg_ws_pipe    <= '0;
       reg_ctx_pipe   <= '0;
     end else begin
       reg_src_bclk_d <= w_src_bclk;
-      reg_tick_l_d   <= w_tick_l;
       reg_tsmp_pipe  <= {reg_tsmp_pipe[LPARA_PIPE_W-2:0], w_tick_s_m};
       reg_bclk_pipe  <= {reg_bclk_pipe[LPARA_PIPE_W-2:0], reg_mbclk};
       // Inactive level in ARM: the 0 of the OFF state is not seen as a frame sync.
@@ -541,13 +538,14 @@ module m_vlsit_i2s_frame #(
   assign w_err_pend   = reg_rec & ~reg_auto;
   assign w_go_now     = i_en & w_ready_ok & ~w_err_pend;
 
-  // Start of a frame: a master at a launch tick, a slave at the active edge of the frame sync
-  // (with the launch tick of the same bit; one cycle of skew is tolerated).
+  // Start of a frame: a master at a launch tick, a slave at the active edge of the frame sync. The
+  // edge may come after the launch edge as long as the bit clock keeps its launch level (BUG-014);
+  // an edge before the launch edge is held in reg_ws_pend until the launch tick.
   assign w_start_m = w_master & w_tick_l & w_go_now;
   assign w_start_s = ~w_master & i_en & w_ready_ok &
                      (reg_fsm_frame_current_state == ENUM_ST_ARM) &
-                     ((w_ws_edge & (w_tick_l | reg_tick_l_d)) | (reg_ws_pend & w_tick_l));
-  // A slave start by the frame sync edge alone, one cycle after its tick.
+                     ((w_ws_edge & (w_src_bclk == reg_bpol)) | (reg_ws_pend & w_tick_l));
+  // A slave start by the frame sync edge alone, after the tick of its bit.
   assign w_late_s  = w_start_s & ~w_tick_l;
 
   // Launch event: a tick, or a slave start by the frame sync edge alone.
@@ -904,7 +902,7 @@ module m_vlsit_i2s_frame #(
       reg_win_open_d <= w_win_open;
       if (w_tick_l || (reg_fsm_frame_current_state != ENUM_ST_ARM))
         reg_ws_pend <= 1'b0;
-      else if (w_ws_edge)
+      else if (w_ws_edge && (w_src_bclk != reg_bpol))
         reg_ws_pend <= 1'b1;
       if (w_started) begin
         reg_act_win  <= ~w_master;

@@ -84,3 +84,14 @@ This is the same estimate as in section 2, not timing sign-off. The master clock
 - The new tests found an older defect, BUG-013. Plan version 5 corrects it (`rtl_ip_report.md`, section 9.6).
 
 Details: `rtl_ip_report.md`, section 9.5.
+
+**Update of 2026-12-27 (plan version 6, DEC-035).** The path of the largest build is cut inside this IP; the shared FIFO is not changed. Same kind of estimate, worst path of the APB clock:
+
+| Build | Method | Version 1.1 | Plan version 6 | Limit 1,667 ps |
+|---|---|---|---|---|
+| Default | APB logic mapped for its own clock | 1,291 ps, 16 cells | 1,285 ps, 16 cells | Met |
+| Largest | APB logic mapped for its own clock | 1,759 ps, 29 cells | 1,624 ps, 23 cells | Met, 43 ps left |
+| Default | Whole design mapped at once | 1,390 ps, 20 cells | 1,527 ps, 18 cells | Met |
+| Largest | Whole design mapped at once | 1,819 ps, 31 cells | 1,705 ps, 26 cells | **38 ps over** |
+
+The goal of 15 cells is still not met. The result is near the limit and depends on the mapping, so only a synthesis with the project library can decide it. Details: `rtl_ip_report.md`, section 9.7.

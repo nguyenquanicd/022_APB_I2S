@@ -1,0 +1,37 @@
+{
+ "signal": [
+  {
+   "name": "frame sync",
+   "wave": "0.......10..............................10..............................10.."
+  },
+  {
+   "name": "IP output enable",
+   "wave": "x0......1.......0.......1.......0.......1.......0.......1.......0.......1..."
+  },
+  {
+   "name": "codec 1 output enable",
+   "wave": "x0......................................1.......0.......................1..."
+  },
+  {
+   "name": "codec 2 output enable",
+   "wave": "x0......................................................1.......0..........."
+  },
+  {
+   "name": "transmit unit: state",
+   "wave": "=.......=...................................................................",
+   "data": [
+    "OFF",
+    "RUN"
+   ]
+  }
+ ],
+ "head": {
+  "text": "TEST-054 two codecs on a TDM bus of 256 clocks"
+ },
+ "foot": {
+  "text": "Cell = 8 bit clocks. Each codec has 64 clocks of the frame. The two codecs never drive the line in the same clock, and the IP releases its line in the slots that no codec takes."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

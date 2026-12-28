@@ -15,7 +15,8 @@
  *                library FIFO; o_flush_done pulses when the reset has finished. The write enable of
  *                the lines is one-hot. A disabled line takes no words and is not looked at: the
  *                level counts the enabled lines only.
- * Decisions    : DEC-002, DEC-008, DEC-014, DEC-015, ASM-015, REQ-FUNC-013, REQ-FUNC-030, MEM-001
+ * Decisions    : DEC-002, DEC-008, DEC-014, DEC-015, DEC-035, ASM-015, REQ-FUNC-013,
+ *                REQ-FUNC-030, MEM-001
  */
 `timescale 1ns/1ps
 
@@ -82,10 +83,13 @@ module m_vlsit_i2s_txfifo #(
   logic [LPARA_LEV_W-1:0] w_pgray_nxt;
   logic [LPARA_LEV_W-1:0] w_pgray_s;
   logic [LPARA_LEV_W-1:0] w_pbin_s;
+  logic [LPARA_LEV_W-1:0] reg_pbin;
   logic [LPARA_LEV_W-1:0] w_pop_words;
   logic [LPARA_LEV_W-1:0] reg_pop_words;
   logic [LPARA_LEV_W-1:0] reg_wcnt_inc;
   logic [LPARA_LEV_W-1:0] w_wcnt_inc_nxt;
+  logic [LPARA_LEV_W-1:0] w_level_keep;
+  logic [LPARA_LEV_W-1:0] w_level_push;
   logic [LPARA_LEV_W-1:0] w_level_nxt;
   logic [LPARA_LEV_W-1:0] reg_level;
 
@@ -122,9 +126,18 @@ module m_vlsit_i2s_txfifo #(
     end
   end
 
+  // Binary pop count flop: cuts the path from the Gray conversion to the multiplication
+  // (DEC-035). Control state, asynchronously reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_pbin
+    if (!i_rst_n_apb)
+      reg_pbin <= '0;
+    else
+      reg_pbin <= w_pbin_s;
+  end
+
   // Words popped so far: the pop count times the number of enabled lines, truncated to the count
   // width.
-  assign w_pop_words = LPARA_LEV_W'(i_nline_apb * w_pbin_s);
+  assign w_pop_words = LPARA_LEV_W'(i_nline_apb * reg_pbin);
 
   // Popped words flop: cuts the path from the count crossing to the level (DEC-033). Control state,
   // asynchronously reset to 0.
@@ -161,14 +174,18 @@ module m_vlsit_i2s_txfifo #(
     end
   end
 
+  // Both possible levels are calculated at the same time and the write selects one (DEC-035).
+  assign w_level_keep = reg_wcnt - reg_pop_words;
+  assign w_level_push = reg_wcnt_inc - reg_pop_words;
+
   // Next level in words: writes minus popped words, with the write of this cycle included, so the
   // level is never late for a write (DEC-033); 0 while a flush is running and when it ends.
   always_comb begin : p_com_level_nxt
-    w_level_nxt = reg_wcnt - reg_pop_words;
+    w_level_nxt = w_level_keep;
     if (w_busy_any || w_busy_fall)
       w_level_nxt = '0;
     else if (w_wr_acc)
-      w_level_nxt = reg_wcnt_inc - reg_pop_words;
+      w_level_nxt = w_level_push;
   end
 
   // Level flop: control state, asynchronously reset to 0.

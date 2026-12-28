@@ -1,0 +1,60 @@
+{
+ "signal": [
+  {
+   "name": "frame sync (LRCK)",
+   "wave": "1010101010101010101010101010101010101010101010101010101010101010"
+  },
+  {
+   "name": "transmit FIFO level",
+   "wave": "=........================.......................==..............",
+   "data": [
+    "16",
+    "15",
+    "14",
+    "13",
+    "12",
+    "11",
+    "10",
+    "9",
+    "8",
+    "7",
+    "6",
+    "5",
+    "4",
+    "3",
+    "2",
+    "1",
+    "0",
+    "5",
+    "16"
+   ]
+  },
+  {
+   "name": "converter plays",
+   "wave": "1..............................................................."
+  },
+  {
+   "name": "mutes of the converter",
+   "wave": "=...............................................................",
+   "data": [
+    "0"
+   ]
+  },
+  {
+   "name": "transmit unit: state",
+   "wave": "=...............................................................",
+   "data": [
+    "RUN"
+   ]
+  }
+ ],
+ "head": {
+  "text": "TEST-056 converter PCM5102A, underrun with automatic restart"
+ },
+ "foot": {
+  "text": "Cell = half a frame (16 bit clocks). The FIFO runs empty; the IP sends frames of zeros with the same clocks, so the converter does not mute and plays the next words."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

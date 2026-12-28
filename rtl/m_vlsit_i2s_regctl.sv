@@ -8,15 +8,16 @@
  *                generated CSR into FIFO actions: a write event of the transmit data register
  *                pushes the word into the next line FIFO (one cycle later, when the CSR data field
  *                is loaded), and a read event of the receive data register pops the word of the
- *                next line FIFO in the same cycle, in which the CSR samples the head word. Lines
- *                are served in fixed order, line 0 first. It also runs the flush and soft reset of
- *                each unit and of both units: one request pulse, then it waits for the flush-done
- *                pulse of the FIFO and clears the self-clearing bits through the hardware-clear
- *                ports of the CSR. It builds the empty and full flags and the masked level of each
- *                unit. Disabled lines are left out of the word order and of the capacity; a write
- *                to a line enable register flushes the FIFO of its unit.
- * Decisions    : DEC-002, ASM-005, ASM-019, REQ-FUNC-025, REQ-FUNC-030, REQ-IF-008, REQ-REG-006,
- *                OP-011, OP-015
+ *                next line FIFO; the CSR samples the head word in the cycle of the event, and the
+ *                FIFO drops it one cycle later. Lines are served in fixed order, line 0 first. It
+ *                also runs the flush and soft reset of each unit and of both units: one request
+ *                pulse, then it waits for the flush-done pulse of the FIFO and clears the
+ *                self-clearing bits through the hardware-clear ports of the CSR. It builds the
+ *                empty and full flags and the masked level of each unit. Disabled lines are left
+ *                out of the word order and of the capacity; a write to a line enable register
+ *                flushes the FIFO of its unit.
+ * Decisions    : DEC-002, DEC-035, ASM-005, ASM-019, REQ-FUNC-025, REQ-FUNC-030, REQ-IF-008,
+ *                REQ-REG-006, OP-011, OP-015
  */
 `timescale 1ns/1ps
 
@@ -133,12 +134,15 @@ module m_vlsit_i2s_regctl #(
   logic [LPARA_LINE_W-1:0] w_rx_line_nxt;
   logic w_tx_acc;
   logic w_rx_acc;
+  logic reg_rx_pop;
   logic [LPARA_LINE_W-1:0] w_tx_line_sel;
+  logic [LPARA_LINE_W-1:0] reg_tx_line_sel;
   logic [LPARA_MAX_LINES-1:0] w_tx_line_up;
   logic [LPARA_MAX_LINES-1:0] w_rx_line_up;
   logic [LPARA_MAX_LINES-1:0] w_tx_line_cand;
   logic [LPARA_MAX_LINES-1:0] w_rx_line_cand;
   logic [LPARA_LINE_W-1:0] w_rx_line_sel;
+  logic [LPARA_LINE_W-1:0] reg_rx_line_sel;
   logic w_tx_line_ev;
   logic w_rx_line_ev;
   logic reg_tx_line_req;
@@ -203,6 +207,7 @@ module m_vlsit_i2s_regctl #(
   assign w_rx_line_up   = i_rx_line & ({LPARA_MAX_LINES{1'b1}} << reg_rx_line);
   assign w_tx_line_cand = (|w_tx_line_up) ? w_tx_line_up : i_tx_line;
   assign w_rx_line_cand = (|w_rx_line_up) ? w_rx_line_up : i_rx_line;
+  // Line selection: the lowest enabled line from the line pointer on, else the lowest enabled line.
   always_comb begin : p_com_line_sel
     w_tx_line_sel = '0;
     w_rx_line_sel = '0;
@@ -216,12 +221,25 @@ module m_vlsit_i2s_regctl #(
     end
   end
 
+  // Line selection flops: they cut the path from the line pointers and line enables to the FIFOs
+  // (DEC-035). The selection changes only after an access or a write of the line register, and the
+  // next access is at least 3 cycles later. Control state, asynchronously reset to line 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_line_sel
+    if (!i_rst_n_apb) begin
+      reg_tx_line_sel <= '0;
+      reg_rx_line_sel <= '0;
+    end else begin
+      reg_tx_line_sel <= w_tx_line_sel;
+      reg_rx_line_sel <= w_rx_line_sel;
+    end
+  end
+
   // Line enables: one-hot, the line that holds the next word in the fixed order. Without an enabled
   // line the word is dropped.
   always_comb begin : p_com_tx_wr_en
     o_tx_wr_en = '0;
     for (int idx = 0; idx < PARA_I2S_TX_LINES; idx++) begin
-      o_tx_wr_en[idx] = reg_tx_push & i_tx_line[idx] & (w_tx_line_sel == LPARA_LINE_W'(idx));
+      o_tx_wr_en[idx] = reg_tx_push & i_tx_line[idx] & (reg_tx_line_sel == LPARA_LINE_W'(idx));
     end
   end
 
@@ -229,7 +247,7 @@ module m_vlsit_i2s_regctl #(
   always_comb begin : p_com_rx_rd_en
     o_rx_rd_en = '0;
     for (int idx = 0; idx < PARA_I2S_RX_LINES; idx++) begin
-      o_rx_rd_en[idx] = w_rx_rd_ev & i_rx_line[idx] & (w_rx_line_sel == LPARA_LINE_W'(idx));
+      o_rx_rd_en[idx] = w_rx_rd_ev & i_rx_line[idx] & (reg_rx_line_sel == LPARA_LINE_W'(idx));
     end
   end
 
@@ -238,7 +256,7 @@ module m_vlsit_i2s_regctl #(
   always_comb begin : p_com_rx_data
     o_rx_data = '0;
     for (int idx = 0; idx < PARA_I2S_RX_LINES; idx++) begin
-      if (i_rx_line[idx] && (w_rx_line_sel == LPARA_LINE_W'(idx)))
+      if (i_rx_line[idx] && (reg_rx_line_sel == LPARA_LINE_W'(idx)))
         o_rx_data = i_rx_rdata[idx*LPARA_WORD_W +: LPARA_WORD_W] &
                     {LPARA_WORD_W{~i_rx_empty[idx] & ~w_rx_hold}};
     end
@@ -258,6 +276,15 @@ module m_vlsit_i2s_regctl #(
     end
   end
 
+  // Pending pop flop: the accepted read of the last cycle, whose word is still counted in the level
+  // of the FIFO (DEC-035). Control state, asynchronously reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_rx_pop
+    if (!i_rst_n_apb)
+      reg_rx_pop <= 1'b0;
+    else
+      reg_rx_pop <= w_rx_acc;
+  end
+
   // Next line pointers: rotate after an accepted word, restart at line 0 when a flush finishes.
   always_comb begin : p_com_line_nxt
     w_tx_line_nxt = reg_tx_line;
@@ -265,13 +292,13 @@ module m_vlsit_i2s_regctl #(
     if (i_tx_flush_done)
       w_tx_line_nxt = '0;
     else if (w_tx_acc)
-      w_tx_line_nxt = (w_tx_line_sel == LPARA_LINE_W'(PARA_I2S_TX_LINES - 32'd1)) ? '0 :
-                      (w_tx_line_sel + 1'b1);
+      w_tx_line_nxt = (reg_tx_line_sel == LPARA_LINE_W'(PARA_I2S_TX_LINES - 32'd1)) ? '0 :
+                      (reg_tx_line_sel + 1'b1);
     if (i_rx_flush_done)
       w_rx_line_nxt = '0;
     else if (w_rx_acc)
-      w_rx_line_nxt = (w_rx_line_sel == LPARA_LINE_W'(PARA_I2S_RX_LINES - 32'd1)) ? '0 :
-                      (w_rx_line_sel + 1'b1);
+      w_rx_line_nxt = (reg_rx_line_sel == LPARA_LINE_W'(PARA_I2S_RX_LINES - 32'd1)) ? '0 :
+                      (reg_rx_line_sel + 1'b1);
   end
 
   // Line pointer flops: control state, asynchronously reset to 0.
@@ -370,9 +397,13 @@ module m_vlsit_i2s_regctl #(
   // Watermark conditions: the transmit cause is active while the level is at or below the
   // watermark, the receive cause while it is at or above it (REQ-FUNC-016). Busy is high from the
   // enable until the engine has stopped, and while a flush or soft reset is pending, so software
-  // can poll it to know when the FIFO accepts words again (ASM-019).
+  // can poll it to know when the FIFO accepts words again (ASM-019). A pending pop makes the
+  // receive level one word too high, which the receive condition and the empty flag take into
+  // account, so the DMA request and the single output fall as early as without the delay (DEC-035).
   assign o_tx_wm_cond = (PARA_I2S_TX_EN != 32'd0) & (o_tx_level <= i_tx_wm);
-  assign o_rx_wm_cond = (PARA_I2S_RX_EN != 32'd0) & (o_rx_level >= i_rx_wm);
+  assign o_rx_wm_cond = (PARA_I2S_RX_EN != 32'd0) &
+                        (reg_rx_pop ? ((o_rx_level > i_rx_wm) | (i_rx_wm == '0)) :
+                         (o_rx_level >= i_rx_wm));
   assign o_tx_busy    = (PARA_I2S_TX_EN != 32'd0) & (i_tx_en | i_tx_busy_s | w_tx_hold);
   assign o_rx_busy    = (PARA_I2S_RX_EN != 32'd0) & (i_rx_en | i_rx_busy_s | w_rx_hold);
 
@@ -381,7 +412,7 @@ module m_vlsit_i2s_regctl #(
   assign o_tx_empty = (o_tx_level == '0);
   assign o_tx_full  = (o_tx_level >= LPARA_LVL_W'(o_tx_nline * PARA_I2S_FIFO_DEPTH));
   assign o_rx_level = w_rx_hold ? '0 : i_rx_level;
-  assign o_rx_empty = (o_rx_level == '0);
+  assign o_rx_empty = (o_rx_level == '0) | (reg_rx_pop & (o_rx_level == LPARA_LVL_W'(1'b1)));
   assign o_rx_full  = (o_rx_level >= LPARA_LVL_W'(o_rx_nline * PARA_I2S_FIFO_DEPTH));
 
 endmodule

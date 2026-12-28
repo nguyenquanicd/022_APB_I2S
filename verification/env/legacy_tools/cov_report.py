@@ -18,7 +18,7 @@ for raw in open(path, encoding="latin-1"):
 
 def group(fn):
     n = fn.replace("\\", "/")
-    if "/tb/" in n or "legacy_tb/" in n or n.endswith((".svh", "tb_i2s.sv")) or "i2s_dev" in n or "i2s_apb_chk" in n: return "testbench"
+    if "/tb/" in n or "legacy_tb/" in n or "adi_i2s" in n or n.endswith((".svh", "tb_i2s.sv")) or "i2s_dev" in n or "i2s_apb_chk" in n: return "testbench"
     if n.startswith("csr/") or "/csr/" in n: return "generated CSR (APB-CSR-Generator)"
     if "../../" in n: return "reused library (000_Common, 001, 010)"
     return "DUT own RTL (rtl/*.sv)"

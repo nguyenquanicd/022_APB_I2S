@@ -4,9 +4,9 @@
 |---|---|
 | Document | `bug_report/vlsit_apb_i2s_rtl_change.md` |
 | IP | VLSIT APB I2S |
-| Top module and RTL baseline | `m_vlsit_apb_i2s_top`; version 1.0 for BUG-001 to BUG-009, commit `91dfab2` for BUG-010 to BUG-012, the working tree of 2026-12-26 for BUG-013 |
+| Top module and RTL baseline | `m_vlsit_apb_i2s_top`; version 1.0 for BUG-001 to BUG-009, commit `91dfab2` for BUG-010 to BUG-012, the working tree of 2026-12-26 for BUG-013, the working tree of 2026-12-27 for BUG-014 and BUG-015 |
 | Version | 1.1 |
-| Date | 2026-12-25 |
+| Date | 2026-12-27 |
 | Author | AI agent (Claude Opus 5.6) |
 | Evidence documents | `rtl_ip_report.md`, `verification/docs/verificationREADME.md`, `spec/VLSIT_APB_I2S_HDS.md` |
 
@@ -35,18 +35,20 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-011 | A frame sync is sent without its frame | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-012 | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-013 | False start of a frame when a unit is enabled | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-014 | A slave starts one bit late when the frame sync comes after the bit clock | High | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-015 | A global soft reset can cause one frame sync error between two units on a shared clock | Low | Specification ambiguity | Update document | Pending | Open |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 13 |
+| Bugs | 15 |
 | Critical | 1 |
-| High | 3 |
+| High | 4 |
 | Medium | 3 |
-| Low | 6 |
-| Pending confirmation | 0 |
-| Engineer confirmed | 13 |
+| Low | 7 |
+| Pending confirmation | 1 |
+| Engineer confirmed | 14 |
 | Closed | 13 |
 
 ## 3. Bugs
@@ -427,6 +429,64 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Date | 2026-12-26 |
 | Resolution | Corrected in commit `7edbe6c` (RTL hashes in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/rtl.sha256`). Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7d3/oldd2_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/old_L_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/full_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/full_L_s1.log`; complete regression passed |
 | Status | Closed |
+
+### BUG-014 A slave starts one bit late when the frame sync comes after the bit clock
+
+| Field | Value |
+|---|---|
+| ID | BUG-014 |
+| Title | A slave starts one bit late when the frame sync comes after the bit clock |
+| Source ID | verification/docs/model_register.json#DIS-001 |
+| Found on | 2026-12-27 |
+| Level | block |
+| Found by | TEST-055 with the model of the codec TLV320AIC3104 (written from the TI datasheet) as clock master |
+| Testcase | TEST-055, checks P55-7, default build |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log:103` |
+| Reproduction | `verificationbuild.sh p --group=P -GLINES=1 -GDEPTH=16`; `Vtb_i2s +TEST=T055 +SEED=1 +N=40 +AFIFO_MSYNC_SEED=1 +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=1`. Master clock 100 MHz, bit clock period 200 ns, frame sync 15 ns (3.3 V) or 50 ns (1.1 V) after the falling edge of the bit clock |
+| Symptom | With 15 ns 4 of 10 starts are wrong, with 50 ns 10 of 10. All words are shifted by one bit in both directions, the sync error cause is set, and the unit does not recover while it runs |
+| Expected | Section 17.1.2 of the specification and Table 1 of the Philips I2S specification allow a delay of up to 0.8 of the bit clock period and ask for a set-up time of at least 0.2 before the sample edge; with a clock of equal halves the frame sync may therefore change up to 0.3 of the period after the launch edge, here 60 ns. ASM-014, which was never confirmed, allowed one master clock cycle (10 ns). The specification contradicted itself |
+| Root-cause analysis | `rtl/m_vlsit_i2s_frame.sv:547`: `w_start_s` accepts the frame sync edge only in the cycle of the launch tick or in the next one (`reg_tick_l_d`). A later edge sets `reg_ws_pend` (`:907` and `:908`), and the unit starts at the next launch tick, one bit clock too late |
+| Evidence | Before: 14 of 137 checks of TEST-055 fail, all in P55-7. With a trial correction on a copy outside the repository: all 329 checks of TEST-053 to TEST-058 pass, log `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt_b14/T055.log`. The file was not changed by plan version 6, and version 1.1 behaves the same. Earlier tests did not see it, because their serial model changes the bit clock and the frame sync at the same time |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | High: the slave mode does not work reliably with a common codec when the master clock is fast. It is hidden when one master clock period is longer than the frame sync delay, for example at 24.576 MHz with 15 ns |
+| Proposed action | Fix RTL: start at the frame sync edge at any time while the bit clock is at its launch level, and hold the edge only when it comes before the launch edge. 1 file, about 5 lines, one flop less, no register or port change. The checks P55-7 fail before and pass after. Alternative: limit the frame sync delay in section 7.1 |
+| Conclusion | The start condition is narrower than the I2S standard. The correction is small, and it was made with plan version 8 of `rtl_ip_report.md`. |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-27 |
+| Resolution | Corrected in the working tree of 2026-12-27, not committed yet; the commit is to be named here before the bug closes. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log`. (TEST-059 in it). The complete regression has 4 failed checks, all N51-6 of BUG-015, which is older than this change. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
+| Status | Fixed - awaiting regression |
+
+### BUG-015 A global soft reset can cause one frame sync error between two units on a shared clock
+
+| Field | Value |
+|---|---|
+| ID | BUG-015 |
+| Title | A global soft reset can cause one frame sync error between two units on a shared clock |
+| Source ID | verification/docs/verificationREADME.md#F-12 |
+| Found on | 2026-12-28 |
+| Level | block |
+| Found by | TEST-051 in the regression of plan version 8, with the metastability model of the synchronizers |
+| Testcase | TEST-051, check N51-6, default build |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log:92` |
+| Reproduction | `verificationbuild.sh n --group=N`; `Vtb_i2s +TEST=T051 +SEED=1 +N=10 +AFIFO_MSYNC_SEED=1 +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=1`. Both units run on the clock of the transmitter, divider 1; the global soft reset is written while they run |
+| Symptom | At 1 of 40 places in one of 12 settings the sync error cause of the receiver is set after the reset. The receiver goes back to ARM and starts correctly with the next frame. 3 of 6 seeds show it |
+| Expected | REQ-FUNC-025: the global soft reset resets the state, the FIFO and the status flags and keeps the configuration. The specification does not say that both units leave the reset in the same cycle, or that a frame sync error can follow |
+| Root-cause analysis | `rtl/m_vlsit_i2s_cfgsync.sv:346`: each unit has its own synchronizer `u_event_req` for the reset request, so the event can reach the units one master clock cycle apart. When the slave is reset first and the clock master, still running, starts a frame sync in that cycle, the slave starts with this frame. The clock master is reset one cycle later and starts a new frame, so the frame of the slave is cut |
+| Evidence | Trace of seed 1: reset of the slave at 5,973,615 ns, reset of the clock master at 5,973,625 ns, start of the slave at 5,973,635 ns, start of the clock master at 5,973,645 ns, unexpected frame sync at 5,973,675 ns, missing frame sync at 5,973,965 ns, correct start at 5,973,995 ns; `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/m53p/srst_new_p_1.txt`. The RTL before plan version 8 gives the same trace and the same results for seeds 1 to 6 (`C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/m53p/srst_old_p_1.txt`). Without the metastability model it was not seen |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: it needs a global soft reset while both units run on a shared clock and one exact cycle, and the unit recovers by itself after one frame. The receive FIFO may hold the words of the cut frame (not measured) |
+| Proposed action | Update document: disable both units before a global soft reset, or clear the sync cause and flush the receiver after it (step S14, REQ-FUNC-025). TEST-051 then keeps the reset inside a running frame and accepts at most one sync error there, followed by correct words. Alternative, Fix RTL: one synchronizer for the global request and both units, which needs its own plan |
+| Conclusion | The two units have no common reset cycle. The case is rare and ends by itself. The RTL and the test are not changed before the decision. |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Open |
 
 ## 4. Closing rules
 

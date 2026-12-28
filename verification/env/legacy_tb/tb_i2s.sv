@@ -5,7 +5,7 @@
 // Plusargs: +TEST=<name|ALL> +SEED=<n> +N=<random iterations> +APB_PS=<apb period in ps>
 //           +WF=<n> (waveform scenario, writes waveforms_sim/<stem>.vcd) +PROTECT=<0|1>
 // The macro BASE_V10 builds the testbench for the RTL of version 1.0 (before/after runs). The macros GRP_A to
-// GRP_N select test groups for small parallel builds; without one of them every group is built.
+// GRP_P select test groups for small parallel builds; without one of them every group is built.
 `ifndef GRP_SEL
   `define GRP_A
   `define GRP_B
@@ -21,6 +21,8 @@
   `define GRP_L
   `define GRP_M
   `define GRP_N
+  `define GRP_O
+  `define GRP_P
   `define GRP_W
 `endif
 module tb_i2s #(
@@ -70,6 +72,19 @@ module tb_i2s #(
   wire dev_tx_bclk, dev_tx_ws, dev_rx_bclk, dev_rx_ws;
   wire [3:0] dev_rx_sd;
   bit tx_follow_rx = 0;       // the transmit device follows the pins of the receive unit (shared clock)
+  // TEST-059: delay of the frame sync (ws_lat) or of the bit clock (bc_lat) of the models on the way to the IP, ps
+  int   ws_lat = 0, bc_lat = 0;
+  logic dl_tx_ws = 0, dl_rx_ws = 0, dl_tx_bc = 0, dl_rx_bc = 0;
+  always @(dev_tx_ws)   dl_tx_ws <= #(ws_lat * 1ps) dev_tx_ws;
+  always @(dev_rx_ws)   dl_rx_ws <= #(ws_lat * 1ps) dev_rx_ws;
+  always @(dev_tx_bclk) dl_tx_bc <= #(bc_lat * 1ps) dev_tx_bclk;
+  always @(dev_rx_bclk) dl_rx_bc <= #(bc_lat * 1ps) dev_rx_bclk;
+  wire  pin_tx_ws = (ws_lat != 0) ? dl_tx_ws : dev_tx_ws, pin_tx_bc = (bc_lat != 0) ? dl_tx_bc : dev_tx_bclk;
+  wire  pin_rx_ws = (ws_lat != 0) ? dl_rx_ws : dev_rx_ws, pin_rx_bc = (bc_lat != 0) ? dl_rx_bc : dev_rx_bclk;
+  wire ext_on, ext_bclk, ext_ws, ext_sd;      // group P: a device model drives the input pins
+`ifndef GRP_P
+  assign ext_on = 1'b0, ext_bclk = 1'b0, ext_ws = 1'b0, ext_sd = 1'b0;
+`endif
   bit rx_follow_tx = 0;       // the receive device follows the pins of the transmit unit (shared clock)
 
   m_vlsit_apb_i2s_top #(
@@ -90,12 +105,13 @@ module tb_i2s #(
     .i_apb_pwdata(pwdata), .i_apb_pstrb(pstrb), .i_apb_pprot(pprot),
     .o_apb_pready(pready), .o_apb_pslverr(pslverr), .o_apb_prdata(prdata),
     .i_protect_en(protect_en), .i_slverr_en(slverr_en),
-    .o_bclk_tx(bclk_tx), .o_bclk_tx_oe(bclk_tx_oe), .i_bclk_tx(dev_tx_bclk),
-    .o_ws_tx(ws_tx), .o_ws_tx_oe(ws_tx_oe), .i_ws_tx(dev_tx_ws),
+    .o_bclk_tx(bclk_tx), .o_bclk_tx_oe(bclk_tx_oe), .i_bclk_tx(ext_on ? ext_bclk : pin_tx_bc),
+    .o_ws_tx(ws_tx), .o_ws_tx_oe(ws_tx_oe), .i_ws_tx(ext_on ? ext_ws : pin_tx_ws),
     .o_sdo_0(sdo0), .o_sdo_1(sdo1), .o_sdo_2(sdo2), .o_sdo_3(sdo3), .o_sdo_oe(sdo_oe),
-    .o_bclk_rx(bclk_rx), .o_bclk_rx_oe(bclk_rx_oe), .i_bclk_rx(dev_rx_bclk),
-    .o_ws_rx(ws_rx), .o_ws_rx_oe(ws_rx_oe), .i_ws_rx(dev_rx_ws),
-    .i_sdi_0(dev_rx_sd[0]), .i_sdi_1(dev_rx_sd[1]), .i_sdi_2(dev_rx_sd[2]), .i_sdi_3(dev_rx_sd[3]),
+    .o_bclk_rx(bclk_rx), .o_bclk_rx_oe(bclk_rx_oe), .i_bclk_rx(ext_on ? ext_bclk : pin_rx_bc),
+    .o_ws_rx(ws_rx), .o_ws_rx_oe(ws_rx_oe), .i_ws_rx(ext_on ? ext_ws : pin_rx_ws),
+    .i_sdi_0(ext_on ? ext_sd : dev_rx_sd[0]), .i_sdi_1(!ext_on & dev_rx_sd[1]),
+    .i_sdi_2(!ext_on & dev_rx_sd[2]), .i_sdi_3(!ext_on & dev_rx_sd[3]),
     .o_dma_tx_req(dma_tx_req), .i_dma_tx_ack(dma_tx_ack), .o_dma_tx_single(dma_tx_single),
     .o_dma_rx_req(dma_rx_req), .i_dma_rx_ack(dma_rx_ack), .o_dma_rx_single(dma_rx_single),
 `ifndef BASE_V10
@@ -350,6 +366,12 @@ module tb_i2s #(
   `include "i2s_lpbk_model.svh"
   `include "i2s_start.svh"
   `include "i2s_cov.svh"
+`ifdef GRP_O
+  `include "i2s_fifo.svh"
+`endif
+`ifdef GRP_P
+  `include "i2s_devs.svh"
+`endif
 
   // ---------------------------------------------------------------- DMA protocol checks (SVA-006)
   int dma_hit [1:6];

@@ -1306,9 +1306,180 @@ Other files: the testbench and the list of injected bugs; the specification (sta
 
 Do you approve plan version 5, including the RTL file, the behavior, the tests and the validation commands? Reply APPROVE, REVISE, or STOP.
 
+### 8.16 Plan version 6: 600 MHz for the largest build (FIFO)
+
+Status: approved by the user on 2026-12-27 and implemented; results in section 9.7. The numbers of this section are from the trial before the approval, on a copy of the RTL outside the repository.
+
+**Requirement**: FREQ-001, 600 MHz (1,667 ps) on the APB clock also with 4+4 lines, FIFO depth 64 and 3 synchronizer stages.
+
+**Cause.** One APB cycle holds the whole chain: register address, address decode, read event, line selection, empty check, next read pointer, 64:1 word selection of the shared FIFO, output register. The same event also feeds the 10-bit subtraction of the level. An earlier statement of this report, that a correction needs a change of the shared FIFO, was wrong: the chain can be cut inside this IP.
+
+**Trials, estimate before layout, open 45 nm library**
+
+| | Version 1.1 | Trial 2 | Trial 3 | Trial 4 | **Trial 5, proposed** |
+|---|---:|---:|---:|---:|---:|
+| Largest build, worst APB path | 1,819 ps | 1,647 ps | 1,689 ps | 1,667 ps | **1,532 ps** |
+| Largest build, cells in the longest path | 31 | 27 | 28 | 27 | 26 |
+| Largest build, APB registers over a limit | 173 | 13 | 12 | 14 | 12 |
+| Largest build, flops | 19,857 | 19,892 | 19,892 | - | 19,893 |
+| Default build, worst APB path | 1,390 ps | 1,645 ps | 1,514 ps | 1,408 ps | **1,200 ps** |
+| Default build, APB registers over a limit | 2 | 3 | 2 | 2 | 1 |
+| Function in simulation | Correct | **Wrong** | **Wrong** | **Wrong** | Correct in 28 runs |
+
+- Trial 5 leaves 135 ps, 8 % of the period, in the largest build. It is an estimate; timing after layout is still open (TBD-002, TBD-004).
+- The limit of 15 cells is **not** met: 26 cells in the level, 21 in the word selection. The default build does not meet it today either.
+
+**What the wrong trials showed.** They look right and pass most tests, so the plan names the traps:
+
+1. Trial 2 delays the level together with the read. The receive `single` output is then still high after the read of the last word, and a DMA controller could read one word too many. TEST-049 found it.
+2. Trial 3 counts the read at once and takes the word one cycle later. When the FIFO is empty at the first moment and a word arrives at the second, count and FIFO disagree for good. TEST-049 found it.
+3. Trials 1 to 4 share this cause: the word that arrives in that cycle is taken out although software already got 0. **The word is lost, and no present test checks the data here.** TEST-052 closes this hole.
+
+Trial 5 registers the *accepted* read (the line is read and is not empty), and the DMA and watermark conditions take a pending read into account.
+
+**Simulation of trial 5.** All test groups A to N, one seed, default build and 4 lines with depth 64: 28 runs, 8,657 checks, 0 failed. A temporary check of the word sequence, added outside the repository, found 6 gaps in trial 4 and none in version 1.1 and in trial 5. Not run on the trial: the other seeds and builds, lint, coverage, injected bugs.
+
+**Strategies**
+
+| Rank | Strategy | Result | RTL | Risk |
+|---|---|---|---|---|
+| **1, recommended** | Cut the chain inside this IP (E1 to E5) | Delay met with 8 % margin; cell limit not met | 3 files of this IP, no new module | Medium: the read path of the receive FIFO changes; the traps above are known and tested |
+| 2 | Strategy 1 and an optional pipeline parameter in the shared FIFO, off by default | Expected to meet the cell limit; not measured | Also `001_AsyncGrayFIFO`, used by eight IPs | Regression of the other IPs |
+| 3 | No RTL change; specify 540 MHz for the largest build | Safe | None | The target stays open |
+
+**Proposed change, strategy 1**
+
+| ID | File | Change | Why it is allowed |
+|---|---|---|---|
+| E1 | `m_vlsit_i2s_rxfifo.sv` | Register the accepted read of each line; the word leaves the FIFO one cycle later | Two reads of the data register are at least 3 APB cycles apart, so the empty flag is up to date for the next read |
+| E2 | `m_vlsit_i2s_regctl.sv` | Register the line selection of both directions | It changes only after an access |
+| E3 | `m_vlsit_i2s_rxfifo.sv`, `m_vlsit_i2s_txfifo.sv` | Register the binary word count of the other clock domain before the multiplication by the lines | The count arrives later, which is the safe side for both levels (DEC-033) |
+| E4 | The same files | Calculate both possible levels in parallel and select late | Same function |
+| E5 | `m_vlsit_i2s_regctl.sv` | Watermark condition and empty flag include the read that is still pending | Keeps the DMA request and `single` in the same cycle as today |
+
+**What changes for a user of the IP**: nothing in registers, ports, parameters or software sequence. Both levels follow the other clock domain one APB cycle later.
+
+**Budget**: 3 RTL files, no new module, at most 90 changed code lines, at most 40 more flops in the largest build.
+
+**Tests**
+
+| Test | Content |
+|---|---|
+| TEST-052, new, feature | Default and largest build. Continuous reads of an almost empty FIFO: no word lost, repeated or out of order; reads and writes at the smallest APB distance over all lines; level after every access against a count model; flush, soft reset and a line enable write in the cycle of the delayed read; no DMA request or `single` after the last word |
+| TEST-032, TEST-049 | Line order and level, as today |
+| Complete regression | 168 runs and the new test, illegal builds, coverage, waveforms |
+| Injected bugs, from M55 | Read registered before the empty check (trials 1 to 4); level counted before the word is taken (trial 3); E5 removed (trial 2); E2 with the old line; wrong selection in E4 |
+
+Timing has no fail-before test in simulation. The before and after proof is the estimate of both builds; TEST-052 protects the function.
+
+Validation: `verificationregress.sh`, `mutate.py`, `verificationrun_wf.sh`, `verificationillegal.sh`, lint and `vlsit_rtl_check.py check` before and after, timing estimate of both builds. Documents: DP-003, DEC-033, FREQ-001 and the level latency in the specification, the 600 MHz review and this report.
+
+### 8.17 Plan version 7: tests with models of real I2S devices
+
+Status: approved by the user on 2026-12-27, together with the download of the five files and the installation of GHDL, and implemented; results in section 9.8. The microphone is the Knowles SPH0645LM4H-B, because the datasheet of the ICS-43434 stayed unreadable. The tests are group P; group O is TEST-052.
+
+**Search result, 2026-12-27.** No official Verilog, VHDL or behavioral model of an I2S codec, converter or microphone was found on the pages read. The record is in `devices` of `verification/docs/model_register.json`.
+
+| Source | Result |
+|---|---|
+| TI product pages (TLV320AIC3104, PCM5102A and others) | IBIS or analog TINA-TI models only, no digital model. A search extract of a TI forum reply says that no such model exists for the TLV320ADC3101 |
+| Cirrus Logic and Wolfson, AKM, Analog Devices converters, Infineon, Knowles | Nothing found |
+| TDK InvenSense (ICS-43434) | The site refused the request (HTTP 503); not decided |
+| Analog Devices HDL library, `axi_i2s_adi` | **Real I2S controller RTL of a manufacturer**, VHDL, GPL-2.0 or ADI BSD; master only, Philips format, both directions |
+| Synopsys and Cadence I2S Verification IP | Exists; needs a license and a commercial simulator |
+| retroSoC `i2s`, open source | Generic microphone `model/mic.sv` and a controller, Mulan PSL v2; no real part |
+
+**Gap that this plan closes.** The present model `i2s_dev` follows the specification of this IP. It does not know the limits of a real part. Example: the TLV320AIC3104 needs data 6 ns before its sampling edge at 3.3 V and 30 ns at 1.1 V. As a slave transmitter at the smallest clock ratio of 8 and a 100 MHz master clock, this IP has about 9 ns before that edge without pads (estimate from DEC-031). So about 3 ns are left at 3.3 V, and the 1.1 V case fails. No present test shows this.
+
+**Strategies**
+
+| Rank | Strategy | Independence | Needs |
+|---|---|---|---|
+| **1, recommended** | A and B together. A: `axi_i2s_adi`, unmodified, as external master. B: device models of three real parts from the official datasheets | A: real RTL of another company. B: numbers of the manufacturer | User agreement for the download and for GHDL |
+| 2 | B only | Datasheets only | Nothing to install |
+| 3 | Vendor kit under NDA, or licensed Verification IP | Highest | Contact or license from the user; can be added later |
+
+A tests only the slave role of this IP, because the ADI controller is always the master. B covers the master role.
+
+**Agreement needed for A**
+
+| Item | Source | Size | License | Place |
+|---|---|---|---|---|
+| `i2s_controller.vhd`, `i2s_tx.vhd`, `i2s_rx.vhd`, `i2s_clkgen.vhd`, `fifo_synchronizer.vhd` at commit `c4c1fdc` | github.com/analogdevicesinc/hdl, `library/axi_i2s_adi` | 26 KB | GPL-2.0 | Outside the repository; the register keeps the hashes |
+| GHDL 4.1.0 (`ghdl-mcode`) | Ubuntu package archive, into WSL | 2.3 MB and dependencies | GPL-2.0-or-later | WSL |
+
+GHDL converts the VHDL to Verilog for Verilator. The conversion is recorded, and the VHDL itself is also run in GHDL with the same stimulus; both must give the same waveform.
+
+**Parts for B**
+
+| Part | Why | Facts read |
+|---|---|---|
+| TI TLV320AIC3104, codec | I2S, left-justified, DSP and TDM; master and slave; 256 clocks per frame; releases its data line | Datasheet timing tables read, revision G |
+| TI PCM5102A, converter | Slave; accepts 32, 48 or 64 clocks per frame (64 or 128 at 384 kHz) and mutes itself when the clock ratio breaks | Datasheet read, revision C |
+| TDK ICS-43434, microphone | 24-bit data in 32-clock slots, two parts on one line | **Datasheet not readable yet**; replaced by another microphone if it stays so |
+
+Each model is written from the datasheet only, checks setup, hold, clock width and ratio, and is first qualified with a correct and a wrong frame. It stands beside `i2s_dev`; it does not replace it.
+
+**Tests**
+
+| Test | Role of this IP | Content |
+|---|---|---|
+| TEST-053 | Master | TLV320AIC3104 as slave: I2S and left-justified, 16, 20, 24 and 32 bits, both directions; half frame of 128 clocks made with 8 slots and a mask |
+| TEST-054 | Master | TLV320AIC3104 as slave: DSP and TDM, 256 clocks, second device on the released line |
+| TEST-055 | Slave | TLV320AIC3104 as master with the largest output delays; clock ratio sweep to find the real limit at 3.3 V and 1.1 V |
+| TEST-056 | Master | PCM5102A: 32, 48 and 64 clocks per frame; underrun with and without automatic restart must not break the clock ratio |
+| TEST-057 | Master | Two microphones on one line: channel, 24-bit sign, released line, start-up |
+| TEST-058 | Slave | `axi_i2s_adi` as master, both directions, start of the unit inside a running frame, stop and restart |
+
+At least five checks and one waveform for each test (R-281 to R-286). A difference is analyzed first; when the specification does not decide it, the user decides (R-322). New RTL defects get their own plan.
+
+Files: device models and a wrapper in `verification/env/`, tests as group O, the model register, the verification guide and the specification (tests, traceability, slave timing note in section 17). No RTL file.
+
+**Order**: version 6 first, then version 7, so that the device tests run on the final RTL. TEST-053 to TEST-058 also run on version 1.1 once, to separate old defects from new ones.
+
+### 8.18 Plan version 8: a frame sync that comes after the bit clock (BUG-014)
+
+Status: approved by the user on 2026-12-27 ("Duyệt kế hoạch 8") and implemented; the result is in section 9.9. The text below is the plan as it was approved. Its numbers are from a trial on a copy of the RTL outside the repository.
+
+**Requirement**: REQ-FUNC-018. A slave shall start with the frame sync of a clock master that keeps the I2S timing. Section 17.1.2 of the specification and the Philips I2S specification (REF-006) allow a delay of up to 0.8 of the bit clock period; ASM-014, never confirmed, allows one master clock cycle.
+
+**Cause.** `w_start_s` in `rtl/m_vlsit_i2s_frame.sv` takes the frame sync edge only in the cycle of the launch edge or one cycle later. A later edge waits in `reg_ws_pend` for the next launch edge, so the whole stream is one bit late. The words are wrong in both directions until the unit is stopped; the sync error cause is set.
+
+**When it happens.** The delay of the frame sync behind the bit clock, as the IP samples it, is more than one master clock cycle. Measured with the model of the TLV320AIC3104 as clock master, 100 MHz master clock, 200 ns bit clock period, 10 start phases:
+
+| Supply of the codec | Frame sync delay | Wrong starts, present RTL | Wrong starts, trial |
+|---|---:|---:|---:|
+| 3.3 V | 15 ns | 4 of 10 | 0 of 10 |
+| 1.1 V | 50 ns | 10 of 10 | 0 of 10 |
+
+The defect is also in version 1.0 and 1.1. The earlier serial model changes both signals at the same time, so no earlier test could show it.
+
+**Strategies**
+
+| Rank | Strategy | Advantage | Disadvantage |
+|---|---|---|---|
+| **1, recommended** | Correct the RTL: start at the frame sync edge while the bit clock is at its launch level; hold the edge only when it comes before the launch edge | Works with every I2S master up to half a bit clock period of delay; no change for software | One RTL file; the frame engine is tested again |
+| 2 | Keep the RTL and limit the frame sync delay to one master clock cycle in section 7.1 | No RTL change | A common codec works only with a slow master clock or with an extra flop on the board |
+
+**Proposed change, strategy 1**
+
+| ID | Place in `m_vlsit_i2s_frame.sv` | Change |
+|---|---|---|
+| E1 | `w_start_s` | The condition "launch tick now or one cycle ago" becomes "bit clock at its launch level" |
+| E2 | `reg_ws_pend` | Set only when the edge comes while the bit clock is not at its launch level |
+| E3 | `reg_tick_l_d` | Removed; not used any more |
+
+Budget: 1 file, at most 12 changed code lines, one flop less for each unit, no new module, no register, port, parameter or software change.
+
+**Remaining limit.** A frame sync that changes later than half a bit clock period, after the sampling edge, is still not accepted at the start, and the running check reports it. This is outside the parts read for plan version 7.
+
+**Trial result**: TEST-053 to TEST-058, seed 1, default build: 329 checks, 0 failed; the present RTL fails the 14 checks of P55-7. Not run on the trial: groups A to O, the other builds and seeds, lint, coverage, injected bugs.
+
+**Tests**: P55-7 of TEST-055 is the fail-before and pass-after test. Added to it: frame sync delays from 0 to 45 % of the bit clock period in all formats and both bit clock polarities, at the smallest legal ratio and with synchronizer depth 3, and a frame sync that comes shortly before the launch edge. Injected bugs: E1 back to the old condition; E2 removed. Then the complete regression, TEST-036, waveforms, coverage, lint, rule check and the timing estimate. Documents: ASM-014, ASM-026, sections 7.1 and 17.1.2, BUG-014, DIS-001.
+
 ## 9. Implementation results
 
-Sections 9.1 to 9.4 describe plan versions 1 to 3 (commit `0755517`). Section 9.5 describes plan version 4 and section 9.6 plan version 5.
+Sections 9.1 to 9.4 describe plan versions 1 to 3 (commit `0755517`). Section 9.5 describes plan version 4, section 9.6 plan version 5, section 9.7 plan version 6, section 9.8 plan version 7 and section 9.9 plan version 8.
 
 ### 9.1 Traceability and changed files
 
@@ -1454,7 +1625,7 @@ Test matrix, checks failed / checks run:
 
 Remaining points:
 
-1. The largest build does not reach 600 MHz in the estimate. A correction needs a change of the shared FIFO, which is outside this plan.
+1. The largest build does not reach 600 MHz in the estimate. Correction of 2026-12-27: this does not need a change of the shared FIFO; plan version 6 (section 8.16, result in 9.7) cuts the path inside this IP.
 2. BUG-013 was found by the new tests. It is also in version 1.1; plan version 5 corrects it: section 9.6.
 3. Every instance of the IP must connect `i_dft_scan_mode` (0 without scan).
 4. The summary line of the run of group L with seed 2 was lost in the first round; its log was complete and passed, and the group was run again.
@@ -1517,3 +1688,145 @@ Remaining points:
 1. **E2 is needed only in a corner**: divider 1, synchronizer depth 3 and a global soft reset inside a frame. The first tests did not show it (M53 was missed); TEST-051 now contains the case.
 2. For an external receiver, divider 1 with an inverted bit clock and an active-low frame sync still shows no first edge (BUG-009, ASM-023).
 3. The review of the new tests and waveforms by a hardware verification engineer (R-284) is open.
+
+### 9.7 Plan version 6: FIFO paths for 600 MHz (2026-12-27)
+
+| Item | File | Change |
+|---|---|---|
+| E1 | `m_vlsit_i2s_rxfifo.sv` | `reg_rd_en`: the accepted read, registered after the empty check |
+| E2 | `m_vlsit_i2s_regctl.sv` | `reg_tx_line_sel`, `reg_rx_line_sel`: registered line selection |
+| E3 | `m_vlsit_i2s_rxfifo.sv`, `m_vlsit_i2s_txfifo.sv` | `reg_pbin`: registered binary count of the other clock domain |
+| E4 | The same files | `w_level_keep` and `w_level_pop` or `w_level_push` are calculated in parallel |
+| E5 | `m_vlsit_i2s_regctl.sv` | `reg_rx_pop`: the empty flag and the watermark condition include the pending read |
+
+Change metrics against plan version 5: 3 files, 66 code lines added and 17 deleted, 1.73 % (approved: 90 lines). 36 more flops in the largest build (approved: 40), 12 in the default build. No new module; no register, port, parameter or software change. DEC-035 records the decision.
+
+Timing estimate (open 45 nm library, before layout, not a sign-off), worst path of the APB clock, limit 1,667 ps and 15 cells:
+
+| Build | Method | Before | After | Registers over a limit | Limit |
+|---|---|---|---|---|---|
+| Default | A | 1,291 ps, 16 cells | 1,285 ps, 16 cells | 2 -> 1 | Delay met |
+| Largest | A | 1,759 ps, 29 cells | **1,624 ps**, 23 cells | 37 -> 15 | Delay met, 43 ps left |
+| Default | B | 1,390 ps, 20 cells | 1,527 ps, 18 cells | 2 -> 1 | Delay met |
+| Largest | B | 1,819 ps, 31 cells | **1,705 ps**, 26 cells | 173 -> 11 | **Not met**, 38 ps over |
+
+Method A maps the APB logic with its own clock period; method B, used in sections 9.5 and 9.6, maps the whole design at once, so the 10 ns master clock logic decides how the tool spends its effort. The trial before the approval gave 1,532 ps with method B; the final RTL does not reach this value. The largest build is therefore **at the limit**, and only a synthesis with the project library can decide it. The goal of 15 cells is not met. The master clock stays far below its period of 10,000 ps; its longest path has 93 cells in the default and 100 cells in the largest build (goal 90; before: 92 and 96).
+
+| Check | Result | Log |
+|---|---|---|
+| Regression, groups A to O, 10 builds | 180 runs, 37,246 checks, 0 failed, 0 assertion failures | `logs/p8full`, group O: `logs/p8b2` |
+| TEST-052 on the RTL before plan 6 | 150 checks, 0 failed: the change keeps the function | `logs/p8b3` |
+| TEST-036 illegal builds | 18 parameter sets, 0 failed | `logs/p8full/illegal.txt` |
+| Injected bugs | 59 of 60 caught, among them M55 to M60 for E1 to E5; M08 is equivalent, as before. M47 and M48 were adapted to the changed lines | `logs/p8full`, `logs/p8b1`, `logs/p8b2` |
+| Waveforms | 15 of 21 figures match without a change. WF-009, WF-011, WF-014, WF-016, WF-018 and WF-019 were redrawn: only their FIFO level rows changed, by one APB cycle | `output/wave_p8/wf.txt` |
+| Code coverage, design RTL, any instance, groups A to P | line 422 / 424 = 99.5%, toggle 6575 / 7932 = 82.9%; no target is set | `verification/docs/coverage_report_v1_1.md` |
+| Lint, default, minimum and largest build | The number of messages of every class is the same before and after | `logs/p8lint_*` |
+| RTL rule check | 11 errors and 28 warnings, the same as before | `logs/p8rule_new.txt` |
+| CDC, RDC, scan insertion, signed-off timing | NOT RUN (no tool or target library) | - |
+
+After the regression only comments of two RTL files were corrected; the code without comments is identical to the tested code.
+
+**Found in the tests, not in the RTL.** M58 (watermark without the pending read) was not caught at first, because no test let a word arrive in the same cycle as a processor read. TEST-052 has this case now (O52-10). Its first form set the DMA acknowledge exactly at a clock edge, which gave 9 false assertion failures in one build; the time was moved and group O was run again in every build.
+
+### 9.8 Plan version 7: tests with models of real I2S devices (2026-12-27)
+
+| Item | Result |
+|---|---|
+| Models | `dev_tlv320aic3104.sv` (TI codec), `dev_pcm5102a.sv` (TI converter), `dev_sph0645lm4h.sv` (Knowles microphone), written from the datasheets. They are not models of the manufacturers. No RTL file changed |
+| Qualification | 23 known-answer checks for the device models and 12 for the older models, 0 failed; good and wrong patterns |
+| `axi_i2s_adi` | Five VHDL files at the registered commit, unmodified, outside the repository; converted with GHDL 4.1.0. VHDL and Verilog give the same outputs in 19,906 clock cycles; the 94 cycles before them differ only in the unknown start value of the receive data |
+| Tests | TEST-053 to TEST-058, group P, 12 runs: 2,792 checks, **126 failed, all of them P55-7 of TEST-055 (BUG-014)** |
+| The same tests on the RTL before plan 6 | 329 checks, 14 failed, all P55-7: the defect is older than plan 6 |
+| Not reached | TEST-053 to TEST-058 do nothing in the build `mic`; only TEST-057 runs in `rxonly` and only TEST-056 in `txonly`, because the other tests need both units |
+
+What works with the models: the codec as slave in I2S, left-justified, DSP and TDM (P53, P54); the converter without a mute at an underrun with automatic restart (P56); two microphones on one line (P57); the ADI controller as clock master with starts and stops at 12 places of a frame (P58).
+
+What the tests showed:
+
+1. **BUG-014, new RTL defect**: a slave starts one bit late when the frame sync comes more than one master clock cycle after the bit clock. It was corrected with plan version 8 (section 9.9).
+2. **Set-up time as slave transmitter**, measured at the codec without pads: half period less 31 ns at a 100 MHz master clock. At 3.3 V the codec works from the smallest ratio 8 on; at 1.1 V it needs a half period of 70 ns or more, ratio 14. Section 7.1 of the specification has the example.
+3. **Channel order, DIS-002**: the left-justified preset 2 puts the first word in the right channel of the TI parts. Preset 4 with two slots fits them. ASM-027 asks the IP owner for a decision.
+
+One test error was corrected: TEST-056 waited 9 frames for the last words, too short for a FIFO of 64 words (10 checks in the build `dual`). The wait now follows the depth; at depth 16 it is the same as before, so only the build `dual` was run again.
+
+Test matrix of plan versions 6 and 7, checks failed / checks run, "-" for no check in the build:
+
+| Build | A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Default, 3 seeds | 0/606 | 0/1152 | 0/819 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1102 | 0/510 | 0/417 | 0/492 | 0/933 | 0/1182 | 0/1836 | 0/450 | 46/987 |
+| Synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/612 | 0/150 | 14/329 |
+| `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/269 | 0/202 | 0/139 | 0/172 | 0/311 | 0/426 | 0/612 | 0/150 | 15/329 |
+| `dual` | 0/472 | 0/1086 | 0/887 | 0/40 | 0/359 | 0/136 | 0/209 | 0/653 | 0/266 | 0/122 | 0/178 | 0/311 | 0/490 | 0/612 | 0/150 | 15/329 |
+| `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/31 | - | 0/159 | 0/394 | 0/612 | 0/134 | 14/326 |
+| `mic` | 0/62 | 0/519 | 0/210 | 0/20 | 0/28 | 0/108 | 0/98 | 0/520 | 0/10 | 0/64 | 0/68 | 0/94 | 0/105 | 0/240 | 0/146 | - |
+| `min` | 0/83 | 0/189 | 0/60 | 0/26 | 0/20 | 0/102 | 0/75 | 0/124 | 0/8 | 0/66 | 0/158 | 0/81 | 0/106 | 0/18 | 0/142 | 8/129 |
+| `rxonly` | 0/62 | 0/249 | 0/68 | 0/20 | 0/72 | 0/113 | 0/38 | 0/124 | 0/56 | 0/91 | 0/68 | 0/95 | 0/202 | 0/240 | 0/146 | 0/30 |
+| `txonly` | 0/190 | 0/135 | 0/197 | 0/20 | 0/63 | 0/125 | 0/56 | 0/72 | 0/112 | 0/48 | 0/96 | 0/68 | 0/189 | 0/216 | 0/4 | 0/24 |
+| `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/612 | 0/150 | 14/309 |
+
+Remaining points:
+
+1. DIS-002 and the timing of the largest build need a decision. BUG-014 was corrected with plan version 8.
+2. The DMA handshake (LNK-06) and the interrupts, level and register values (LNK-07) still have no separate model (`verification/docs/model_register.json`).
+3. The review of the new tests and waveforms by a hardware verification engineer (R-284) is open.
+
+### 9.9 Plan version 8: a frame sync that comes after the bit clock (2026-12-28)
+
+BUG-014 is corrected in the working tree; there is no commit yet.
+
+| Change | Place in `rtl/m_vlsit_i2s_frame.sv` | Result |
+|---|---|---|
+| E1 | `w_start_s` | A slave starts at the frame sync edge at any time while the bit clock is at its launch level |
+| E2 | `reg_ws_pend` | Set only by an edge that comes while the bit clock is not at its launch level |
+| E3 | `reg_tick_l_d` | Removed |
+
+| Item | Result |
+|---|---|
+| Size | 1 file, 2 code lines added and 5 removed, 0.14 % of the code lines; the budget was 12 lines. One flop less for each unit. No register, port, parameter or module changed |
+| Fails before, passes after | P55-7 of TEST-055: 14 checks failed before, 0 after. TEST-059: 79 of 144 failed before, 0 after |
+| Regression | 192 runs, 41,562 checks, 4 failed, all of them N51-6 of TEST-051 (BUG-015, older than this change), 0 assertion failures |
+| TEST-036 | 18 parameter sets, 0 failed |
+| Injected bugs | 62, of them 61 caught; M08 is equivalent. M61 and M62 undo E1 and E2 and are caught by TEST-059 |
+| Coverage | Line 364 / 366 = 99.5 %, toggle 6573 / 7930 = 82.9 %; the two lines are default branches that cannot be reached |
+| Waveforms | 21 of 21 figures of the specification match the simulation; `wf_test_055` is new and `wf_test_059` added in `verification/docs` |
+| Lint | Default, minimum and largest build: the same number of messages as before |
+| RTL rule check | 11 errors and 28 warnings, the same as before |
+
+Deviation from the plan: the sweep of frame sync delays is a separate test, TEST-059, and not a part of TEST-055. TEST-055 runs only in builds with both units; TEST-059 runs in every build.
+
+**Timing estimate before layout** (open-source synthesis with the library of the earlier estimates, not a sign-off). The limit of the APB clock is 1,667 ps and of the master clock 10,000 ps:
+
+| Path | Build | Before | After |
+|---|---|---:|---:|
+| APB clock, APB part alone | Default | 1,285 ps | 1,364 ps |
+| APB clock, APB part alone | Largest | 1,624 ps | 1,645 ps |
+| APB clock, whole design | Default | 1,527 ps | 1,487 ps |
+| APB clock, whole design | Largest | 1,705 ps | 1,569 ps |
+| Master clock | Default | 5,885 ps | 5,323 ps |
+| Master clock | Largest | 6,800 ps | 7,095 ps |
+
+The change does not touch the APB logic, so the differences of the APB paths, -136 to +79 ps, are the spread of the tool. The largest build is still at the limit; only a synthesis with the library of the project can decide.
+
+What the tests showed:
+
+1. **BUG-015, older RTL behavior, not corrected**: after a global soft reset with both units on a shared clock, the slave can report one frame sync error, because the two units can leave the reset one master clock cycle apart. It is in step again one frame later. With seeds 1 to 6 the RTL before and after this plan gives the same result. The correction or a limitation is outside plan version 8 and needs a decision.
+2. **A test gap was closed**: the injected bug M53 (BUG-013, E2) was not caught in the first round. It shifts the start by one bit, and TEST-051 looked only at the sync error cause. N51-8 now compares the words after the soft reset. So E2 of BUG-013 is still needed.
+3. **Limit of the running check**: a frame sync that is late by exactly one bit clock from the first frame on is not reported (ASM-014).
+4. **First bit of a slave transmitter**: in the formats without an early frame sync the first bit can be wrong when the frame sync comes late, because the transmitter cannot send before it has seen the frame sync. Section 7.1 of the specification has the condition.
+
+Test matrix, checks failed / checks run, "-" for no check in the build:
+
+| Build | A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Default, 3 seeds | 0/606 | 0/1152 | 0/819 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1102 | 0/510 | 0/417 | 0/492 | 0/933 | 0/1182 | 3/2304 | 0/450 | 0/987 |
+| Synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/768 | 0/150 | 0/329 |
+| `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/269 | 0/202 | 0/139 | 0/172 | 0/311 | 0/426 | 0/768 | 0/150 | 0/329 |
+| `dual` | 0/472 | 0/1086 | 0/887 | 0/40 | 0/359 | 0/136 | 0/209 | 0/653 | 0/266 | 0/122 | 0/178 | 0/311 | 0/490 | 1/768 | 0/150 | 0/329 |
+| `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/31 | - | 0/159 | 0/394 | 0/756 | 0/134 | 0/326 |
+| `mic` | 0/62 | 0/519 | 0/210 | 0/20 | 0/28 | 0/108 | 0/98 | 0/520 | 0/10 | 0/64 | 0/68 | 0/94 | 0/105 | 0/312 | 0/146 | - |
+| `min` | 0/83 | 0/189 | 0/60 | 0/26 | 0/20 | 0/102 | 0/75 | 0/124 | 0/8 | 0/66 | 0/158 | 0/81 | 0/106 | 0/42 | 0/142 | 0/129 |
+| `rxonly` | 0/62 | 0/249 | 0/68 | 0/20 | 0/72 | 0/113 | 0/38 | 0/124 | 0/56 | 0/91 | 0/68 | 0/95 | 0/202 | 0/312 | 0/146 | 0/30 |
+| `txonly` | 0/190 | 0/135 | 0/197 | 0/20 | 0/63 | 0/125 | 0/56 | 0/72 | 0/112 | 0/48 | 0/96 | 0/68 | 0/189 | 0/336 | 0/4 | 0/24 |
+| `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/768 | 0/150 | 0/309 |
+
+Not run: CDC and RDC tools, scan insertion, synthesis and timing with the library of the project, gate-level simulation. The review of the tests and waveforms by a hardware verification engineer (R-284) is open.

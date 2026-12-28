@@ -1,0 +1,46 @@
+{
+ "signal": [
+  {
+   "name": "bit clock",
+   "wave": "0......101010101010101010101010101010101010101010101010101010101010101010101"
+  },
+  {
+   "name": "frame sync",
+   "wave": "0.....1.0...............................1...............................0..."
+  },
+  {
+   "name": "IP to codec",
+   "wave": "0...........1.......0...1...0.1...0.....1.........0...1...0.1...0.....1.0..."
+  },
+  {
+   "name": "codec to IP",
+   "wave": "0.........1.0.....1.0.1.........0.1.0...1.0.........1.0.1...0...1...0.1.0..."
+  },
+  {
+   "name": "transmit unit: state",
+   "wave": "=.....=.=...................................................................",
+   "data": [
+    "OFF",
+    "ARM",
+    "RUN"
+   ]
+  },
+  {
+   "name": "receive unit: state",
+   "wave": "=.......=...................................................................",
+   "data": [
+    "ARM",
+    "RUN"
+   ]
+  }
+ ],
+ "head": {
+  "text": "TEST-053 codec TLV320AIC3104 as slave (I2S, 16 bits in 16 clocks)"
+ },
+ "foot": {
+  "text": "Cell = half a bit clock. The IP makes the clocks. Both sides change their data at the falling edge and sample at the rising edge; the left word starts one clock after the falling edge of the frame sync."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

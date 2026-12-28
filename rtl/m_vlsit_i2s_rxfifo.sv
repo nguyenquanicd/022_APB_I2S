@@ -13,10 +13,12 @@
  *                the pop count is set to the synchronized push count, so the level is 0. A flush
  *                pulse of the master domain resets the pointers of all lines through the software
  *                reset of the library FIFO; o_flush_done pulses in the APB domain through an event
- *                synchronizer when the reset has finished. The read enable is one-hot, and the
- *                enabled lines are written together, so they stay in lockstep. A disabled line
- *                stores no words and is not looked at.
- * Decisions    : DEC-002, DEC-008, DEC-014, DEC-015, ASM-015, REQ-FUNC-013, REQ-FUNC-030, MEM-002
+ *                synchronizer when the reset has finished. The read enable is one-hot; an accepted
+ *                read takes its word out of the FIFO one APB cycle later (DEC-035). The enabled
+ *                lines are written together, so they stay in lockstep. A disabled line stores no
+ *                words and is not looked at.
+ * Decisions    : DEC-002, DEC-008, DEC-014, DEC-015, DEC-035, ASM-015, REQ-FUNC-013,
+ *                REQ-FUNC-030, MEM-002
  */
 `timescale 1ns/1ps
 
@@ -77,8 +79,11 @@ module m_vlsit_i2s_rxfifo #(
   logic [LPARA_LEV_W-1:0] w_pgray_nxt;
   logic [LPARA_LEV_W-1:0] w_pgray_s;
   logic [LPARA_LEV_W-1:0] w_pbin_s;
+  logic [LPARA_LEV_W-1:0] reg_pbin;
   logic [LPARA_LEV_W-1:0] w_push_words;
   logic [LPARA_LEV_W-1:0] reg_push_words;
+  logic [LPARA_LEV_W-1:0] w_level_keep;
+  logic [LPARA_LEV_W-1:0] w_level_pop;
   logic [LPARA_LEV_W-1:0] w_level_nxt;
   logic [LPARA_LEV_W-1:0] reg_level;
   logic w_push_acc;
@@ -87,6 +92,7 @@ module m_vlsit_i2s_rxfifo #(
   logic [LPARA_LEV_W-1:0] w_rcnt_nxt;
   logic [LPARA_LEV_W-1:0] reg_rcnt_inc;
   logic [LPARA_LEV_W-1:0] w_rcnt_inc_nxt;
+  logic [PARA_I2S_LINES-1:0] reg_rd_en;
   logic w_rd_acc;
   logic w_flush_done_apb;
   logic reg_flush_done_d;
@@ -156,9 +162,18 @@ module m_vlsit_i2s_rxfifo #(
     end
   end
 
+  // Binary push count flop: cuts the path from the Gray conversion to the multiplication
+  // (DEC-035). Control state, asynchronously reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_pbin
+    if (!i_rst_n_apb)
+      reg_pbin <= '0;
+    else
+      reg_pbin <= w_pbin_s;
+  end
+
   // Words pushed so far: the push count times the number of enabled lines, truncated to the count
   // width.
-  assign w_push_words = LPARA_LEV_W'(i_nline_apb * w_pbin_s);
+  assign w_push_words = LPARA_LEV_W'(i_nline_apb * reg_pbin);
 
   // Pushed words flop: cuts the path from the count crossing to the level (DEC-033). Control state,
   // asynchronously reset to 0.
@@ -169,9 +184,20 @@ module m_vlsit_i2s_rxfifo #(
       reg_push_words <= w_push_words;
   end
 
-  // Accepted read: a line is read and it is not empty (the library empty flag includes the
-  // software reset block). The read enable is one-hot.
-  assign w_rd_acc = |(i_rd_en & ~o_rd_empty);
+  // Accepted read flop: a line is read and it is not empty (the library empty flag includes the
+  // software reset block). The word leaves the FIFO in the next cycle, which cuts the path from the
+  // register address to the word selection (DEC-035). The empty flag must be part of the flop: a
+  // word that arrives in between would be lost, because software has already read 0. Two reads are
+  // at least 3 cycles apart, so the flag is up to date for the next read. Reset to 0.
+  always_ff @(posedge i_clk_apb, negedge i_rst_n_apb) begin : p_ff_rd_en
+    if (!i_rst_n_apb)
+      reg_rd_en <= '0;
+    else
+      reg_rd_en <= i_rd_en & ~o_rd_empty;
+  end
+
+  // Pop of this cycle. The read enable is one-hot.
+  assign w_rd_acc = |reg_rd_en;
 
   // Next pop count: counts accepted reads; one APB cycle after the flush-done pulse it is set to
   // the pushed words, so the level is 0 (the push count is stable by then).
@@ -207,14 +233,19 @@ module m_vlsit_i2s_rxfifo #(
       reg_flush_done_d <= w_flush_done_apb;
   end
 
-  // Next level in words: pushed words minus popped words, with the read of this cycle included, so
-  // the level is never late for a read (DEC-033); 0 when the count is rebased after a flush.
+  // Both possible levels are calculated at the same time and the pop selects one (DEC-035).
+  assign w_level_keep = reg_push_words - reg_rcnt;
+  assign w_level_pop  = reg_push_words - reg_rcnt_inc;
+
+  // Next level in words: pushed words minus popped words, with the pop of this cycle included; the
+  // register logic adds the accepted read that is still pending to its conditions, so they are
+  // never late for a read (DEC-033, DEC-035); 0 when the count is rebased after a flush.
   always_comb begin : p_com_level_nxt
-    w_level_nxt = reg_push_words - reg_rcnt;
+    w_level_nxt = w_level_keep;
     if (reg_flush_done_d)
       w_level_nxt = '0;
     else if (w_rd_acc)
-      w_level_nxt = reg_push_words - reg_rcnt_inc;
+      w_level_nxt = w_level_pop;
   end
 
   // Level flop: control state, asynchronously reset to 0.
@@ -274,7 +305,7 @@ module m_vlsit_i2s_rxfifo #(
       .o_sw_rst_busy (w_busy[gen_line_idx]),
       .i_clk_rd      (i_clk_apb),
       .i_rst_n_rd    (i_rst_n_apb),
-      .i_rd_en       (i_rd_en[gen_line_idx]),
+      .i_rd_en       (reg_rd_en[gen_line_idx]),
       .i_empty_thr   ({LPARA_PTR_W{1'b0}}),
       .o_rd_data     (o_rd_data[gen_line_idx*LPARA_WORD_W +: LPARA_WORD_W]),
       .o_empty       (o_rd_empty[gen_line_idx]),

@@ -143,6 +143,8 @@ Checks (each summed over the levels and gaps; deadline K + 4 frames after the se
   N51-6 a global soft reset at any place of a running frame, divider 1, gives no sync error (REQ-FUNC-025, REQ-FUNC-022):
         the divider keeps running, so the clock master can leave the state ARM after one cycle
   N51-7 both units are busy after this reset                          (REQ-FUNC-025: the enable bits are kept)
+  N51-8 with internal loopback, two frames of words written after this reset are received in order, bit-exact and from
+        slot 0 on: a start on an old frame sync level is one bit early, and N51-6 does not see a shift of one bit
 Expected end state  : both units have moved K whole frames; after the soft reset both run again
 Defect targeted     : BUG-013 causes A and B; injected bugs M52, M53 (needs PARA_I2S_SYNC_DEPTH = 3), M54
 Oracle              : i2s_dev as source and capture on the pins of the clock master; qualified by tb_i2s_dev_qual.sv
@@ -153,7 +155,7 @@ Waveform            : +TEST=T051 +SHORT +VCD=<file> runs one case (format 1, mod
 --------------------------------------------------------------------------------------- */
 task automatic t_start_shared();
   localparam int DV = 5;
-  int  fr, k_fr, nw, n_case; int c [1:5]; bit ok, low, sh; logic [31:0] v, st;
+  int  fr, k_fr, nw, n_case, z; int c [1:5]; bit ok, low, sh; logic [31:0] v, st, rx [$];
   begin
     begin_test("TEST-051 start on a shared clock", "BUG-013 REQ-FUNC-012 REQ-FUNC-019 REQ-FUNC-022");
     sh = $test$plusargs("SHORT"); if (sh) wf_begin(); fr = 16 * 2 * DV; k_fr = (DEPTH / 2 < 3) ? DEPTH / 2 : 3; nw = k_fr * 2 * LINES;
@@ -199,19 +201,131 @@ task automatic t_start_shared();
     // global soft reset inside a frame: 40 places, both units run on the clock of the transmitter
     if (TX_EN != 0 && RX_EN != 0 && MASTER_EN != 0 && !sh)
       for (int f = 0; f < 6; f++) for (int bp = 0; bp < 2; bp++) if (FMT_EXT_EN != 0 || f == 1) begin
-        c[1] = 0; c[2] = 0;
+        c[1] = 0; c[2] = 0; c[3] = 0;
         for (int d = 0; d < 40; d++) begin
           feat_reset(0); dtx.master = 0; drx.master = 0;
           for (int u = 0; u < 2; u++) cfg_unit(u, f, 2, 8, 8, 0, 0, 32'hFFFFFFFF, 1, bp, 3, 1, 0, 1);
           if (LPBK_EN != 0) wr32(R_GCTRL, 32'h100);
           unit_en(1, (1 << C_SHR) | (1 << C_AUTO)); wait_m(20); unit_en(0, (1 << C_ROLE) | (1 << C_AUTO));
           wait_m(100 + d); wr32(R_IRAW, 32'hFFFF);
-          wr32(R_GCTRL, (LPBK_EN != 0) ? 32'h101 : 32'h1); wait_m(200);
+          wr32(R_GCTRL, (LPBK_EN != 0) ? 32'h101 : 32'h1);
+          if (LPBK_EN != 0) begin
+            // frames of zeros until the words are in the FIFO, then the words from slot 0 on
+            wait_m(40); rx.delete(); z = 0; for (int i = 0; i < 4 * LINES; i++) begin words[i] = 1 + rnd32() % 255; wr32(U(0, R_DATA), words[i]); end
+            for (int t = 0; t < 400 && rx.size() < z + 4 * LINES; t++) begin
+              rd32(U(1, R_STS), st);
+              if (st[27:16] != 0) begin rd32(U(1, R_DATA), v); rx.push_back(v); if (v == 0 && z == rx.size() - 1) z++; end
+            end
+            ok = (rx.size() == z + 4 * LINES) && (z % (2 * LINES) == 0);
+            for (int i = 0; i < 4 * LINES; i++) if (ok && rx[z + i] !== words[i]) ok = 0;
+            if (!ok) c[3]++;
+          end
+          wait_m(200);
           rd32(R_IRAW, v); if (v[I_SYNC]) c[1]++;
           rd32(U(0, R_STS), v); rd32(U(1, R_STS), st); if (!v[0] || !st[0]) c[2]++;
         end
         check(c[1] == 0, $sformatf("N51-6 fmt %0d bpol %0d: sync error after a global soft reset at %0d of 40 places", f, bp, c[1]));
         check(c[2] == 0, $sformatf("N51-7 fmt %0d bpol %0d: not busy after a global soft reset at %0d of 40 places", f, bp, c[2]));
+        if (LPBK_EN != 0) check(c[3] == 0, $sformatf("N51-8 fmt %0d bpol %0d: words wrong after a global soft reset at %0d of 40 places", f, bp, c[3]));
+      end
+    end_test();
+  end
+endtask
+
+/* ---------------------------------------------------------------------------------------
+TEST-059  Slave start with a frame sync that does not change together with the bit clock
+Priority            : 1 (BUG-014: every word one bit late with a common codec as clock master)
+Purpose             : the first frame is taken from its first bit for every delay of the frame sync that the I2S bus allows
+Requirements        : REQ-FUNC-018, REQ-FUNC-004 to REQ-FUNC-008, REQ-FUNC-022, ASM-014, section 17.1.2, REF-006
+Configuration       : every build; formats 0 to 5 (format 1 only without PARA_I2S_FMT_EXT_EN), both clock polarities,
+                      2 slots of 8 bits; bit clock at the smallest legal ratio (8, or 10 with PARA_I2S_SYNC_DEPTH = 3) and 24
+Software flow       : 1 reset; 2 write frame, sync, clock, mask, FIFO registers; 3 write the transmit words;
+                      4 enable the units; 5 start the clock master; 6 read causes, level and receive words
+Stimulus            : the model starts the bus with a frame after the units wait in ARM. Its frame sync reaches the IP 0 to
+                      45 % of the bit clock period after the launch edge, or 0.4 master clock cycles before it, at 4 phases of
+                      the master clock. The delay ends at least one master clock cycle before the sample edge.
+Checks (each summed over the delays and phases; failure = one or more wrong starts)
+  N59-1 receive: the first K frames are complete, from slot 0 of frame 0, in order   (REQ-FUNC-018, REQ-FUNC-003)
+  N59-2 transmit: the words are in order                              (REQ-FUNC-018, REQ-FUNC-003)
+  N59-3 transmit: the first word is in slot 0 of frame 0              (REQ-FUNC-004 to 008)
+  N59-4 no sync error cause                                           (REQ-FUNC-022)
+  N59-5 both units are busy before and after the start                (OP-001)
+  N59-6 transmit: the first bit is right when it can arrive before the sample edge: delay + (PARA_I2S_SYNC_DEPTH + 1.1)
+        cycles below half a bit clock. Formats 2, 4 and 0 without the early sync launch this bit with the frame sync
+        edge; with a later edge only this one bit may be wrong, N59-2 masks it, and the number of cases is printed
+Expected end state  : both units run aligned to the frames of the model
+Defect targeted     : BUG-014; injected bugs M61, M62
+Oracle              : i2s_dev as master, source and capture; qualified by tb_i2s_dev_qual.sv
+Not covered         : a frame sync that changes less than one master clock cycle before the sample edge (outside ASM-014)
+Replay              : verificationbuild.sh n --group=N ; Vtb_i2s +TEST=T059 +SEED=1
+Waveform            : +TEST=T059 +SHORT +VCD=<file> runs one start (format 1, ratio 24, delay 45 %)
+--------------------------------------------------------------------------------------- */
+task automatic t_start_skew();
+  int  hp, k_fr, nw, n_case, first_bad, lat, n_msb; int c [1:6]; bit ok, sh, late_fmt, msb_ok; logic [31:0] v, st, x;
+  int  pct [0:5]; logic [31:0] ew [0:63];
+  begin
+    begin_test("TEST-059 slave start, frame sync beside the bit clock", "BUG-014 REQ-FUNC-018 REQ-FUNC-004..008 REQ-FUNC-022");
+    sh = $test$plusargs("SHORT"); if (sh) wf_begin(); k_fr = (DEPTH / 2 < 3) ? DEPTH / 2 : 3; nw = k_fr * 2 * LINES;
+    pct = '{-1, 0, 8, 20, 30, 45};
+    for (int i = 0; i < 64; i++) ew[i] = 32'h80 | (i + 1);                // the first bit of every word is 1
+    for (int f = 0; f < 6; f++) for (int bp = 0; bp < 2; bp++) for (int r = 0; r < 2; r++)
+      if ((FMT_EXT_EN != 0 || f == 1) && (!sh || (f == 1 && bp == 0 && r == 1))) begin
+        for (int i = 1; i <= 6; i++) c[i] = 0;
+        n_case = 0; n_msb = 0; first_bad = -100; hp = (r == 1) ? 12 : (SYNC_DEPTH == 3) ? 5 : 4;
+        for (int d = 0; d < 6; d++) for (int fse = 0; fse < ((f == 0) ? 2 : 1); fse++) for (int ph = 0; ph < 4; ph++)
+          if (!sh || (d == 5 && ph == 1)) begin
+            late_fmt = (f == 2 || f == 4 || (f == 0 && fse == 0));
+            lat = (pct[d] <= 0) ? 0 : pct[d] * 2 * hp * TM_PS / 100;
+            if (lat > (hp - 1) * TM_PS - 50) lat = (hp - 1) * TM_PS - 50;
+            feat_reset(f < 3); n_case++; ws_lat = lat; bc_lat = (pct[d] < 0) ? 4 * TM_PS / 10 : 0;
+            dev_cfg(0, f, 2, 8, 8, bp, 3, 1, fse, 32'hFFFFFFFF); dev_cfg(1, f, 2, 8, 8, bp, 3, 1, fse, 32'hFFFFFFFF);
+            dtx.hp_ps = hp * TM_PS; drx.hp_ps = hp * TM_PS; dtx.cap_en = 1; drx.src_en = 1;
+            for (int i = 0; i < 60; i++) drx.src_q.push_back(ew[i]);
+            for (int u = 0; u < 2; u++) if ((u == 0) ? TX_EN != 0 : RX_EN != 0)
+              cfg_unit(u, f, 2, 8, 8, 0, 0, 32'hFFFFFFFF, 2, bp, 3, 1, fse, 1);
+            if (TX_EN != 0) for (int i = 0; i < nw; i++) wr32(U(0, R_DATA), ew[i]);
+            dtx.master = 1; drx.master = 1; wait_m(20); wr32(R_IRAW, 32'hFFFF);
+            if (TX_EN != 0) unit_en(0, 1 << C_AUTO);
+            if (RX_EN != 0) unit_en(1, 1 << C_AUTO);
+            wait_m(40); ok = 1;
+            if (TX_EN != 0) begin rd32(U(0, R_STS), st); ok &= st[0]; end
+            if (RX_EN != 0) begin rd32(U(1, R_STS), st); ok &= st[0]; end
+            wait_m(1); #(((2 * ph + 1) * TM_PS / 8 + 13) * 1ps); dtx.run = 1; drx.run = 1;
+            wait_m((k_fr + 1) * 32 * hp + 40);
+            rd32(R_IRAW, v); if (v[I_SYNC]) c[4]++;
+            if (TX_EN != 0) begin rd32(U(0, R_STS), st); ok &= st[0]; end
+            if (RX_EN != 0) begin rd32(U(1, R_STS), st); ok &= st[0]; end
+            if (!ok) c[5]++;
+            if (RX_EN != 0) begin
+              rd32(U(1, R_STS), st); ok = (st[27:16] >= nw);
+              for (int i = 0; i < nw; i++) begin rd32(U(1, R_DATA), v); if (v !== ew[i]) ok = 0; end
+              if (!ok) begin c[1]++; if (first_bad == -100) first_bad = lat; end
+            end
+            if (TX_EN != 0) begin
+              if (dtx.cap_val.size() < nw) begin c[2]++; c[3]++; end
+              else begin
+                msb_ok = 1; ok = 1;
+                for (int i = 0; i < nw; i++) begin
+                  x = dtx.cap_val[i];
+                  if (late_fmt && i < LINES && !x[7]) begin msb_ok = 0; x[7] = 1'b1; end
+                  if (x !== ew[i]) ok = 0;
+                end
+                if (!ok) begin c[2]++; if (first_bad == -100) first_bad = lat; end
+                if (dtx.cap_slot[0] != 0 || dtx.cap_frame[0] != 0 || dtx.cap_line[0] != 0) c[3]++;
+                if (!msb_ok) begin n_msb++; if (lat + bc_lat + (10 * SYNC_DEPTH + 11) * TM_PS / 10 < hp * TM_PS) c[6]++; end
+              end
+            end
+            dtx.run = 0; drx.run = 0; wait_m(2 * hp + 2); ws_lat = 0; bc_lat = 0;
+          end
+        if (RX_EN != 0) check(c[1] == 0, $sformatf("N59-1 fmt %0d bpol %0d ratio %0d receive: words wrong at %0d of %0d starts, first at a delay of %0d ps", f, bp, 2 * hp, c[1], n_case, first_bad));
+        if (TX_EN != 0) begin
+          check(c[2] == 0, $sformatf("N59-2 fmt %0d bpol %0d ratio %0d transmit: words wrong at %0d of %0d starts, first at a delay of %0d ps", f, bp, 2 * hp, c[2], n_case, first_bad));
+          check(c[3] == 0, $sformatf("N59-3 fmt %0d bpol %0d ratio %0d transmit: first word in a wrong place at %0d of %0d starts", f, bp, 2 * hp, c[3], n_case));
+          check(c[6] == 0, $sformatf("N59-6 fmt %0d bpol %0d ratio %0d transmit: first bit wrong at %0d of %0d starts", f, bp, 2 * hp, c[6], n_case));
+          if (n_msb != 0) $display("  FIRST BIT fmt %0d bpol %0d ratio %0d: too late for the sample edge at %0d of %0d starts", f, bp, 2 * hp, n_msb, n_case);
+        end
+        check(c[4] == 0, $sformatf("N59-4 fmt %0d bpol %0d ratio %0d: sync error at %0d of %0d starts", f, bp, 2 * hp, c[4], n_case));
+        check(c[5] == 0, $sformatf("N59-5 fmt %0d bpol %0d ratio %0d: not busy at %0d of %0d starts", f, bp, 2 * hp, c[5], n_case));
       end
     end_test();
   end

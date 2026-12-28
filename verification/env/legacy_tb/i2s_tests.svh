@@ -1299,6 +1299,18 @@ task automatic run_all(input string sel, input int wf);
 `endif
 `ifdef GRP_N
     if (all || sel == "T051") t_start_shared();
+    if (all || sel == "T059") t_start_skew();
+`endif
+`ifdef GRP_O
+    if (all || sel == "T052") t_fifo_distance();
+`endif
+`ifdef GRP_P
+    if (all || sel == "T053") t_dev_codec_slave();
+    if (all || sel == "T054") t_dev_codec_tdm();
+    if (all || sel == "T055") t_dev_codec_master();
+    if (all || sel == "T056") t_dev_dac();
+    if (all || sel == "T057") t_dev_mics();
+    if (all || sel == "T058") t_dev_adi();
 `endif
   end
 endtask

@@ -1,0 +1,47 @@
+{
+ "signal": [
+  {
+   "name": "bit clock of the ADI controller",
+   "wave": "1.......................0101010101010101010101010101010101010101010101010101"
+  },
+  {
+   "name": "frame sync of the ADI controller",
+   "wave": "1.......................0..................................................."
+  },
+  {
+   "name": "ADI to IP",
+   "wave": "0.........................1.0.1.....0.......1.0.......1.0.1.0.1.....0...1.0."
+  },
+  {
+   "name": "IP to ADI",
+   "wave": "0.............................1...0.1.....0.1.......0...1...0.1...0.....1.0."
+  },
+  {
+   "name": "receive unit: state",
+   "wave": "=.....................=.=...................................................",
+   "data": [
+    "OFF",
+    "ARM",
+    "RUN"
+   ]
+  },
+  {
+   "name": "transmit unit: state",
+   "wave": "=....................=..=...................................................",
+   "data": [
+    "OFF",
+    "ARM",
+    "RUN"
+   ]
+  }
+ ],
+ "head": {
+  "text": "TEST-058 I2S controller of Analog Devices as clock master"
+ },
+ "foot": {
+  "text": "Cell = half a bit clock. Both units of the IP wait in ARM and start with the first frame sync edge of the controller."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

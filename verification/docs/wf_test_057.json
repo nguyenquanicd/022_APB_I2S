@@ -1,0 +1,37 @@
+{
+ "signal": [
+  {
+   "name": "frame sync",
+   "wave": "10...............................1...............................0...."
+  },
+  {
+   "name": "microphone 0 drives",
+   "wave": "0.1.......................0.......................................1..."
+  },
+  {
+   "name": "microphone 1 drives",
+   "wave": "0.................................1.......................0..........."
+  },
+  {
+   "name": "data line",
+   "wave": "0.1.01...0.1.01.0..10.................1..0.1.0101.010.............101."
+  },
+  {
+   "name": "receive unit: state",
+   "wave": "==....................................................................",
+   "data": [
+    "ARM",
+    "RUN"
+   ]
+  }
+ ],
+ "head": {
+  "text": "TEST-057 two microphones SPH0645LM4H-B on one line"
+ },
+ "foot": {
+  "text": "Cell = one bit clock, 32 clocks for each half frame. Microphone 0 drives the line in the left half and microphone 1 in the right half, 24 clocks each; both release it for the last 8 clocks."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

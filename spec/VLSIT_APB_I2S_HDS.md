@@ -1039,7 +1039,15 @@ The bit clocks are signals, not clocks: a master bit clock is the master clock d
 | Slave, duty cycle down to 40 % | At least 10 | At least 12 |
 | Transmitter that uses the clock of the receiver (`shr`) | Divider of the receiver at least 4 | At least 5 |
 
-The slave transmitter sets the limit: its data change up to `PARA_I2S_SYNC_DEPTH` + 1 master clock cycles after the launch edge at the pin, and the other device samples at the next opposite edge. The integrator therefore checks that the shortest phase of the bit clock is longer than (`PARA_I2S_SYNC_DEPTH` + 1) master clock cycles plus the pad delays (bit clock input and data output) plus the set-up time of the other device. At 50 % duty cycle the ratios of the table leave one master clock cycle for the pads and the set-up time; when these need more, for example with a fast master clock, a higher ratio is needed. At 40 % the remainder is 1 cycle for depth 2 and 0.8 cycle for depth 3. A slave with a bit clock of 3.072 MHz needs a master clock of 24.576 MHz or more; 12.288 MHz is enough only for a master. The reset value 2 of the divider is too small for a transmitter that uses the clock of the receiver.
+The slave transmitter sets the limit: its data change up to `PARA_I2S_SYNC_DEPTH` + 1 master clock cycles after the launch edge at the pin, and the other device samples at the next opposite edge. The integrator therefore checks that the shortest phase of the bit clock is longer than (`PARA_I2S_SYNC_DEPTH` + 1) master clock cycles plus the pad delays (bit clock input and data output) plus the set-up time of the other device. At 50 % duty cycle the ratios of the table leave one master clock cycle for the pads and the set-up time; when these need more, for example with a fast master clock, a higher ratio is needed. At 40 % the remainder is 1 cycle for depth 2 and 0.8 cycle for depth 3. A slave with a bit clock of 3.072 MHz needs a master clock of 24.576 MHz or more; 12.288 MHz is enough only for a master.
+
+Example with a real part (TEST-055, model of the codec TLV320AIC3104 as clock master, master clock 100 MHz, depth 2, no pads): the measured set-up time at the codec is the half period less 31 ns, that is 3 master clock cycles and the sampling uncertainty of the synchronizer. The codec needs 6 ns at 3.3 V, so the ratio 8 passes with 9.2 ns; it needs 30 ns at 1.1 V, so half periods up to 60 ns fail and 70 ns (ratio 14) passes. 
+
+Frame sync of an external master (ASM-014, TEST-059): the frame sync may change before, together with or after the launch edge of the bit clock. It shall be stable at least one master clock cycle before the next sample edge, and it shall not change more than half a master clock cycle before the launch edge. REF-006 is inside this limit: it asks for a set-up time of 0.2 of the bit clock period, that is 1.6 master clock cycles at the smallest ratio 8. A frame sync that changes after the sample edge starts the frame one bit clock late, and the running check reports a sync error.
+
+First bit of a slave transmitter: in the formats that start the data together with the frame sync (left-justified, PCM long, and the custom format without the early sync), the first bit of the first frame is launched when the frame sync edge arrives. This one bit reaches the other device in time only when the frame sync delay plus (`PARA_I2S_SYNC_DEPTH` + 1) master clock cycles plus the pads and the set-up time is shorter than half a bit clock. Otherwise the first bit of the first word can be wrong; all later bits and frames follow the launch edge and are not concerned. Software that needs the first word sends one frame of zeros first.
+
+The reset value 2 of the divider is too small for a transmitter that uses the clock of the receiver.
 
 The APB clock has no minimum ratio to the master clock: every crossing uses a handshake, a Gray-pointer FIFO or a level synchronizer (section 7.2). This follows from the structure and from TEST-021 (APB clock from 0.1 to 2.5 times the master clock); the CDC analysis of section 15 is still to be run.
 
@@ -1063,7 +1071,7 @@ RDC: the two resets are independent. A reset of one domain alone leaves the FIFO
 
 Scan mode: `i_dft_scan_mode` = 1 connects each reset pin directly to the flops of its domain (DEC-032). The two clock pins drive the flops directly in every mode; the IP has no clock multiplexer, clock gate or divided clock, so the clock control for scan shift and capture is in the SoC.
 
-Level path: the level of a unit contains the words that software or the DMA controller moved in the cycle before. Words moved on the serial side appear in the level, the watermark cause and the DMA request two APB clock cycles after they have crossed the clock domains (DEC-033).
+Level path: the level of a unit contains the words that software or the DMA controller moved in the cycle before. Words moved on the serial side appear in the level, the watermark cause and the DMA request three APB clock cycles after they have crossed the clock domains (DEC-033, DEC-035). A read of the receive data register takes its word out of the FIFO one APB clock cycle later; the empty flag, the watermark condition and the single signal include a read that is still pending (DEC-035).
 
 ### 7.3 Reset domains and sequencing
 
@@ -1331,21 +1339,21 @@ With auto restart on, an underrun or overrun causes no transition: the unit stay
 | WF-006 | OP-005 PCM short frame, four slots, one masked | Success | `o_ws_tx`, `o_sdo_oe`, `o_sdo_0` | [SVG](figures/wf_006_pcm_tdm_mask.svg), [JSON](figures/wf_006_pcm_tdm_mask.json) | 2026-11-21; redrawn 2026-12-23 for version 1.1 |
 | WF-007 | OP-006 Slot mask change at a frame boundary | Corner | Mask, receive pushes | [SVG](figures/wf_007_mask_change.svg), [JSON](figures/wf_007_mask_change.json) | 2026-11-21 |
 | WF-008 | OP-001 Unit start and snapshot | Success | Enable, snapshot, `frame` state, bit clock | [SVG](figures/wf_008_unit_start.svg), [JSON](figures/wf_008_unit_start.json) | 2026-11-21 |
-| WF-009 | OP-007 Transmit underrun with automatic restart | Error | State, level, `i2s_irq_raw.tx_und` | [SVG](figures/wf_009_tx_underrun_auto.svg), [JSON](figures/wf_009_tx_underrun_auto.json) | 2026-11-21; redrawn 2026-12-23 for version 1.1 |
+| WF-009 | OP-007 Transmit underrun with automatic restart | Error | State, level, `i2s_irq_raw.tx_und` | [SVG](figures/wf_009_tx_underrun_auto.svg), [JSON](figures/wf_009_tx_underrun_auto.json) | 2026-11-21; redrawn 2026-12-23 for version 1.1; level row redrawn 2026-12-27 (DEC-035) |
 | WF-010 | OP-008 Receive overrun, auto restart off | Error | State, level, `i2s_irq_raw.rx_ovr`, flush | [SVG](figures/wf_010_rx_overrun_err.svg), [JSON](figures/wf_010_rx_overrun_err.json) | 2026-11-21; level row redrawn 2026-12-26 (DEC-033) |
-| WF-011 | OP-009 On-demand frame start | Corner | State, level, frame sync | [SVG](figures/wf_011_ondemand.svg), [JSON](figures/wf_011_ondemand.json) | 2026-11-21 |
+| WF-011 | OP-009 On-demand frame start | Corner | State, level, frame sync | [SVG](figures/wf_011_ondemand.svg), [JSON](figures/wf_011_ondemand.json) | 2026-11-21; level row redrawn 2026-12-27 (DEC-035) |
 | WF-012 | OP-010 Frame sync error and hung clock | Error | Frame sync, causes | [SVG](figures/wf_012_sync_hung.svg), [JSON](figures/wf_012_sync_hung.json) | 2026-11-21 |
 | WF-013 | OP-012 DMA burst handshake | Success | `o_dma_tx_req`, `i_dma_tx_ack`, `o_dma_tx_single` | [SVG](figures/wf_013_dma_burst.svg), [JSON](figures/wf_013_dma_burst.json) | 2026-11-21 |
-| WF-014 | OP-013 DMA single transactions | Success | `o_dma_rx_single`, `i_dma_rx_ack` | [SVG](figures/wf_014_dma_single.svg), [JSON](figures/wf_014_dma_single.json) | 2026-11-21 |
+| WF-014 | OP-013 DMA single transactions | Success | `o_dma_rx_single`, `i_dma_rx_ack` | [SVG](figures/wf_014_dma_single.svg), [JSON](figures/wf_014_dma_single.json) | 2026-11-21; level row redrawn 2026-12-27 (DEC-035) |
 | WF-015 | OP-014 Interrupt: raw, enable, injection, masked status | Success | Four registers and `o_int_i2s` | [SVG](figures/wf_015_irq_four.svg), [JSON](figures/wf_015_irq_four.json) | 2026-11-21 |
-| WF-016 | OP-002 and OP-015 Unit stop, busy and flush | Corner | Enable, state, busy, flush | [SVG](figures/wf_016_stop_flush.svg), [JSON](figures/wf_016_stop_flush.json) | 2026-11-21; level row redrawn 2026-12-26 (DEC-033) |
+| WF-016 | OP-002 and OP-015 Unit stop, busy and flush | Corner | Enable, state, busy, flush | [SVG](figures/wf_016_stop_flush.svg), [JSON](figures/wf_016_stop_flush.json) | 2026-11-21; level row redrawn 2026-12-26 (DEC-033); level row redrawn 2026-12-27 (DEC-035) |
 | WF-017 | OP-017 Reset assertion and release | Corner (reset) | Both resets and clocks | [SVG](figures/wf_017_reset.svg), [JSON](figures/wf_017_reset.json) | 2026-11-21 |
-| WF-018 | OP-018 Mute while the unit runs | Corner | Mute bit, FIFO level, serial data | [SVG](figures/wf_018_mute.svg), [JSON](figures/wf_018_mute.json) | Confirmed 2026-12-26; simulated 2026-12-23; level row redrawn 2026-12-26 (DEC-033) |
-| WF-019 | OP-019 Internal loopback | Success | FIFO levels, pop and push, output enables | [SVG](figures/wf_019_loopback.svg), [JSON](figures/wf_019_loopback.json) | Confirmed 2026-12-26; simulated 2026-12-23; level row redrawn 2026-12-26 (DEC-033) |
+| WF-018 | OP-018 Mute while the unit runs | Corner | Mute bit, FIFO level, serial data | [SVG](figures/wf_018_mute.svg), [JSON](figures/wf_018_mute.json) | Confirmed 2026-12-26; simulated 2026-12-23; level row redrawn 2026-12-26 (DEC-033); level row redrawn 2026-12-27 (DEC-035) |
+| WF-019 | OP-019 Internal loopback | Success | FIFO levels, pop and push, output enables | [SVG](figures/wf_019_loopback.svg), [JSON](figures/wf_019_loopback.json) | Confirmed 2026-12-26; simulated 2026-12-23; level row redrawn 2026-12-26 (DEC-033); level row redrawn 2026-12-27 (DEC-035) |
 | WF-020 | OP-020 Group start of both units | Success | Enables, busy, both `frame` states, pins | [SVG](figures/wf_020_group_start.svg), [JSON](figures/wf_020_group_start.json) | Confirmed 2026-12-26; simulated 2026-12-23 |
 | WF-021 | OP-021 Line enable register write | Corner | Line register, level, busy | [SVG](figures/wf_021_line_write.svg), [JSON](figures/wf_021_line_write.json) | Confirmed 2026-12-26; simulated 2026-12-23 |
 
-Time base of the waveforms: the cell of each figure is named in its caption (one APB clock cycle, one master clock cycle or one bit clock). The figures were redrawn on 2026-11-21 from the simulation of the delivered RTL (`verification/env/verificationrun_wf.sh`, synthesis branch) at the legal scale of the IP: 8-bit slots, divider 2 and a 16-word FIFO. Data and frame sync change on the falling edge of the bit clock (launch edge with the default polarity) and are sampled on the rising edge. On 2026-12-23 all figures were compared with the simulation of version 1.1: WF-006 and WF-009 were redrawn, WF-018 to WF-021 were added, the others are unchanged. On 2026-12-26 the level rows of WF-010, WF-016, WF-018 and WF-019 were redrawn, because words of the serial side reach the level two APB clock cycles later (DEC-033).
+Time base of the waveforms: the cell of each figure is named in its caption (one APB clock cycle, one master clock cycle or one bit clock). The figures were redrawn on 2026-11-21 from the simulation of the delivered RTL (`verification/env/verificationrun_wf.sh`, synthesis branch) at the legal scale of the IP: 8-bit slots, divider 2 and a 16-word FIFO. Data and frame sync change on the falling edge of the bit clock (launch edge with the default polarity) and are sampled on the rising edge. On 2026-12-23 all figures were compared with the simulation of version 1.1: WF-006 and WF-009 were redrawn, WF-018 to WF-021 were added, the others are unchanged. On 2026-12-26 the level rows of WF-010, WF-016, WF-018 and WF-019 were redrawn, because words of the serial side reach the level two APB clock cycles later (DEC-033). On 2026-12-27 the level rows of WF-009, WF-011, WF-014, WF-016, WF-018 and WF-019 were redrawn, because the level follows one APB clock cycle later (DEC-035).
 
 | Cycle / event | Input condition | State/action | Output condition |
 |---|---|---|---|
@@ -1534,7 +1542,7 @@ Time base of the waveforms: the cell of each figure is named in its caption (one
   {"name": "o_bclk_tx", "wave": "p.........................................................................."},
   {"name": "o_ws_tx", "wave": "100000000111111110000000011111111000000001111111100000000111111110000000011"},
   {"name": "w_fsm_frame_state", "wave": "==.........................................................................", "data": ["ARM", "RUN"]},
-  {"name": "w_tx_level", "wave": "=..=.......=......................................==...............=.......", "data": ["2", "1", "0", "1", "2", "1"]},
+  {"name": "w_tx_level", "wave": "=...=.......=.....................................==................=......", "data": ["2", "1", "0", "1", "2", "1"]},
   {"name": "w_starve", "wave": "000000000000000000100000000000000000000000000000000000000000000000000000000"},
   {"name": "i2s_irq_raw.tx_und", "wave": "000000000000000000001111111111111111111111111111111111111111111111111111111"},
   {"name": "o_sdo_0", "wave": "001010000110100010000000000000000000000000000000000000000000000000101100011"}
@@ -1574,7 +1582,7 @@ Time base of the waveforms: the cell of each figure is named in its caption (one
 ```wavedrom
 {"signal": [
   {"name": "o_bclk_tx", "wave": "p.........................................................................."},
-  {"name": "w_tx_level", "wave": "==..=.......=...........................==..=.......=......................", "data": ["1", "2", "1", "0", "1", "2", "1", "0"]},
+  {"name": "w_tx_level", "wave": "==...=.......=..........................==...=.......=.....................", "data": ["1", "2", "1", "0", "1", "2", "1", "0"]},
   {"name": "w_ready_ok", "wave": "001000000000000000000000000000000000000000100000000000000000000000000000000"},
   {"name": "w_fsm_frame_state", "wave": "=.=................=......................=................=...............", "data": ["ARM", "RUN", "ARM", "RUN", "ARM"]},
   {"name": "o_ws_tx", "wave": "110000000011111111111111111111111111111111000000001111111111111111111111111"},
@@ -1634,7 +1642,7 @@ Time base of the waveforms: the cell of each figure is named in its caption (one
 ```wavedrom
 {"signal": [
   {"name": "i_clk_apb", "wave": "p......................."},
-  {"name": "w_rx_level", "wave": "==...........=..........", "data": ["3", "2", "1"]},
+  {"name": "w_rx_level", "wave": "=.=...........=.........", "data": ["3", "2", "1"]},
   {"name": "o_dma_rx_req", "wave": "000000000000000000000000"},
   {"name": "o_dma_rx_single", "wave": "111000111111111000111111"},
   {"name": "i_dma_rx_ack", "wave": "001110000000001110000000"}
@@ -1678,7 +1686,7 @@ Time base of the waveforms: the cell of each figure is named in its caption (one
   {"name": "w_fsm_frame_state", "wave": "=....=...............................................=............................................................................", "data": ["RUN", "STOP", "OFF"]},
   {"name": "i2s_sts.tx_busy", "wave": "1111111111111111111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000111111111111111110000000"},
   {"name": "w_flush_ev", "wave": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000"},
-  {"name": "w_tx_level", "wave": "=........................=...................................................................................=....................", "data": ["3", "2", "0"]}
+  {"name": "w_tx_level", "wave": "=..........................=.................................................................................=....................", "data": ["3", "2", "0"]}
  ],
  "head": {"text": "WF-016 OP-002 and OP-015 Unit stop, busy and flush (corner)"},
  "foot": {"text": "Cell = one master clock cycle. Clearing the enable finishes the running frame (STOP), busy falls at its end, and a flush empties the FIFO; busy is high again while the flush is pending (ASM-019)."},
@@ -1718,7 +1726,7 @@ Time base of the waveforms: the cell of each figure is named in its caption (one
   {"name": "o_ws_tx", "wave": "1000000001111111100000000111111110000000011111111000000001111111100000"},
   {"name": "i2s_tx_ctrl.mute", "wave": "0000000000000000000000000111111111111111110000000000000000000000000000"},
   {"name": "reg_mute", "wave": "0000000000000000000000000000000000111111111111111100000000000000000000"},
-  {"name": "w_tx_level", "wave": "=..=.......=.......=.......=........=......=.......=.......=.......=..", "data": ["12", "11", "10", "9", "8", "7", "6", "5", "4", "3"]},
+  {"name": "w_tx_level", "wave": "=...=.......=.......=.......=.......=.......=.......=.......=.......=.", "data": ["12", "11", "10", "9", "8", "7", "6", "5", "4", "3"]},
   {"name": "o_sdo_0", "wave": "0010100001101000101010001110100100000000000000000010100111101010001010"}
  ],
  "head": {"text": "WF-018 OP-018 Mute while the unit runs (corner)"},
@@ -1736,10 +1744,10 @@ Time base of the waveforms: the cell of each figure is named in its caption (one
 {"signal": [
   {"name": "i_clk_mclk", "wave": "p..................................................................................................."},
   {"name": "i2s_ctrl.lpbk", "wave": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"},
-  {"name": "w_tx_level", "wave": "=.............=................................=...............................=....................", "data": ["4", "3", "2", "1"]},
+  {"name": "w_tx_level", "wave": "=..............=................................=...............................=...................", "data": ["4", "3", "2", "1"]},
   {"name": "w_pop_slot", "wave": "0000000001000000000000000000000000000000010000000000000000000000000000000100000000000000000000000000"},
   {"name": "w_rx_push", "wave": "0000000000000000000000000000000000000000000100000000000000000000000000000001000000000000000000000000"},
-  {"name": "w_rx_level", "wave": "=...............................................=...............................=...................", "data": ["0", "1", "2"]},
+  {"name": "w_rx_level", "wave": "=................................................=................................=.................", "data": ["0", "1", "2"]},
   {"name": "o_bclk_tx_oe", "wave": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"},
   {"name": "o_sdo_oe", "wave": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"}
  ],
@@ -1971,7 +1979,7 @@ Hard requirements are those of REQ-PERF-001. Numeric implementation targets are 
 
 | Metric ID | Metric | Target / limit | Conditions | Measurement method | Hard / goal |
 |---|---|---|---|---|---|
-| PPA-001 | Maximum frequency | APB clock 600 MHz, master clock at least 100 MHz (DEC-034) | Slow corner of the project library | STA with the constraints of section 17 | Goal. Pre-layout estimate in an open 45 nm library, worst path of the APB clock: 1,483 ps in the default build, 1,067 ps in the smallest and 1,814 ps in the largest (4 + 4 lines, depth 64), limit 1,667 ps |
+| PPA-001 | Maximum frequency | APB clock 600 MHz, master clock at least 100 MHz (DEC-034) | Slow corner of the project library | STA with the constraints of section 17 | Goal. Pre-layout estimate in an open 45 nm library, worst path of the APB clock: 1,285 ps in the default build and 1,624 ps in the largest (4 + 4 lines, depth 64) with the APB logic mapped for its own clock; 1,527 ps and 1,705 ps when the whole design is mapped at once (2026-12-27); limit 1,667 ps. So the largest build is at the limit, not safely below it |
 | PPA-002 | Area | TBD-002 | CFG-FULL, CFG-MIC and CFG-MIN | Cell area | Goal |
 | PPA-003 | Power | TBD-002 | Both units running at 48 kHz stereo | Power analysis | Goal |
 | PERF-001 | Sustained service rate | No loss when the service latency is below the times of PERF-002 and PERF-003 | Section 10.4 | Simulation, analysis | Hard |
@@ -1992,13 +2000,13 @@ At 600 MHz `PARA_I2S_SYNC_DEPTH` = 3 is recommended, because a synchronizer flop
 
 ### 13.2 Deep combinational paths and architecture decisions
 
-The estimated depth is the number of cells of the mapped netlist (open 45 nm library, pre-layout, 2026-12-26), for the default build and the largest build (4 + 4 lines, depth 64).
+The estimated depth is the number of cells of the mapped netlist (open 45 nm library, pre-layout), for the default build and the largest build (4 + 4 lines, depth 64). DP-001 to DP-003: 2026-12-27, APB logic mapped for its own clock. DP-004: 2026-12-26.
 
 | Path ID | Block / function | Start register -> end register | Estimated depth (method) | Target | Decision | Latency or interface impact | Requirement |
 |---|---|---|---|---|---|---|---|
-| DP-001 | u_txfifo, level | Write and pop counts -> `reg_level` | 13 cells, 984 ps; largest 32 cells, 1,689 ps | FREQ-001 | Split with registers and precomputed count plus one (DEC-033). The largest build is 22 ps over the period | Serial-side transfers appear 2 cycles later | REQ-FUNC-016 |
-| DP-002 | u_rxfifo, level | Push and read counts -> `reg_level` | 20 cells, 1,203 ps; largest 31 cells, 1,743 ps | FREQ-001 | As DP-001. The default build meets the period but not the cell count; the largest build is 76 ps over the period | As DP-001 | REQ-FUNC-016 |
-| DP-003 | u_rxfifo, FIFO read | Read pointer -> read data of the line FIFO | 18 cells, 1,483 ps; largest 25 cells, 1,814 ps | FREQ-001 | Accepted: logic of the shared FIFO, not changed. The default build meets the period; the largest is 147 ps over | None | REQ-CDC-001 |
+| DP-001 | u_txfifo, level | Write and pop counts -> `reg_level` | 13 cells, 867 ps; largest 23 cells, 1,500 ps | FREQ-001 | Split with registers, precomputed count plus one, both levels in parallel (DEC-033, DEC-035). The period is met, the cell count not in the largest build | Serial-side transfers appear 3 cycles later | REQ-FUNC-016 |
+| DP-002 | u_rxfifo, level | Push and read counts -> `reg_level` | At most 15 cells; largest 23 cells, 1,325 ps | FREQ-001 | As DP-001 | As DP-001 | REQ-FUNC-016 |
+| DP-003 | u_rxfifo, FIFO read | Read pointer -> read data of the line FIFO | 16 cells, 1,285 ps; largest 22 cells, 1,624 ps | FREQ-001 | The accepted read is registered in front of the shared FIFO, which is not changed (DEC-035). The period is met with 43 ps left in the largest build, the cell count not | The word leaves the FIFO one cycle after the read | REQ-CDC-001 |
 | DP-004 | u_frame, u_txfifo, u_txser | Divider and position counters -> FIFO read data and serial data | 86 cells, 5,428 ps; largest 112 cells, 6,808 ps | FREQ-002 | Accepted: the period is met. 600 MHz would need a pipeline and higher clock ratios (DEC-034) | None | REQ-FUNC-017 |
 
 Do not claim timing closure from RTL synthesis alone. The SDC and analysis flow are in section 17.
@@ -2109,7 +2117,15 @@ Levels: block simulation of each module and of the top with a serial BFM that pl
 | TEST-048 | REQ-DFT-001, REQ-DFT-002, REQ-RESET-001 | Assert and release each reset pin in function mode and in scan mode; write and reset a register in scan mode; return to function mode | Function mode: release only after clock edges. Scan mode: each internal reset follows its own pin without a clock edge | Directed | All |
 | TEST-049 | REQ-FUNC-016, REQ-FUNC-028, REQ-FUNC-029, INV-006 | Read the level after every write and read; end a DMA burst with the acknowledge 0 to 5 cycles after the last transfer; write the last free word and read the last word and watch the single signal; read the receive FIFO without looking at its flags | The level contains the last transfer; no second DMA request; no single without a free or valid word; the level is never out of range | Directed | All; the DMA part needs PARA_I2S_DMA_EN = 1 |
 | TEST-050 | REQ-FUNC-001 to REQ-FUNC-008, REQ-FUNC-012, REQ-FUNC-018, REQ-FUNC-022 | Enable a slave receiver and a slave transmitter at 24 places of a running frame, in all formats and both clock polarities, also after a format with the opposite frame sync level | The first frame begins after the enable; words in order from slot 0; no sync error | Directed | All |
-| TEST-051 | REQ-FUNC-012, REQ-FUNC-019, REQ-FUNC-022, REQ-FUNC-025 | Start on the clock of the other unit in both directions and with a group start, with all four levels of the unused pins; global soft reset at 40 places of a frame with divider 1 | Words right from the first frame on; no activity before the clock master starts; no sync error | Directed | Both units, PARA_I2S_MASTER_EN = 1 |
+| TEST-051 | REQ-FUNC-012, REQ-FUNC-019, REQ-FUNC-022, REQ-FUNC-025 | Start on the clock of the other unit in both directions and with a group start, with all four levels of the unused pins; global soft reset at 40 places of a frame with divider 1, then new words through the internal loopback | Words right from the first frame on, also after the soft reset; no activity before the clock master starts; no sync error | Directed | Both units, PARA_I2S_MASTER_EN = 1 |
+| TEST-052 | REQ-FUNC-012, REQ-FUNC-013, REQ-FUNC-016, REQ-FUNC-025, REQ-FUNC-028, REQ-FUNC-029, REQ-FUNC-030 | Continuous reads of an almost empty receive FIFO; reads and writes at the smallest APB distance over all lines; flush, soft reset and a write of the line register in the cycle after a read; processor reads at the moment at which the next word arrives | No word lost, repeated or out of order; level right after every access; no DMA request and no single after the last word | Directed | All; default and largest build |
+| TEST-053 | REQ-FUNC-003 to REQ-FUNC-006, REQ-FUNC-009, REQ-FUNC-011, REQ-FUNC-017, REQ-FUNC-019 | Model of the codec TLV320AIC3104 as slave: I2S and left-justified, 16 to 32 bits, half frames of 16 to 128 clocks | Every word in both directions, right channel; datasheet times kept | Directed, device model | Both units and a master |
+| TEST-054 | REQ-FUNC-007, REQ-FUNC-008, REQ-FUNC-011, REQ-FUNC-033 | The same codec in DSP mode, and two codecs on a TDM bus of 256 clocks with released data lines | Every word in its slot; no clock with two drivers; line released in the slots that are not used | Directed, device model | Both units, a master, extended formats |
+| TEST-055 | REQ-FUNC-018, REQ-FUNC-022 | The same codec as clock master: bit clock half period 40 to 100 ns with the times for 3.3 V and 1.1 V; frame sync at its latest time | Every word above the limit of section 7.1; every word with the late frame sync at 10 start phases (BUG-014); measured set-up time | Directed sweep, device model | Both units |
+| TEST-056 | REQ-FUNC-003 to REQ-FUNC-006, REQ-FUNC-014, REQ-FUNC-017, REQ-FUNC-027, REQ-FUNC-032 | Model of the converter PCM5102A: 32, 48 and 64 clocks for each frame; underrun with and without automatic restart | Every word played; no wrong frame; no mute at an underrun with automatic restart | Directed, device model | Transmitter and a master |
+| TEST-057 | REQ-FUNC-003, REQ-FUNC-004, REQ-FUNC-009, REQ-FUNC-017, REQ-FUNC-036 | Models of two microphones SPH0645LM4H-B on one line, 24 and 32 bits, with sign extension | Every sample of both channels | Directed, device model | Receiver and a master |
+| TEST-058 | REQ-FUNC-002 to REQ-FUNC-004, REQ-FUNC-018, REQ-FUNC-022, REQ-FUNC-027 | I2S controller of Analog Devices (`axi_i2s_adi`, not part of this repository) as clock master; start at 12 places of a frame, stop and start of either side | Every word in both directions, right channel; sync error only when the frame was cut | Directed, other design | Both units; without the files the test is skipped |
+| TEST-059 | REQ-FUNC-004 to REQ-FUNC-008, REQ-FUNC-018, REQ-FUNC-022 | Start of a slave with a frame sync 0 to 45 % of the bit clock period after the launch edge, or 0.4 master clock cycles before it; all formats, both clock polarities, smallest legal ratio and ratio 24, 4 phases of the master clock | The first frame is taken from its first bit in both directions; no sync error | Directed sweep | All |
 
 Cover reset and release, minimum and maximum parameters, back-to-back frames, simultaneous push and pop, errors, invalid programming values and boundary FIFO levels in every test that applies.
 
@@ -2183,7 +2199,7 @@ REF-006 Table 1 gives the limits seen by the external device: the data and frame
 | APB4 request ports | Input | CLK-APB | SoC value (TBD-003) | SoC | At most half a period to the first flop | All | `sdc/i2s_io.sdc` |
 | APB4 response ports | Output | CLK-APB | SoC value | SoC | Registered outputs | All | `sdc/i2s_io.sdc` |
 | `o_bclk_x`, `o_ws_x`, `o_sdo_x`, `o_sdo_oe` | Output | CLK-MCLK | Device set-up and hold (TBD-003); at most 0.8 bit periods after the bit clock edge (REF-006) | Device | Registered on `i_clk_mclk`; one master clock period after the launch tick | Master and transmit | `sdc/i2s_io.sdc` |
-| `i_bclk_x`, `i_ws_x`, `i_sdi_x` | Input | CLK-MCLK (asynchronous) | Device (TBD-003) | Device | Two-flop synchronizer; set-up at least 0.2 bit periods (REF-006) | Slave and receive | `sdc/i2s_io.sdc` |
+| `i_bclk_x`, `i_ws_x`, `i_sdi_x` | Input | CLK-MCLK (asynchronous) | Device (TBD-003) | Device | Two-flop synchronizer; set-up at least 0.2 bit periods (REF-006); the frame sync also at least one master clock cycle before the sample edge (section 7.1) | Slave and receive | `sdc/i2s_io.sdc` |
 | DMA and interrupt ports | In/Out | CLK-APB | SoC value | SoC | Registered outputs | DMA, interrupt | `sdc/i2s_io.sdc` |
 | `i_protect_en`, `i_slverr_en` | Input | none (static) | none | none | Static after reset | All | `sdc/i2s_io.sdc` |
 
@@ -2243,40 +2259,40 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 |---|---|---|---|---|
 | REQ-FUNC-001 | u_frame_0, u_frame_1, u_txser | TEST-001, TEST-050 | Reset test | All |
 | REQ-FUNC-002 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1 | TEST-002, TEST-040 | Simulation | All |
-| REQ-FUNC-003 | u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-003, TEST-004 | Simulation | All |
-| REQ-FUNC-004 | u_frame_0, u_frame_1 | TEST-003 | Simulation, waveform check | Preset 1 |
-| REQ-FUNC-005 | u_frame_0, u_frame_1 | TEST-005 | Simulation | Preset 2 |
-| REQ-FUNC-006 | u_frame_0, u_frame_1 | TEST-005 | Simulation | Presets 3 and 4 |
-| REQ-FUNC-007 | u_frame_0, u_frame_1 | TEST-005 | Simulation | Preset 5 |
-| REQ-FUNC-008 | u_frame_0, u_frame_1 | TEST-005 | Simulation | Custom |
-| REQ-FUNC-009 | u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-003, TEST-004 | Simulation | All |
+| REQ-FUNC-003 | u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-003, TEST-004, TEST-053, TEST-056 to TEST-058 | Simulation | All |
+| REQ-FUNC-004 | u_frame_0, u_frame_1 | TEST-003, TEST-053, TEST-056 to TEST-058, TEST-059 | Simulation, waveform check | Preset 1 |
+| REQ-FUNC-005 | u_frame_0, u_frame_1 | TEST-005, TEST-053, TEST-059 | Simulation | Preset 2 |
+| REQ-FUNC-006 | u_frame_0, u_frame_1 | TEST-005, TEST-053, TEST-056, TEST-059 | Simulation | Presets 3 and 4 |
+| REQ-FUNC-007 | u_frame_0, u_frame_1 | TEST-005, TEST-054, TEST-059 | Simulation | Preset 5 |
+| REQ-FUNC-008 | u_frame_0, u_frame_1 | TEST-005, TEST-054, TEST-059 | Simulation | Custom |
+| REQ-FUNC-009 | u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-003, TEST-004, TEST-053, TEST-057 | Simulation | All |
 | REQ-FUNC-010 | u_txser, u_rxdes | TEST-006 | Directed test | PARA_I2S_PACK_EN = 1 for packing |
-| REQ-FUNC-011 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-008 | Simulation | All (tri-state with PARA_I2S_TRI_EN) |
-| REQ-FUNC-012 | u_regctl, u_txfifo, u_rxfifo, u_txser, u_rxdes | TEST-007, TEST-033, TEST-050, TEST-051 | Simulation | PARA lines greater than 1 |
-| REQ-FUNC-013 | u_regctl, u_txfifo, u_rxfifo | TEST-007 | Simulation | All |
-| REQ-FUNC-014 | u_frame_0, u_txser, u_txfifo | TEST-009, TEST-046, TEST-047 | Simulation | Transmit unit |
+| REQ-FUNC-011 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-008, TEST-053, TEST-054 | Simulation | All (tri-state with PARA_I2S_TRI_EN) |
+| REQ-FUNC-012 | u_regctl, u_txfifo, u_rxfifo, u_txser, u_rxdes | TEST-007, TEST-033, TEST-050, TEST-051, TEST-052 | Simulation | PARA lines greater than 1 |
+| REQ-FUNC-013 | u_regctl, u_txfifo, u_rxfifo | TEST-007, TEST-052 | Simulation | All |
+| REQ-FUNC-014 | u_frame_0, u_txser, u_txfifo | TEST-009, TEST-046, TEST-047, TEST-056 | Simulation | Transmit unit |
 | REQ-FUNC-015 | u_frame_1, u_rxdes, u_rxfifo | TEST-010, TEST-046, TEST-047 | Simulation | Receive unit |
-| REQ-FUNC-016 | u_regctl, u_irq, u_dmahs_tx, u_dmahs_rx | TEST-011, TEST-049 | Simulation | All |
-| REQ-FUNC-017 | u_frame_0, u_frame_1 | TEST-013 | Simulation | PARA_I2S_MASTER_EN = 1 |
-| REQ-FUNC-018 | u_frame_0, u_frame_1 | TEST-004, TEST-050 | Simulation | All |
-| REQ-FUNC-019 | u_frame_0, u_frame_1, m_vlsit_apb_i2s_top | TEST-014, TEST-033, TEST-051 | Directed test | Both units |
+| REQ-FUNC-016 | u_regctl, u_irq, u_dmahs_tx, u_dmahs_rx | TEST-011, TEST-049, TEST-052 | Simulation | All |
+| REQ-FUNC-017 | u_frame_0, u_frame_1 | TEST-013, TEST-053, TEST-056, TEST-057 | Simulation | PARA_I2S_MASTER_EN = 1 |
+| REQ-FUNC-018 | u_frame_0, u_frame_1 | TEST-004, TEST-050, TEST-055, TEST-058, TEST-059 | Simulation | All |
+| REQ-FUNC-019 | u_frame_0, u_frame_1, m_vlsit_apb_i2s_top | TEST-014, TEST-033, TEST-051, TEST-053 | Directed test | Both units |
 | REQ-FUNC-020 | u_frame_0, u_frame_1 | TEST-013 | Simulation | Master |
 | REQ-FUNC-021 | u_frame_0, u_frame_1, u_txfifo, u_rxfifo | TEST-015 | Simulation | PARA_I2S_ONDEM_EN = 1 |
-| REQ-FUNC-022 | u_frame_0, u_frame_1 | TEST-012, TEST-050, TEST-051 | Simulation | Slave |
+| REQ-FUNC-022 | u_frame_0, u_frame_1 | TEST-012, TEST-050, TEST-051, TEST-055, TEST-058, TEST-059 | Simulation | Slave |
 | REQ-FUNC-023 | u_frame_0, u_frame_1 | TEST-012 | Simulation | PARA_I2S_HUNG_EN = 1 |
 | REQ-FUNC-024 | u_irq, u_cfgsync_tx, u_cfgsync_rx | TEST-016 | Simulation | All |
-| REQ-FUNC-025 | u_regctl, u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1 | TEST-020, TEST-051 | Simulation | All |
+| REQ-FUNC-025 | u_regctl, u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1 | TEST-020, TEST-051, TEST-052 | Simulation | All |
 | REQ-FUNC-026 | u_frame_0, u_frame_1 | TEST-002 | Simulation | All |
-| REQ-FUNC-027 | u_frame_0, u_frame_1 | TEST-002, TEST-040, TEST-045, TEST-046 | Simulation | All |
-| REQ-FUNC-028 | u_dmahs_tx, u_dmahs_rx | TEST-017 | Simulation | PARA_I2S_DMA_EN = 1 |
-| REQ-FUNC-029 | u_dmahs_tx, u_dmahs_rx | TEST-017, TEST-049 | Simulation | PARA_I2S_DMA_EN = 1 |
-| REQ-FUNC-030 | u_regctl, u_txfifo, u_rxfifo | TEST-007 | Simulation | All |
+| REQ-FUNC-027 | u_frame_0, u_frame_1 | TEST-002, TEST-040, TEST-045, TEST-046, TEST-056, TEST-058 | Simulation | All |
+| REQ-FUNC-028 | u_dmahs_tx, u_dmahs_rx | TEST-017, TEST-052 | Simulation | PARA_I2S_DMA_EN = 1 |
+| REQ-FUNC-029 | u_dmahs_tx, u_dmahs_rx | TEST-017, TEST-049, TEST-052 | Simulation | PARA_I2S_DMA_EN = 1 |
+| REQ-FUNC-030 | u_regctl, u_txfifo, u_rxfifo | TEST-007, TEST-052 | Simulation | All |
 | REQ-FUNC-031 | All modules | TEST-014 | Simulation | Both units |
-| REQ-FUNC-032 | u_frame_0, u_frame_1, u_txser, u_rxdes, u_txfifo, u_rxfifo | TEST-024, TEST-025, TEST-027 | Simulation | All |
-| REQ-FUNC-033 | u_txser | TEST-008, TEST-026 | Simulation | PARA_I2S_TRI_EN = 1 |
+| REQ-FUNC-032 | u_frame_0, u_frame_1, u_txser, u_rxdes, u_txfifo, u_rxfifo | TEST-024, TEST-025, TEST-027, TEST-056 | Simulation | All |
+| REQ-FUNC-033 | u_txser | TEST-008, TEST-026, TEST-054 | Simulation | PARA_I2S_TRI_EN = 1 |
 | REQ-FUNC-034 | u_cfgsync_tx, u_frame_0, u_txser | TEST-028 | Simulation | PARA_I2S_AUD_EN = 1 |
 | REQ-FUNC-035 | u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-030 | Simulation | PARA_I2S_AUD_EN = 1 |
-| REQ-FUNC-036 | u_rxdes | TEST-031 | Directed test | PARA_I2S_AUD_EN = 1 |
+| REQ-FUNC-036 | u_rxdes | TEST-031, TEST-057 | Directed test | PARA_I2S_AUD_EN = 1 |
 | REQ-FUNC-037 | u_rxdes, u_irq | TEST-029 | Simulation | PARA_I2S_AUD_EN = 1 |
 | REQ-FUNC-038 | u_regctl, u_txfifo, u_rxfifo, u_txser, u_rxdes | TEST-032 | Simulation | PARA_I2S_LINE_EN = 1 |
 | REQ-FUNC-039 | u_rxdes, u_txser, u_frame_0, u_frame_1 | TEST-033 | Simulation | PARA_I2S_LPBK_EN = 1, both units |
@@ -2356,7 +2372,7 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | DEC-011 | Decision | Interrupt and DMA polarity are active high; active-low profiles are separate wrappers with the suffix `_n`. | Port list. | Decided. |
 | DEC-012 | Decision | No ECC or parity on the FIFOs. | Section 18. | Decided. |
 | DEC-013 | Decision | The register map follows the principles of section 11.1 (identical unit blocks, global block first, real numbers, one data register per direction, presets, snapshot at start, four interrupt registers, capability register) and differs from the vendor databook and the SoC references by design. | Software programming model. | Decided (user goal). |
-| ASM-014 | Assumption | Slave frame sync check: the active edge of the frame sync is expected in the bit that follows the launch tick of the window position (the bit before the first bit for the early formats). A missing edge, seen at the end of that window, is a sync error and the unit goes back to ARM; an edge outside the window is a sync error and is ignored (REQ-FUNC-022 names only the second case). A slave tolerates a skew of one master clock cycle between the bit clock and the frame sync. | Section 12, `frame` FSM, REQ-FUNC-022, ERR-004. | Author's choice; confirm. |
+| ASM-014 | Assumption | Slave frame sync check: the active edge of the frame sync is expected in the bit that follows the launch tick of the window position (the bit before the first bit for the early formats). A missing edge, seen at the end of that window, is a sync error and the unit goes back to ARM; an edge outside the window is a sync error and is ignored (REQ-FUNC-022 names only the second case). At the start and while it runs, a slave accepts a frame sync that changes after the launch edge as long as it is stable at least one master clock cycle before the sample edge (section 7.1, BUG-014). Limit of the check: an edge in the same cycle as the launch tick that ends the window still counts as seen, so a frame sync that is late by exactly one bit clock from the first frame on is not reported. | Section 12, `frame` FSM, REQ-FUNC-022, ERR-004. | Author's choice; confirm.  The accepted delay was decided with ASM-026. |
 | ASM-015 | Assumption | The FIFO modules count the level themselves (section 10.5) because the library asynchronous FIFO exposes no occupancy. The watermark and the DMA conditions use this level in the APB domain; the ready check of the master uses the empty and full thresholds of the library FIFO. | `u_txfifo`, `u_rxfifo`, `u_regctl`. | Author's choice; confirm. |
 | ASM-016 | Assumption | A master delays the sample tick and the sample context (active, slot enabled, bit valid, last bit, packing half) by the synchronizer depth, so the synchronized data input is sampled at the instant of the real sample edge for any divider. A shared-clock unit takes the delayed clock of the other unit. | Section 10.3, REQ-IF-011. | Author's choice; confirm. |
 | ASM-017 | Assumption | The event crossings (underrun or overrun, sync, hung, frame done, flush done, flush and reset requests) always use the two-stage event synchronizer of the library; `PARA_I2S_SYNC_DEPTH` sets the stages of the pointer, count, handshake and level crossings and the pin synchronizers. Events that come faster than the round trip of the crossing coalesce. | Section 7.2. | Author's choice; confirm. |
@@ -2386,12 +2402,15 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | DEC-032 | Decision | The IP has a scan mode input, `i_dft_scan_mode`, that bypasses both reset synchronizers (library module m_vlsit_rst_sync_scan). No clock multiplexer is added: both flop clocks are pins of the IP. | Sections 6, 7 and 16, REQ-DFT-002. | Approved by the user, 2026-12-26. |
 | DEC-033 | Decision | The word count from the other clock domain and the level are registered, to shorten the APB path. A transfer on the APB side is in the level at once, so the DMA handshake never sees an old level. The counts have only the bits that the FIFO size needs. | Section 7.1, u_txfifo, u_rxfifo. | Approved by the user, 2026-12-26. |
 | DEC-034 | Decision | Frequency targets: 600 MHz for the APB clock; the master clock keeps 100 MHz. 600 MHz on the master clock would need a pipeline in the frame engine and higher clock ratios than DEC-031. | Sections 7.1, 13 and 17. | Approved by the user, 2026-12-26. |
+| DEC-035 | Decision | To shorten the APB path in builds with several lines and deep FIFOs: the accepted read of the receive FIFO, the line selection of both directions and the binary word count of the other clock domain are registered, and both possible levels are calculated in parallel. The read is registered after the empty check, so a word that arrives in the next cycle is not taken by it. | Section 7.2, u_regctl, u_txfifo, u_rxfifo, TEST-052. | Approved by the user, 2026-12-27 (plan version 6 of `rtl_ip_report.md`). |
 | ASM-023 | Known limitation | A master with divider 1, inverted bit clock polarity and an active-low frame sync shows no idle level of the frame sync before its first frame, so an external receiver can miss that first frame. A unit of this IP on the shared clock or in loopback receives it (since the correction of BUG-013). The behavior is the same in version 1.0 (BUG-009 of `rtl_ip_report.md`). | First frame after a start in that setting only; dividers of 2 and more are not affected. | Accepted limitation, no RTL change for external receivers (designer decision of 2026-12-23). |
 | ASM-024 | Assumption | Depth targets of section 13.1: 15 cells for the APB clock, the limit used for the other 600 MHz IPs of this repository; 90 cells for the master clock, the same number scaled with the period. | Section 13.1. | Open: confirm with the target library. |
 | ASM-025 | Resolved | A unit could take a false first frame when it was enabled inside an active frame sync, or on the clock of the other unit with its own pins high (BUG-013). | REQ-FUNC-018, REQ-FUNC-019, REQ-FUNC-039, state ENUM_ST_ARM. | Closed: RTL corrected with plan version 5 of `rtl_ip_report.md`, approved 2026-12-26; TEST-033, TEST-050, TEST-051. |
+| ASM-026 | Resolved | A slave started its first frame one bit clock late when the frame sync arrived more than one master clock cycle after the bit clock edge (BUG-014). Example: the codec TLV320AIC3104 as clock master changes it up to 15 ns after the edge at 3.3 V; with a 100 MHz master clock 4 of 10 measured starts were wrong. | REQ-FUNC-018, ASM-014, sections 7.1 and 17.1.2, TEST-055, TEST-059. | Closed: RTL corrected with plan version 8 of `rtl_ip_report.md`, approved 2026-12-27; the accepted delay is in section 7.1. |
+| ASM-027 | Unresolved | The left-justified preset 2 starts a frame with the frame sync low (REQ-FUNC-005). The TI parts TLV320AIC3104 and PCM5102A have the left channel while it is high, so with preset 2 the first word of a frame is their right channel. Preset 4 with two slots gives the frame that these parts expect. | REQ-FUNC-005, TEST-053 (P53-5), DIS-002 of `verification/docs/model_register.json`. | Open: decision of the IP owner (describe it, or add a frame sync polarity to preset 2). |
 | TBD-001 | Resolved | Minimum master clock to bit clock ratio for slaves and the latency budget of the crossings. | Limits in section 7.1. | Closed by DEC-031, 2026-12-26. |
 | TBD-002 | Unresolved | TBD: area and power targets in the project library. | Sets the targets of section 13; decision from the project once the library is chosen. | Open; the frequency part is closed by DEC-034, 2026-12-26. |
-| TBD-003 | Unresolved | TBD: setup and hold budgets of the serial and APB pins. | Needed for the I/O constraints of section 17; decision from the SoC integrator and the codec data sheet. | Open. |
+| TBD-003 | Unresolved | TBD: setup and hold budgets of the serial and APB pins. | Needed for the I/O constraints of section 17; decision from the SoC integrator and the codec data sheet. | Open; the times of three real parts were used in TEST-053 to TEST-057. |
 | TBD-004 | Unresolved | TBD: latencies and uncertainties of the two clocks. | Needed for the clock constraints of section 17; supplied by the SoC. | Open; the target periods are set by DEC-034, 2026-12-26. |
 | TBD-005 | Unresolved | TBD: scan architecture (chains, compression, test clocks) and the scan version of the synchronizer cells. | Section 16; decision from the SoC DFT team. | Open; the reset control and its port are set by DEC-032, 2026-12-26. |
 | TBD-006 | Unresolved | TBD: FIFO depth from which a memory macro replaces the inferred register array. | Area and timing of the FIFOs; decision from physical design. | Open; the RTL uses the array for every depth (DEC-014). |

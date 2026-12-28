@@ -1,16 +1,36 @@
 {
   "ip": "apb_i2s",
-  "spec_revision": "VLSIT_APB_I2S_HDS.md 1.1, working tree of 2026-12-26",
-  "rtl": ["rtl"],
+  "spec_revision": "VLSIT_APB_I2S_HDS.md 1.1, working tree of 2026-12-27",
+  "rtl": [
+    "rtl"
+  ],
   "models": [
     {
       "id": "MDL-01",
       "name": "Serial audio device: master or slave, source or capture, with 8 serial assertions",
       "language": "SystemVerilog",
       "origin": "self-written",
-      "sources": ["verification/env/legacy_tb/i2s_dev.sv"],
-      "derived_from": ["VLSIT_APB_I2S_HDS.md, REQ-FUNC-003 to REQ-FUNC-012 and section 10.3", "REF-006, Philips I2S bus specification"],
-      "requirements": ["REQ-FUNC-003", "REQ-FUNC-004", "REQ-FUNC-005", "REQ-FUNC-006", "REQ-FUNC-007", "REQ-FUNC-008", "REQ-FUNC-009", "REQ-FUNC-011", "REQ-FUNC-012", "REQ-FUNC-017", "REQ-FUNC-018", "REQ-FUNC-019"],
+      "sources": [
+        "verification/env/legacy_tb/i2s_dev.sv"
+      ],
+      "derived_from": [
+        "VLSIT_APB_I2S_HDS.md, REQ-FUNC-003 to REQ-FUNC-012 and section 10.3",
+        "REF-006, Philips I2S bus specification"
+      ],
+      "requirements": [
+        "REQ-FUNC-003",
+        "REQ-FUNC-004",
+        "REQ-FUNC-005",
+        "REQ-FUNC-006",
+        "REQ-FUNC-007",
+        "REQ-FUNC-008",
+        "REQ-FUNC-009",
+        "REQ-FUNC-011",
+        "REQ-FUNC-012",
+        "REQ-FUNC-017",
+        "REQ-FUNC-018",
+        "REQ-FUNC-019"
+      ],
       "qualification": "verification/env/legacy_tb/tb_i2s_dev_qual.sv, run with verificationqual.sh: hand-written I2S, left-justified, PCM short and PCM long frames accepted; shifted data and a short frame sync rejected"
     },
     {
@@ -18,9 +38,19 @@
       "name": "Loopback predictor: slot mask, data width, bit order and word order",
       "language": "SystemVerilog",
       "origin": "self-written",
-      "sources": ["verification/env/legacy_tb/i2s_lpbk_model.svh"],
-      "derived_from": ["VLSIT_APB_I2S_HDS.md, REQ-FUNC-003, REQ-FUNC-009, REQ-FUNC-011, REQ-FUNC-012 and REQ-FUNC-039"],
-      "requirements": ["REQ-FUNC-003", "REQ-FUNC-009", "REQ-FUNC-011", "REQ-FUNC-012", "REQ-FUNC-039"],
+      "sources": [
+        "verification/env/legacy_tb/i2s_lpbk_model.svh"
+      ],
+      "derived_from": [
+        "VLSIT_APB_I2S_HDS.md, REQ-FUNC-003, REQ-FUNC-009, REQ-FUNC-011, REQ-FUNC-012 and REQ-FUNC-039"
+      ],
+      "requirements": [
+        "REQ-FUNC-003",
+        "REQ-FUNC-009",
+        "REQ-FUNC-011",
+        "REQ-FUNC-012",
+        "REQ-FUNC-039"
+      ],
       "qualification": "verification/env/legacy_tb/tb_i2s_dev_qual.sv, run with verificationqual.sh: four known answers calculated by hand"
     },
     {
@@ -28,10 +58,84 @@
       "name": "APB protocol and register access checker, 22 assertions",
       "language": "SystemVerilog",
       "origin": "self-written",
-      "sources": ["verification/env/legacy_tb/i2s_apb_chk.sv"],
-      "derived_from": ["Arm IHI 0024 issue D", "VLSIT_APB_I2S_HDS.md, REQ-IF-001 to REQ-IF-005"],
-      "requirements": ["REQ-IF-001", "REQ-IF-002", "REQ-IF-003", "REQ-IF-004", "REQ-IF-005"],
+      "sources": [
+        "verification/env/legacy_tb/i2s_apb_chk.sv"
+      ],
+      "derived_from": [
+        "Arm IHI 0024 issue D",
+        "VLSIT_APB_I2S_HDS.md, REQ-IF-001 to REQ-IF-005"
+      ],
+      "requirements": [
+        "REQ-IF-001",
+        "REQ-IF-002",
+        "REQ-IF-003",
+        "REQ-IF-004",
+        "REQ-IF-005"
+      ],
       "qualification": "Injected bugs of the RTL only (verificationmutants.txt); no stand-alone qualification"
+    },
+    {
+      "id": "MDL-04",
+      "name": "Audio serial interface of the TI TLV320AIC3104 codec: master and slave, 4 formats, datasheet times",
+      "language": "SystemVerilog",
+      "origin": "self-written",
+      "sources": [
+        "verification/env/legacy_tb/dev_tlv320aic3104.sv"
+      ],
+      "derived_from": [
+        "TI datasheet SLAS510G, section 8.6 and 10.3.2"
+      ],
+      "requirements": [
+        "REQ-FUNC-003",
+        "REQ-FUNC-004",
+        "REQ-FUNC-005",
+        "REQ-FUNC-006",
+        "REQ-FUNC-007",
+        "REQ-FUNC-008",
+        "REQ-FUNC-011",
+        "REQ-FUNC-017",
+        "REQ-FUNC-018",
+        "REQ-FUNC-033"
+      ],
+      "qualification": "verification/env/legacy_tb/tb_dev_qual.sv, run with verificationqual.sh: correct frames in 4 formats taken; late data, wrong format, short set-up, hold and clock phase rejected or reported"
+    },
+    {
+      "id": "MDL-05",
+      "name": "Audio serial interface of the TI PCM5102A converter: clock ratio check and mute",
+      "language": "SystemVerilog",
+      "origin": "self-written",
+      "sources": [
+        "verification/env/legacy_tb/dev_pcm5102a.sv"
+      ],
+      "derived_from": [
+        "TI datasheet SLAS859C, sections 9.3.2 and 9.3.5.3"
+      ],
+      "requirements": [
+        "REQ-FUNC-014",
+        "REQ-FUNC-017",
+        "REQ-FUNC-027",
+        "REQ-FUNC-032"
+      ],
+      "qualification": "verification/env/legacy_tb/tb_dev_qual.sv, run with verificationqual.sh: plays after 16 frames; mutes at 40 clocks per frame, at a stopped bit clock and at a stopped frame sync"
+    },
+    {
+      "id": "MDL-06",
+      "name": "Serial interface of the Knowles SPH0645LM4H-B microphone",
+      "language": "SystemVerilog",
+      "origin": "self-written",
+      "sources": [
+        "verification/env/legacy_tb/dev_sph0645lm4h.sv"
+      ],
+      "derived_from": [
+        "Knowles datasheet SPH0645LM4H-B revision B, interface timing table and figures"
+      ],
+      "requirements": [
+        "REQ-FUNC-003",
+        "REQ-FUNC-004",
+        "REQ-FUNC-009",
+        "REQ-FUNC-036"
+      ],
+      "qualification": "verification/env/legacy_tb/tb_dev_qual.sv, run with verificationqual.sh: 24 bits with the MSB at the second rising edge, then released; wrong frame length and clock period reported"
     }
   ],
   "links": [
@@ -41,7 +145,9 @@
       "dut": "dut (transmit unit)",
       "peer": "dtx",
       "peer_kind": "model",
-      "models": ["MDL-01"],
+      "models": [
+        "MDL-01"
+      ],
       "compared": "Every captured word with the written word, its slot, line and frame; frame sync pattern and data edges",
       "sampled_at": "i2s_dev dtx on the serial pins"
     },
@@ -51,7 +157,9 @@
       "dut": "dut (receive unit)",
       "peer": "drx",
       "peer_kind": "model",
-      "models": ["MDL-01"],
+      "models": [
+        "MDL-01"
+      ],
       "compared": "Every word read from the receive register with the word sent by the model, its slot, line and frame",
       "sampled_at": "APB read data and i2s_dev drx on the serial pins"
     },
@@ -61,7 +169,9 @@
       "dut": "dut (both units)",
       "peer": "dtx and drx",
       "peer_kind": "model",
-      "models": ["MDL-01"],
+      "models": [
+        "MDL-01"
+      ],
       "compared": "Received and transmitted words, frame number and slot from the first frame on",
       "sampled_at": "i2s_dev dtx and drx on the pins of the clock master"
     },
@@ -71,7 +181,9 @@
       "dut": "dut (both units)",
       "peer": "none",
       "peer_kind": "none",
-      "models": ["MDL-02"],
+      "models": [
+        "MDL-02"
+      ],
       "compared": "Number, order and value of the received words with the prediction",
       "sampled_at": "APB read data"
     },
@@ -81,7 +193,9 @@
       "dut": "dut",
       "peer": "APB requester tasks of tb_i2s",
       "peer_kind": "bfm",
-      "models": ["MDL-03"],
+      "models": [
+        "MDL-03"
+      ],
       "compared": "Protocol phases, ready, error response and read data stability",
       "sampled_at": "i2s_apb_chk on the APB pins"
     },
@@ -104,7 +218,291 @@
       "models": [],
       "compared": "Causes, enables, level and reset values (SB-02 to SB-12)",
       "sampled_at": "APB read data and interrupt pins"
+    },
+    {
+      "id": "LNK-08",
+      "function": "Codec TLV320AIC3104, slave and master (TEST-053 to TEST-055)",
+      "dut": "dut (both units)",
+      "peer": "c1 and c2",
+      "peer_kind": "model",
+      "models": [
+        "MDL-04"
+      ],
+      "compared": "Every word in both directions, channel, datasheet times, line contention",
+      "sampled_at": "Serial pins, APB read data"
+    },
+    {
+      "id": "LNK-09",
+      "function": "Converter PCM5102A (TEST-056)",
+      "dut": "dut (transmit unit)",
+      "peer": "dac",
+      "peer_kind": "model",
+      "models": [
+        "MDL-05"
+      ],
+      "compared": "Played words and channel, clocks per frame, mutes",
+      "sampled_at": "Serial pins"
+    },
+    {
+      "id": "LNK-10",
+      "function": "Two microphones SPH0645LM4H-B on one line (TEST-057)",
+      "dut": "dut (receive unit)",
+      "peer": "m0 and m1",
+      "peer_kind": "model",
+      "models": [
+        "MDL-06"
+      ],
+      "compared": "Every sample of both channels, sign, released bits, datasheet times",
+      "sampled_at": "Serial pins, APB read data"
+    },
+    {
+      "id": "LNK-11",
+      "function": "I2S controller of Analog Devices as clock master (TEST-058)",
+      "dut": "dut (both units, slaves)",
+      "peer": "u_adi (axi_i2s_adi)",
+      "peer_kind": "device_model",
+      "models": [
+        "MDL-01"
+      ],
+      "compared": "Every word in both directions; the channel is judged by a decoder of the wire in i2s_devs.svh; MDL-01 judges the same format in LNK-01 and LNK-02",
+      "sampled_at": "Serial pins, APB read data, stream ports of the ADI controller"
     }
   ],
-  "discrepancies": []
+  "discrepancies": [
+    {
+      "id": "DIS-001",
+      "model": "MDL-04",
+      "test": "TEST-055, checks P55-7",
+      "seed": "1",
+      "first_difference": "I2S, 3.3 V, start phase 6.5 ns to the master clock, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log",
+      "rtl_behaviour": "A slave unit whose frame sync arrives more than one master clock cycle after the bit clock edge starts its first frame one bit clock late. All words are wrong in both directions and the sync error cause is set",
+      "model_behaviour": "The codec as clock master changes WCLK up to 15 ns (3.3 V) or 50 ns (1.1 V) after the falling edge of BCLK and expects the frame at that place",
+      "spec_reference": "Section 17.1.2 and REF-006 Table 1: frame sync delay up to 0.8 of the bit clock period, set-up at least 0.2. ASM-014 (author's choice, not confirmed): one master clock cycle of skew",
+      "spec_status": "conflicting",
+      "analysis": "rtl/m_vlsit_i2s_frame.sv, w_start_s: the start needs the frame sync edge in the cycle of the launch tick or the next one; a later edge is held in reg_ws_pend until the next launch tick, one bit clock too late. With a 100 MHz master clock 4 of 10 start phases fail at 3.3 V and 10 of 10 at 1.1 V. The earlier serial model changed both signals together",
+      "verdict": "undecided",
+      "argument_for_rtl": "ASM-014 states one cycle, and a master clock whose period is longer than the frame sync delay hides the problem",
+      "argument_for_model": "The numbers are from the datasheet of a common part and are allowed by the I2S standard and by section 17.1.2",
+      "options": [
+        {
+          "choice": "fix_rtl",
+          "change": "m_vlsit_i2s_frame.sv: start at the frame sync edge at any time while the bit clock is at its launch level; hold the edge only when it comes before the launch edge",
+          "impact": "1 file, about 5 changed lines, one flop less; no register or port change. A trial outside the repository passes all 329 checks of TEST-053 to TEST-058"
+        },
+        {
+          "choice": "fix_model",
+          "change": "None possible without leaving the datasheet",
+          "impact": "The defect would stay hidden"
+        },
+        {
+          "choice": "clarify_spec",
+          "change": "State in section 7.1 that the frame sync of a slave shall arrive within one master clock cycle of the bit clock",
+          "impact": "The IP cannot be a slave of this codec with a 100 MHz master clock"
+        }
+      ],
+      "recommendation": "fix_rtl: small change, and the slave mode is a main use of the IP",
+      "decision": {
+        "choice": "fix_rtl",
+        "by": "IP owner (approval of plan version 8 in the chat)",
+        "date": "2026-12-27",
+        "reason": "Approved as recommended in section 8.18 of rtl_ip_report.md"
+      },
+      "bug": "BUG-014",
+      "closure": "RTL corrected in the working tree of 2026-12-27 (no commit yet). P55-7 of TEST-055 and TEST-059 fail before and pass after: C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log"
+    },
+    {
+      "id": "DIS-002",
+      "model": "MDL-04",
+      "test": "TEST-053, check P53-5",
+      "seed": "1",
+      "first_difference": "Left-justified, preset 2: the first word of a frame arrives in the right channel of the part, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T053.log",
+      "rtl_behaviour": "Preset 2 starts a frame with the frame sync low, as REQ-FUNC-005 says, so slot 0 is sent while the frame sync is low",
+      "model_behaviour": "TLV320AIC3104 and PCM5102A take the left channel of the left-justified format while the frame sync is high",
+      "spec_reference": "REQ-FUNC-005, REF-007 section 28.5.2; ASM-009: the exact shape of the preset is still to be confirmed (DEP-001)",
+      "spec_status": "ambiguous",
+      "analysis": "Both formats are the same bits; only the channels are exchanged. Preset 4 (PCM long) with two slots gives the shape of these parts, and TEST-053 and TEST-056 pass with it in all widths. Right-justified format is not supported",
+      "verdict": "undecided",
+      "argument_for_rtl": "The RTL does what REQ-FUNC-005 says, and preset 4 already serves these parts",
+      "argument_for_model": "Users expect the name left-justified to fit common codecs without an exchange of the channels",
+      "options": [
+        {
+          "choice": "fix_rtl",
+          "change": "Invert the frame sync level of preset 2",
+          "impact": "Changes the behavior of existing software; WF-005, TEST-005 and the register text change"
+        },
+        {
+          "choice": "fix_model",
+          "change": "None possible without leaving the datasheets",
+          "impact": "The difference would stay hidden"
+        },
+        {
+          "choice": "clarify_spec",
+          "change": "Say at REQ-FUNC-005 and in the register description that left is sent while the frame sync is low, and name preset 4 with two slots for TI parts",
+          "impact": "Text only"
+        }
+      ],
+      "recommendation": "clarify_spec: no risk for existing software",
+      "decision": {
+        "choice": "pending",
+        "by": "",
+        "date": "",
+        "reason": ""
+      },
+      "bug": "",
+      "closure": ""
+    }
+  ],
+  "devices": [
+    {
+      "id": "DEV-01",
+      "function": "Audio codec",
+      "manufacturer": "Texas Instruments",
+      "part_number": "TLV320AIC3104",
+      "search": [
+        {
+          "source_kind": "project",
+          "source": "Document folder of the user (databooks and Philips specification)",
+          "date": "2026-12-27",
+          "result": "No simulation model of a device"
+        },
+        {
+          "source_kind": "manufacturer",
+          "source": "https://www.ti.com/product/TLV320AIC3104",
+          "date": "2026-12-27",
+          "result": "IBIS model only; no Verilog, VHDL or behavioral model listed"
+        },
+        {
+          "source_kind": "manufacturer",
+          "source": "https://e2e.ti.com/support/audio-group/audio/f/audio-forum/673509/",
+          "date": "2026-12-27",
+          "result": "Search extract only, page not readable: no such model for the related TLV320ADC3101"
+        },
+        {
+          "source_kind": "tool_vendor",
+          "source": "Synopsys and Cadence I2S Verification IP pages",
+          "date": "2026-12-27",
+          "result": "Protocol VIP, no model of this part; license needed"
+        }
+      ],
+      "outcome": "none_found",
+      "reason": "No digital model on the pages read",
+      "replacement": "MDL-04, written from the datasheet",
+      "links": [
+        "LNK-08"
+      ]
+    },
+    {
+      "id": "DEV-02",
+      "function": "Audio digital-to-analog converter",
+      "manufacturer": "Texas Instruments",
+      "part_number": "PCM5102A",
+      "search": [
+        {
+          "source_kind": "project",
+          "source": "Document folder of the user (databooks and Philips specification)",
+          "date": "2026-12-27",
+          "result": "No simulation model of a device"
+        },
+        {
+          "source_kind": "manufacturer",
+          "source": "https://www.ti.com/product/PCM5102A",
+          "date": "2026-12-27",
+          "result": "TINA-TI analog model only; no digital model listed"
+        }
+      ],
+      "outcome": "none_found",
+      "reason": "No digital model on the page read",
+      "replacement": "MDL-05, written from the datasheet",
+      "links": [
+        "LNK-09"
+      ]
+    },
+    {
+      "id": "DEV-03",
+      "function": "I2S microphone",
+      "manufacturer": "Knowles",
+      "part_number": "SPH0645LM4H-B",
+      "search": [
+        {
+          "source_kind": "project",
+          "source": "Document folder of the user (databooks and Philips specification)",
+          "date": "2026-12-27",
+          "result": "No simulation model of a device"
+        },
+        {
+          "source_kind": "manufacturer",
+          "source": "https://www.knowles.com",
+          "date": "2026-12-27",
+          "result": "The datasheet link returned a web page, no model seen; the datasheet was read from the distributor Adafruit"
+        },
+        {
+          "source_kind": "open_source",
+          "source": "https://github.com/retroSoC/i2s/tree/main/model",
+          "date": "2026-12-27",
+          "result": "Generic microphone mic.sv, not this part"
+        }
+      ],
+      "outcome": "none_found",
+      "reason": "No digital model found. This part replaces the TDK ICS-43434, whose pages answered HTTP 503 on every attempt",
+      "replacement": "MDL-06, written from the datasheet",
+      "links": [
+        "LNK-10"
+      ]
+    },
+    {
+      "id": "DEV-04",
+      "function": "I2S controller of another company, clock master",
+      "manufacturer": "Analog Devices",
+      "part_number": "axi_i2s_adi (HDL library)",
+      "search": [
+        {
+          "source_kind": "manufacturer",
+          "source": "https://github.com/analogdevicesinc/hdl, library/axi_i2s_adi",
+          "date": "2026-12-27",
+          "result": "VHDL source of the controller, 5 files, commit c4c1fdc"
+        }
+      ],
+      "outcome": "third_party",
+      "reason": "Synthesizable controller of the manufacturer, not a simulation model of a chip",
+      "replacement": "None needed: the source is used itself",
+      "links": [
+        "LNK-11"
+      ],
+      "model": {
+        "name": "axi_i2s_adi, i2s_controller and its four parts",
+        "source": "https://github.com/analogdevicesinc/hdl/tree/c4c1fdc062e73d73cc574c96863566941c3c0981/library/axi_i2s_adi",
+        "version": "commit c4c1fdc062e73d73cc574c96863566941c3c0981",
+        "license": "GPL-2.0 or ADI BSD",
+        "redistribution": "allowed",
+        "approved_by": "IP owner (approval in the chat)",
+        "approved_on": "2026-12-27",
+        "files": [
+          {
+            "path": "${ADI_I2S_DIR}/fifo_synchronizer.vhd",
+            "sha256": "d5ccc358e34694b2e491878c887f950530bb59717a77d9aac9044c8abd7770f3"
+          },
+          {
+            "path": "${ADI_I2S_DIR}/i2s_clkgen.vhd",
+            "sha256": "66d9e8a4d1b43465c4c9f707e1cd01f43039158f1a2a09e38862123377fa3f8c"
+          },
+          {
+            "path": "${ADI_I2S_DIR}/i2s_controller.vhd",
+            "sha256": "fb0356934bbc1ea0f13e32f1f4522da286722cc67699f73568022ca0172c353a"
+          },
+          {
+            "path": "${ADI_I2S_DIR}/i2s_rx.vhd",
+            "sha256": "cfec34309500f9b4580c3e0bca18f495b9b49acd06cf6ab73ff13047ea6fc91a"
+          },
+          {
+            "path": "${ADI_I2S_DIR}/i2s_tx.vhd",
+            "sha256": "6be31bee25ff1ecdc8fe06611d5ef57376aed0a08873e51d08a94ad47bf78a9a"
+          }
+        ],
+        "modified": "no",
+        "configuration": "C_SLOT_WIDTH 24, one channel, bclk_div_rate 1, lrclk_div_rate 31; converted to Verilog by GHDL 4.1.0 (verificationadi.sh)",
+        "timing_checks": "off: RTL source without timing checks",
+        "limitations": "Clock master and Philips format only. Conversion checked: VHDL in GHDL and Verilog in Verilator give the same outputs in 19,906 clock cycles; the 94 cycles before differ only in the unknown start value of rx_data"
+      }
+    }
+  ]
 }
