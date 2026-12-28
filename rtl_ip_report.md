@@ -1772,7 +1772,7 @@ Remaining points:
 
 ### 9.9 Plan version 8: a frame sync that comes after the bit clock (2026-12-28)
 
-BUG-014 is corrected in the working tree; there is no commit yet.
+BUG-014 is corrected in commit `c4a2786`.
 
 | Change | Place in `rtl/m_vlsit_i2s_frame.sv` | Result |
 |---|---|---|
@@ -1784,7 +1784,7 @@ BUG-014 is corrected in the working tree; there is no commit yet.
 |---|---|
 | Size | 1 file, 2 code lines added and 5 removed, 0.14 % of the code lines; the budget was 12 lines. One flop less for each unit. No register, port, parameter or module changed |
 | Fails before, passes after | P55-7 of TEST-055: 14 checks failed before, 0 after. TEST-059: 79 of 144 failed before, 0 after |
-| Regression | 192 runs, 41,562 checks, 4 failed, all of them N51-6 of TEST-051 (BUG-015, older than this change), 0 assertion failures |
+| Regression | 192 runs, 41,658 checks, 0 failed, 0 assertion failures. Before the decision on BUG-015: 41,562 checks, 4 failed, all N51-6 of TEST-051 |
 | TEST-036 | 18 parameter sets, 0 failed |
 | Injected bugs | 62, of them 61 caught; M08 is equivalent. M61 and M62 undo E1 and E2 and are caught by TEST-059 |
 | Coverage | Line 364 / 366 = 99.5 %, toggle 6573 / 7930 = 82.9 %; the two lines are default branches that cannot be reached |
@@ -1809,7 +1809,7 @@ The change does not touch the APB logic, so the differences of the APB paths, -1
 
 What the tests showed:
 
-1. **BUG-015, older RTL behavior, not corrected**: after a global soft reset with both units on a shared clock, the slave can report one frame sync error, because the two units can leave the reset one master clock cycle apart. It is in step again one frame later. With seeds 1 to 6 the RTL before and after this plan gives the same result. The correction or a limitation is outside plan version 8 and needs a decision.
+1. **BUG-015, older RTL behavior, documented as limitation ASM-028**: after a global soft reset with both units on a shared clock, the slave can report one frame sync error, because the two units can leave the reset one master clock cycle apart. It is in step again one frame later. With seeds 1 to 6 the RTL before and after this plan gives the same result. The IP owner chose on 2026-12-28 to update the document: step S14 has a sequence without this error, checked by N51-9 of TEST-051, and N51-6 accepts only this one case.
 2. **A test gap was closed**: the injected bug M53 (BUG-013, E2) was not caught in the first round. It shifts the start by one bit, and TEST-051 looked only at the sync error cause. N51-8 now compares the words after the soft reset. So E2 of BUG-013 is still needed.
 3. **Limit of the running check**: a frame sync that is late by exactly one bit clock from the first frame on is not reported (ASM-014).
 4. **First bit of a slave transmitter**: in the formats without an early frame sync the first bit can be wrong when the frame sync comes late, because the transmitter cannot send before it has seen the frame sync. Section 7.1 of the specification has the condition.
@@ -1818,15 +1818,15 @@ Test matrix, checks failed / checks run, "-" for no check in the build:
 
 | Build | A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Default, 3 seeds | 0/606 | 0/1152 | 0/819 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1102 | 0/510 | 0/417 | 0/492 | 0/933 | 0/1182 | 3/2304 | 0/450 | 0/987 |
-| Synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/768 | 0/150 | 0/329 |
-| `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/269 | 0/202 | 0/139 | 0/172 | 0/311 | 0/426 | 0/768 | 0/150 | 0/329 |
-| `dual` | 0/472 | 0/1086 | 0/887 | 0/40 | 0/359 | 0/136 | 0/209 | 0/653 | 0/266 | 0/122 | 0/178 | 0/311 | 0/490 | 1/768 | 0/150 | 0/329 |
-| `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/31 | - | 0/159 | 0/394 | 0/756 | 0/134 | 0/326 |
+| Default, 3 seeds | 0/606 | 0/1152 | 0/819 | 0/120 | 0/429 | 0/408 | 0/267 | 0/1102 | 0/510 | 0/417 | 0/492 | 0/933 | 0/1182 | 0/2340 | 0/450 | 0/987 |
+| Synthesis branch | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/780 | 0/150 | 0/329 |
+| `lines2` | 0/264 | 0/590 | 0/427 | 0/40 | 0/215 | 0/136 | 0/129 | 0/269 | 0/202 | 0/139 | 0/172 | 0/311 | 0/426 | 0/780 | 0/150 | 0/329 |
+| `dual` | 0/472 | 0/1086 | 0/887 | 0/40 | 0/359 | 0/136 | 0/209 | 0/653 | 0/266 | 0/122 | 0/178 | 0/311 | 0/490 | 0/780 | 0/150 | 0/329 |
+| `off` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/31 | - | 0/159 | 0/394 | 0/768 | 0/134 | 0/326 |
 | `mic` | 0/62 | 0/519 | 0/210 | 0/20 | 0/28 | 0/108 | 0/98 | 0/520 | 0/10 | 0/64 | 0/68 | 0/94 | 0/105 | 0/312 | 0/146 | - |
 | `min` | 0/83 | 0/189 | 0/60 | 0/26 | 0/20 | 0/102 | 0/75 | 0/124 | 0/8 | 0/66 | 0/158 | 0/81 | 0/106 | 0/42 | 0/142 | 0/129 |
 | `rxonly` | 0/62 | 0/249 | 0/68 | 0/20 | 0/72 | 0/113 | 0/38 | 0/124 | 0/56 | 0/91 | 0/68 | 0/95 | 0/202 | 0/312 | 0/146 | 0/30 |
 | `txonly` | 0/190 | 0/135 | 0/197 | 0/20 | 0/63 | 0/125 | 0/56 | 0/72 | 0/112 | 0/48 | 0/96 | 0/68 | 0/189 | 0/336 | 0/4 | 0/24 |
-| `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/768 | 0/150 | 0/309 |
+| `sync3` | 0/202 | 0/384 | 0/273 | 0/40 | 0/143 | 0/136 | 0/89 | 0/168 | 0/170 | 0/139 | 0/164 | 0/311 | 0/394 | 0/780 | 0/150 | 0/309 |
 
 Not run: CDC and RDC tools, scan insertion, synthesis and timing with the library of the project, gate-level simulation. The review of the tests and waveforms by a hardware verification engineer (R-284) is open.

@@ -35,8 +35,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-011 | A frame sync is sent without its frame | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-012 | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-013 | False start of a frame when a unit is enabled | High | RTL defect | Fix RTL | Fix RTL | Closed |
-| BUG-014 | A slave starts one bit late when the frame sync comes after the bit clock | High | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
-| BUG-015 | A global soft reset can cause one frame sync error between two units on a shared clock | Low | Specification ambiguity | Update document | Pending | Open |
+| BUG-014 | A slave starts one bit late when the frame sync comes after the bit clock | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-015 | A global soft reset can cause one frame sync error between two units on a shared clock | Low | Specification ambiguity | Update document | Update document | Closed |
 
 ## 2. Summary
 
@@ -47,9 +47,9 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | High | 4 |
 | Medium | 3 |
 | Low | 7 |
-| Pending confirmation | 1 |
-| Engineer confirmed | 14 |
-| Closed | 13 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 15 |
+| Closed | 15 |
 
 ## 3. Bugs
 
@@ -456,8 +456,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-27 |
-| Resolution | Corrected in the working tree of 2026-12-27, not committed yet; the commit is to be named here before the bug closes. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log`. (TEST-059 in it). The complete regression has 4 failed checks, all N51-6 of BUG-015, which is older than this change. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
-| Status | Fixed - awaiting regression |
+| Resolution | Corrected in commit `c4a2786`. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log` (TEST-059 in it). The complete regression had 4 failed checks, all N51-6 of BUG-015, which is older than this change; after the decision on BUG-015 it has none. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
+| Status | Closed |
 
 ### BUG-015 A global soft reset can cause one frame sync error between two units on a shared clock
 
@@ -481,12 +481,12 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Confidence | FACT |
 | Severity | Low: it needs a global soft reset while both units run on a shared clock and one exact cycle, and the unit recovers by itself after one frame. The receive FIFO may hold the words of the cut frame (not measured) |
 | Proposed action | Update document: disable both units before a global soft reset, or clear the sync cause and flush the receiver after it (step S14, REQ-FUNC-025). TEST-051 then keeps the reset inside a running frame and accepts at most one sync error there, followed by correct words. Alternative, Fix RTL: one synchronizer for the global request and both units, which needs its own plan |
-| Conclusion | The two units have no common reset cycle. The case is rare and ends by itself. The RTL and the test are not changed before the decision. |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Open |
+| Conclusion | The two units have no common reset cycle. The case is rare and ends by itself. The decision is a documented limitation; the RTL is not changed. |
+| Engineer Confirmation | Update document |
+| Engineer | IP owner (approval in the chat) |
+| Date | 2026-12-28 |
+| Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: ASM-028, step S14, ERR-004, REQ-FUNC-025, the software reset text of section 7 and the row of TEST-051. N51-6 of TEST-051 now accepts the sync cause only when the reset reached the slave in an earlier cycle than the clock master, and then no second one; new check N51-9 runs the sequence of step S14 and accepts none. Group N in all 10 builds: 0 failed (`C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p10n.txt`); the injected bugs M52, M53, M54, M61 and M62 are still caught |
+| Status | Closed |
 
 ## 4. Closing rules
 

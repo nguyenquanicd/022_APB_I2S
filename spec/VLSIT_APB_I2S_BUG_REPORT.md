@@ -16,16 +16,16 @@ Last update: 2026-12-28 by step `rtl_change`.
 | High | 4 |
 | Medium | 3 |
 | Low | 7 |
-| Pending confirmation | 1 |
-| Engineer confirmed | 14 |
-| Closed | 13 |
-| Open | 2 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 15 |
+| Closed | 15 |
+| Open | 0 |
 
 ## 2. Step reports
 
 | Step | Report | Last run | Bugs | Open | Pending | Closed |
 |---|---|---|---|---|---|---|
-| rtl_change | [vlsit_apb_i2s_rtl_change.md](../bug_report/vlsit_apb_i2s_rtl_change.md) | 2026-12-28 | 15 | 2 | 1 | 13 |
+| rtl_change | [vlsit_apb_i2s_rtl_change.md](../bug_report/vlsit_apb_i2s_rtl_change.md) | 2026-12-28 | 15 | 0 | 0 | 15 |
 
 ## 3. All bugs
 
@@ -44,15 +44,12 @@ Last update: 2026-12-28 by step `rtl_change`.
 | [BUG-011](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-011-a-frame-sync-is-sent-without-its-frame) | A frame sync is sent without its frame | Medium | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-24 | Closed | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
 | [BUG-012](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-012-one-frame-sync-too-many-after-an-overrun-at-the-frame-boundary) | One frame sync too many after an overrun at the frame boundary | Low | RTL defect | rtl_change | 2026-12-24 | Fix RTL | IP owner (approval in the chat) | 2026-12-25 | Closed | Corrected in commit `a4a365f`. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
 | [BUG-013](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-013-false-start-of-a-frame-when-a-unit-is-enabled) | False start of a frame when a unit is enabled | High | RTL defect | rtl_change | 2026-12-26 | Fix RTL | IP owner (approval in the chat) | 2026-12-26 | Closed | Corrected in commit `7edbe6c` (RTL hashes in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/rtl.sha256`). Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7d3/oldd2_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/old_L_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/full_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/full_L_s1.log`; complete regression passed |
-| [BUG-014](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-014-a-slave-starts-one-bit-late-when-the-frame-sync-comes-after-the-bit-clock) | A slave starts one bit late when the frame sync comes after the bit clock | High | RTL defect | rtl_change | 2026-12-27 | Fix RTL | IP owner (approval in the chat) | 2026-12-27 | Fixed - awaiting regression | Corrected in the working tree of 2026-12-27, not committed yet; the commit is to be named here before the bug closes. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log`. (TEST-059 in it). The complete regression has 4 failed checks, all N51-6 of BUG-015, which is older than this change. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
-| [BUG-015](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-015-a-global-soft-reset-can-cause-one-frame-sync-error-between-two-units-on-a-shared-clock) | A global soft reset can cause one frame sync error between two units on a shared clock | Low | Specification ambiguity | rtl_change | 2026-12-28 | Pending | - | - | Open | - |
+| [BUG-014](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-014-a-slave-starts-one-bit-late-when-the-frame-sync-comes-after-the-bit-clock) | A slave starts one bit late when the frame sync comes after the bit clock | High | RTL defect | rtl_change | 2026-12-27 | Fix RTL | IP owner (approval in the chat) | 2026-12-27 | Closed | Corrected in commit `c4a2786`. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log` (TEST-059 in it). The complete regression had 4 failed checks, all N51-6 of BUG-015, which is older than this change; after the decision on BUG-015 it has none. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
+| [BUG-015](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-015-a-global-soft-reset-can-cause-one-frame-sync-error-between-two-units-on-a-shared-clock) | A global soft reset can cause one frame sync error between two units on a shared clock | Low | Specification ambiguity | rtl_change | 2026-12-28 | Update document | IP owner (approval in the chat) | 2026-12-28 | Closed | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: ASM-028, step S14, ERR-004, REQ-FUNC-025, the software reset text of section 7 and the row of TEST-051. N51-6 of TEST-051 now accepts the sync cause only when the reset reached the slave in an earlier cycle than the clock master, and then no second one; new check N51-9 runs the sequence of step S14 and accepts none. Group N in all 10 builds: 0 failed (`C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p10n.txt`); the injected bugs M52, M53, M54, M61 and M62 are still caught |
 
 ## 4. Open bugs by severity
 
-| Bug ID | Title | Severity | Step | Decision | Status |
-|---|---|---|---|---|---|
-| [BUG-014](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-014-a-slave-starts-one-bit-late-when-the-frame-sync-comes-after-the-bit-clock) | A slave starts one bit late when the frame sync comes after the bit clock | High | rtl_change | Fix RTL | Fixed - awaiting regression |
-| [BUG-015](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-015-a-global-soft-reset-can-cause-one-frame-sync-error-between-two-units-on-a-shared-clock) | A global soft reset can cause one frame sync error between two units on a shared clock | Low | rtl_change | Pending | Open |
+No open bug.
 
 ## 5. History
 
@@ -122,5 +119,11 @@ Oldest first; rows are only appended.
 | 2026-12-28 | rtl_change | BUG-014 | Status | Open -> Fixed - awaiting regression |
 | 2026-12-28 | rtl_change | BUG-014 | Resolution | - -> Corrected in the working tree of 2026-12-27, not committed yet; the commit is to be named here before the bug closes. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log`. (TEST-059 in it). The complete regression has 4 failed checks, all N51-6 of BUG-015, which is older than this change. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
 | 2026-12-28 | rtl_change | BUG-015 | New | Low, Specification ambiguity, found by rtl_change |
+| 2026-12-28 | rtl_change | [report](../bug_report/vlsit_apb_i2s_rtl_change.md) | Step run | 15 bug(s), 0 pending, 15 closed |
+| 2026-12-28 | rtl_change | BUG-014 | Status | Fixed - awaiting regression -> Closed |
+| 2026-12-28 | rtl_change | BUG-014 | Resolution | Corrected in the working tree of 2026-12-27, not committed yet; the commit is to be named here before the bug closes. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log`. (TEST-059 in it). The complete regression has 4 failed checks, all N51-6 of BUG-015, which is older than this change. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay -> Corrected in commit `c4a2786`. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log` (TEST-059 in it). The complete regression had 4 failed checks, all N51-6 of BUG-015, which is older than this change; after the decision on BUG-015 it has none. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
+| 2026-12-28 | rtl_change | BUG-015 | Decision | Pending -> Update document |
+| 2026-12-28 | rtl_change | BUG-015 | Status | Open -> Closed |
+| 2026-12-28 | rtl_change | BUG-015 | Resolution | - -> `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: ASM-028, step S14, ERR-004, REQ-FUNC-025, the software reset text of section 7 and the row of TEST-051. N51-6 of TEST-051 now accepts the sync cause only when the reset reached the slave in an earlier cycle than the clock master, and then no second one; new check N51-9 runs the sequence of step S14 and accepts none. Group N in all 10 builds: 0 failed (`C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p10n.txt`); the injected bugs M52, M53, M54, M61 and M62 are still caught |
 
 <!-- VLSIT_BUG_SUMMARY_END -->

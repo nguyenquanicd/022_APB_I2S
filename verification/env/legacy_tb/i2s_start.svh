@@ -141,10 +141,14 @@ Checks (each summed over the levels and gaps; deadline K + 4 frames after the se
   N51-4 no sync error cause                                           (REQ-FUNC-022)
   N51-5 no word and no frame sync before the clock master is enabled  (REQ-FUNC-019, ENUM_ST_ARM)
   N51-6 a global soft reset at any place of a running frame, divider 1, gives no sync error (REQ-FUNC-025, REQ-FUNC-022):
-        the divider keeps running, so the clock master can leave the state ARM after one cycle
+        the divider keeps running, so the clock master can leave the state ARM after one cycle. One case is allowed
+        (ASM-028, BUG-015): the reset reached the slave in an earlier cycle than the clock master. The two reset events in
+        the IP show it; the cause is then cleared, and no new one may come. The number of these cases is printed
   N51-7 both units are busy after this reset                          (REQ-FUNC-025: the enable bits are kept)
   N51-8 with internal loopback, two frames of words written after this reset are received in order, bit-exact and from
         slot 0 on: a start on an old frame sync level is one bit early, and N51-6 does not see a shift of one bit
+  N51-9 the sequence of step S14 (disable the slave, then the clock master, soft reset, enable again) gives no sync error
+        at any of 10 places, without an exception, and both units run again (REQ-FUNC-025, REQ-FUNC-022)
 Expected end state  : both units have moved K whole frames; after the soft reset both run again
 Defect targeted     : BUG-013 causes A and B; injected bugs M52, M53 (needs PARA_I2S_SYNC_DEPTH = 3), M54
 Oracle              : i2s_dev as source and capture on the pins of the clock master; qualified by tb_i2s_dev_qual.sv
@@ -153,9 +157,15 @@ Not covered         : divider 1 with an inverted clock and an active-low frame s
 Replay              : verificationbuild.sh n --group=N ; Vtb_i2s +TEST=T051 +SEED=1
 Waveform            : +TEST=T051 +SHORT +VCD=<file> runs one case (format 1, mode 0, both pins high)
 --------------------------------------------------------------------------------------- */
+// master clock cycle in which the last soft reset event reached each unit (N51-6)
+longint csrst [0:1] = '{0, 0};
+generate
+  if (TX_EN != 0) begin : g_srst_tx always @(posedge clk_mclk) if (dut.gen_tx.u_cfgsync_tx.o_srst_ev) csrst[0] <= mcyc; end
+  if (RX_EN != 0) begin : g_srst_rx always @(posedge clk_mclk) if (dut.gen_rx.u_cfgsync_rx.o_srst_ev) csrst[1] <= mcyc; end
+endgenerate
 task automatic t_start_shared();
   localparam int DV = 5;
-  int  fr, k_fr, nw, n_case, z; int c [1:5]; bit ok, low, sh; logic [31:0] v, st, rx [$];
+  int  fr, k_fr, nw, n_case, z, n_skew; int c [1:5]; bit ok, low, sh; logic [31:0] v, st, rx [$];
   begin
     begin_test("TEST-051 start on a shared clock", "BUG-013 REQ-FUNC-012 REQ-FUNC-019 REQ-FUNC-022");
     sh = $test$plusargs("SHORT"); if (sh) wf_begin(); fr = 16 * 2 * DV; k_fr = (DEPTH / 2 < 3) ? DEPTH / 2 : 3; nw = k_fr * 2 * LINES;
@@ -201,7 +211,7 @@ task automatic t_start_shared();
     // global soft reset inside a frame: 40 places, both units run on the clock of the transmitter
     if (TX_EN != 0 && RX_EN != 0 && MASTER_EN != 0 && !sh)
       for (int f = 0; f < 6; f++) for (int bp = 0; bp < 2; bp++) if (FMT_EXT_EN != 0 || f == 1) begin
-        c[1] = 0; c[2] = 0; c[3] = 0;
+        c[1] = 0; c[2] = 0; c[3] = 0; c[4] = 0; n_skew = 0;
         for (int d = 0; d < 40; d++) begin
           feat_reset(0); dtx.master = 0; drx.master = 0;
           for (int u = 0; u < 2; u++) cfg_unit(u, f, 2, 8, 8, 0, 0, 32'hFFFFFFFF, 1, bp, 3, 1, 0, 1);
@@ -220,13 +230,33 @@ task automatic t_start_shared();
             for (int i = 0; i < 4 * LINES; i++) if (ok && rx[z + i] !== words[i]) ok = 0;
             if (!ok) c[3]++;
           end
+          else wait_m(100);
+          // at least three frames after the reset: a cause is allowed only when the slave was reset before the clock master
+          rd32(R_IRAW, v); ok = 1;
+          if (v[I_SYNC]) begin if (csrst[1] < csrst[0]) n_skew++; else ok = 0; wr32(R_IRAW, 32'hFFFF); end
           wait_m(200);
-          rd32(R_IRAW, v); if (v[I_SYNC]) c[1]++;
+          rd32(R_IRAW, v); if (v[I_SYNC]) ok = 0; if (!ok) c[1]++;
           rd32(U(0, R_STS), v); rd32(U(1, R_STS), st); if (!v[0] || !st[0]) c[2]++;
         end
         check(c[1] == 0, $sformatf("N51-6 fmt %0d bpol %0d: sync error after a global soft reset at %0d of 40 places", f, bp, c[1]));
         check(c[2] == 0, $sformatf("N51-7 fmt %0d bpol %0d: not busy after a global soft reset at %0d of 40 places", f, bp, c[2]));
         if (LPBK_EN != 0) check(c[3] == 0, $sformatf("N51-8 fmt %0d bpol %0d: words wrong after a global soft reset at %0d of 40 places", f, bp, c[3]));
+        if (n_skew != 0) $display("  N51-6 fmt %0d bpol %0d: %0d of 40 places with the sync cause of ASM-028 (slave reset before the clock master)", f, bp, n_skew);
+        // the same reset with both units disabled first, step S14
+        for (int d = 0; d < 40; d += 4) begin
+          feat_reset(0); dtx.master = 0; drx.master = 0;
+          for (int u = 0; u < 2; u++) cfg_unit(u, f, 2, 8, 8, 0, 0, 32'hFFFFFFFF, 1, bp, 3, 1, 0, 1);
+          unit_en(1, (1 << C_SHR) | (1 << C_AUTO)); wait_m(20); unit_en(0, (1 << C_ROLE) | (1 << C_AUTO));
+          wait_m(100 + d); wr32(R_IRAW, 32'hFFFF);
+          wr32(U(1, R_CTRL), (1 << C_SHR) | (1 << C_AUTO)); wait_busy(1, 0); wr32(U(0, R_CTRL), (1 << C_ROLE) | (1 << C_AUTO)); wait_busy(0, 0);
+          rd32(U(0, R_STS), v); rd32(U(1, R_STS), st); ok = !v[0] && !st[0]; rd32(R_IRAW, v); if (v[I_SYNC]) ok = 0;
+          soft_reset_all();
+          unit_en(1, (1 << C_SHR) | (1 << C_AUTO)); wait_m(20); unit_en(0, (1 << C_ROLE) | (1 << C_AUTO)); wait_m(200);
+          rd32(R_IRAW, v); if (v[I_SYNC]) ok = 0;
+          rd32(U(0, R_STS), v); rd32(U(1, R_STS), st); if (!v[0] || !st[0] || st[27:16] == 0) ok = 0;
+          if (!ok) c[4]++;
+        end
+        check(c[4] == 0, $sformatf("N51-9 fmt %0d bpol %0d: sync error, or a unit not idle or not running, with the sequence of step S14 at %0d of 10 places", f, bp, c[4]));
       end
     end_test();
   end

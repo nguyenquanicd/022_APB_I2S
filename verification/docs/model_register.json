@@ -308,7 +308,7 @@
         "reason": "Approved as recommended in section 8.18 of rtl_ip_report.md"
       },
       "bug": "BUG-014",
-      "closure": "RTL corrected in the working tree of 2026-12-27 (no commit yet). P55-7 of TEST-055 and TEST-059 fail before and pass after: C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log"
+      "closure": "RTL corrected in commit c4a2786. P55-7 of TEST-055 and TEST-059 fail before and pass after: C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log"
     },
     {
       "id": "DIS-002",

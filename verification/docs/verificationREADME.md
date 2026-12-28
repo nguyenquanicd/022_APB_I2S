@@ -87,26 +87,26 @@ without it the build has no controller and the test is skipped, which is not a p
 
 ## Seeds, branches and configurations (plan version 8, 2026-12-28)
 
-BUG-014 is corrected: P55-7 of TEST-055 and the new TEST-059 pass in every build. **One other defect is open: check N51-6 of TEST-051 fails in some runs (BUG-015, one frame sync error after a global soft reset with a shared clock).** It is older than plan version 8: with the same seeds the RTL before this change fails at the same times. `verificationregress.sh` can therefore end with FAILED for group N until the defect is decided. Nothing else fails.
+BUG-014 is corrected: P55-7 of TEST-055 and the new TEST-059 pass in every build. No check fails. BUG-015 (one frame sync error after a global soft reset with a shared clock) is a documented limitation, ASM-028 of the specification: N51-6 of TEST-051 accepts the sync cause only when the two reset events in the IP show that the slave was reset before the clock master.
 
 | Run | Groups A to O | Group P (models of real parts) |
 |---|---|---|
-| default build, metastability seeds 1, 2, 3 | 3 of 11,191 checks failed, all N51-6 (BUG-015) | PASS, 987 checks |
-| default build, synthesis branch | PASS, 3,531 checks | PASS, 329 checks |
-| `lines2` | PASS, 4,238 checks | PASS, 329 checks |
-| `dual` | 1 of 6,127 checks failed, all N51-6 (BUG-015) | PASS, 329 checks |
-| `off` | PASS, 3,079 checks | PASS, 326 checks |
+| default build, metastability seeds 1, 2, 3 | PASS, 11,227 checks | PASS, 987 checks |
+| default build, synthesis branch | PASS, 3,543 checks | PASS, 329 checks |
+| `lines2` | PASS, 4,250 checks | PASS, 329 checks |
+| `dual` | PASS, 6,139 checks | PASS, 329 checks |
+| `off` | PASS, 3,091 checks | PASS, 326 checks |
 | `mic` | PASS, 2,364 checks | no check: receiver without a clock master |
 | `min` | PASS, 1,282 checks | PASS, 129 checks |
 | `rxonly` | PASS, 1,716 checks | PASS, 30 checks |
 | `txonly` | PASS, 1,711 checks | PASS, 24 checks |
-| `sync3` | PASS, 3,531 checks | PASS, 309 checks |
+| `sync3` | PASS, 3,543 checks | PASS, 309 checks |
 
-Together 192 runs, 41,562 checks, 4 failed, 0 assertion failures. TEST-036: 18 parameter sets, 0 failed. Before the correction TEST-059 fails 79 of its 144 checks in the default build.
+Together 192 runs, 41,658 checks, 0 failed, 0 assertion failures. TEST-036: 18 parameter sets, 0 failed. Before the correction TEST-059 fails 79 of its 144 checks in the default build.
 
 TEST-059 prints lines with FIRST BIT for a slave transmitter whose first bit is late in a format without an early frame sync. This is the documented limit of section 7.1 of the specification and not a failure.
 
-Group N was run a second time in every build, because the injected bug M53 was not caught in the first round: TEST-051 looked only at the sync error cause, which does not show a shift of exactly one bit. N51-8 now compares the words after the soft reset. The changed order of accesses in this test also showed BUG-015; the first round, without N51-8, had no failure in 41,478 checks. The other groups do not contain the change.
+Group N was run a second time in every build, because the injected bug M53 was not caught in the first round: TEST-051 looked only at the sync error cause, which does not show a shift of exactly one bit. N51-8 now compares the words after the soft reset. The changed order of accesses in this test also showed BUG-015; the first round, without N51-8, had no failure in 41,478 checks, and the second had 4 in 41,562, all N51-6. After the decision on BUG-015 group N was run a third time in every build with the changed N51-6 and the new N51-9; these are the numbers of the table. The allowed case came at 2 places, both in `lines2`; the log prints each of them. The other groups do not contain the change.
 
 Waveforms of the frame sync tests: [TEST-055, corrected](wf_test_055.svg), [TEST-059](wf_test_059.svg). The review of the tests and waveforms by a hardware verification engineer (R-284) is open.
 
@@ -310,7 +310,7 @@ Result: 16 of 17 caught, 1 equivalent.
 | F-9 | a master that is disabled during the last bit of a frame has already started the frame sync of the next frame and stops without sending that frame | cause: RTL (BUG-011 of `rtl_ip_report.md`), first seen with a probe | corrected on 2026-12-24; TEST-045, M42 |
 | F-10 | a master without auto restart leaves its frame at once when an underrun or overrun occurs, so the last frame sync has no complete frame; first seen as one extra frame sync after an overrun at the frame boundary | cause: RTL (BUG-012 of `rtl_ip_report.md`), measured in 144 of 144 cases | corrected on 2026-12-25; TEST-046, M43 to M46 |
 | F-11 | a slave starts one bit clock late when the frame sync of the clock master comes more than one master clock cycle after the bit clock edge; found with the codec model of TEST-055 | cause: RTL, also before plan version 6 (BUG-014) | corrected with plan version 8 (section 9.9 of `rtl_ip_report.md`); TEST-055, TEST-059, M61, M62 |
-| F-12 | after a global soft reset with two units on a shared clock, a slave can report one frame sync error; it is in step again one frame later | cause: RTL, also before plan version 8 (BUG-015): the reset request crosses to each unit in its own synchronizer, so one unit can restart one cycle before the other | open; waits for a decision |
+| F-12 | after a global soft reset with two units on a shared clock, a slave can report one frame sync error; it is in step again one frame later | cause: RTL, also before plan version 8 (BUG-015): the reset request crosses to each unit in its own synchronizer, so one unit can restart one cycle before the other | closed 2026-12-28: documented as limitation ASM-028 with a software sequence in step S14; N51-6 accepts only this case, N51-9 checks the sequence |
 
 ## Not verified
 
