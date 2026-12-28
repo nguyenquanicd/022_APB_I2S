@@ -850,7 +850,7 @@
                     "Bit Type": "rw",
                     "Bit Field": "[2:0]",
                     "Reset Value": "0x1",
-                    "Description": "Frame format. Selects one of the ready-made frame formats; custom uses the sync register.\n\nUsage: Write while the unit is stopped. The preset formats derive the frame sync from nslot and slot_w.\n\nValues:\n0x0 custom: the sync fields of the sync register are used;\n0x1 Philips I2S (reset value);\n0x2 left-justified;\n0x3 PCM short frame;\n0x4 PCM long frame;\n0x5 TDM with early sync.\n\nUnit: none.\n\nLimits: 0x6 and 0x7 are reserved."
+                    "Description": "Frame format. Selects one of the ready-made frame formats; custom uses the sync register.\n\nUsage: Write while the unit is stopped. The preset formats derive the frame sync from nslot and slot_w.\n\nValues:\n0x0 custom: the sync fields of the sync register are used;\n0x1 Philips I2S (reset value);\n0x2 left-justified, slot 0 (left) while the frame sync is low;\n0x3 PCM short frame;\n0x4 PCM long frame; with two slots it is left-justified with slot 0 (left) while the frame sync is high;\n0x5 TDM with early sync.\n\nUnit: none.\n\nLimits: 0x6 and 0x7 are reserved."
                 }
             ]
         },
@@ -1327,7 +1327,7 @@
                     "Bit Type": "rw",
                     "Bit Field": "[2:0]",
                     "Reset Value": "0x1",
-                    "Description": "Frame format. Selects one of the ready-made frame formats; custom uses the sync register.\n\nUsage: Write while the unit is stopped. The preset formats derive the frame sync from nslot and slot_w.\n\nValues:\n0x0 custom: the sync fields of the sync register are used;\n0x1 Philips I2S (reset value);\n0x2 left-justified;\n0x3 PCM short frame;\n0x4 PCM long frame;\n0x5 TDM with early sync.\n\nUnit: none.\n\nLimits: 0x6 and 0x7 are reserved."
+                    "Description": "Frame format. Selects one of the ready-made frame formats; custom uses the sync register.\n\nUsage: Write while the unit is stopped. The preset formats derive the frame sync from nslot and slot_w.\n\nValues:\n0x0 custom: the sync fields of the sync register are used;\n0x1 Philips I2S (reset value);\n0x2 left-justified, slot 0 (left) while the frame sync is low;\n0x3 PCM short frame;\n0x4 PCM long frame; with two slots it is left-justified with slot 0 (left) while the frame sync is high;\n0x5 TDM with early sync.\n\nUnit: none.\n\nLimits: 0x6 and 0x7 are reserved."
                 }
             ]
         },

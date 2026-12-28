@@ -11,21 +11,21 @@ Last update: 2026-12-28 by step `rtl_change`.
 
 | Item | Count |
 |---|---|
-| Bugs | 15 |
+| Bugs | 16 |
 | Critical | 1 |
 | High | 4 |
 | Medium | 3 |
-| Low | 7 |
+| Low | 8 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 15 |
-| Closed | 15 |
+| Engineer confirmed | 16 |
+| Closed | 16 |
 | Open | 0 |
 
 ## 2. Step reports
 
 | Step | Report | Last run | Bugs | Open | Pending | Closed |
 |---|---|---|---|---|---|---|
-| rtl_change | [vlsit_apb_i2s_rtl_change.md](../bug_report/vlsit_apb_i2s_rtl_change.md) | 2026-12-28 | 15 | 0 | 0 | 15 |
+| rtl_change | [vlsit_apb_i2s_rtl_change.md](../bug_report/vlsit_apb_i2s_rtl_change.md) | 2026-12-28 | 16 | 0 | 0 | 16 |
 
 ## 3. All bugs
 
@@ -46,6 +46,7 @@ Last update: 2026-12-28 by step `rtl_change`.
 | [BUG-013](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-013-false-start-of-a-frame-when-a-unit-is-enabled) | False start of a frame when a unit is enabled | High | RTL defect | rtl_change | 2026-12-26 | Fix RTL | IP owner (approval in the chat) | 2026-12-26 | Closed | Corrected in commit `7edbe6c` (RTL hashes in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/rtl.sha256`). Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7d3/oldd2_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/old_L_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/full_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/full_L_s1.log`; complete regression passed |
 | [BUG-014](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-014-a-slave-starts-one-bit-late-when-the-frame-sync-comes-after-the-bit-clock) | A slave starts one bit late when the frame sync comes after the bit clock | High | RTL defect | rtl_change | 2026-12-27 | Fix RTL | IP owner (approval in the chat) | 2026-12-27 | Closed | Corrected in commit `c4a2786`. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log` (TEST-059 in it). The complete regression had 4 failed checks, all N51-6 of BUG-015, which is older than this change; after the decision on BUG-015 it has none. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
 | [BUG-015](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-015-a-global-soft-reset-can-cause-one-frame-sync-error-between-two-units-on-a-shared-clock) | A global soft reset can cause one frame sync error between two units on a shared clock | Low | Specification ambiguity | rtl_change | 2026-12-28 | Update document | IP owner (approval in the chat) | 2026-12-28 | Closed | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: ASM-028, step S14, ERR-004, REQ-FUNC-025, the software reset text of section 7 and the row of TEST-051. N51-6 of TEST-051 now accepts the sync cause only when the reset reached the slave in an earlier cycle than the clock master, and then no second one; new check N51-9 runs the sequence of step S14 and accepts none. Group N in all 10 builds: 0 failed (`C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p10n.txt`); the injected bugs M52, M53, M54, M61 and M62 are still caught |
+| [BUG-016](../bug_report/vlsit_apb_i2s_rtl_change.md#bug-016-preset-2-exchanges-the-channels-with-left-justified-parts-that-have-left-while-the-frame-sync-is-high) | Preset 2 exchanges the channels with left-justified parts that have left while the frame sync is high | Low | Specification ambiguity | rtl_change | 2026-12-28 | Update document | IP owner (answer in the chat) | 2026-12-28 | Closed | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: REQ-FUNC-005, step S02 and ASM-027; description of the two `fmt` fields in `spec/I2S_CSR.xlsx` and `spec/I2S_CSR.json`. The RTL is not changed |
 
 ## 4. Open bugs by severity
 
@@ -125,5 +126,9 @@ Oldest first; rows are only appended.
 | 2026-12-28 | rtl_change | BUG-015 | Decision | Pending -> Update document |
 | 2026-12-28 | rtl_change | BUG-015 | Status | Open -> Closed |
 | 2026-12-28 | rtl_change | BUG-015 | Resolution | - -> `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: ASM-028, step S14, ERR-004, REQ-FUNC-025, the software reset text of section 7 and the row of TEST-051. N51-6 of TEST-051 now accepts the sync cause only when the reset reached the slave in an earlier cycle than the clock master, and then no second one; new check N51-9 runs the sequence of step S14 and accepts none. Group N in all 10 builds: 0 failed (`C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p10n.txt`); the injected bugs M52, M53, M54, M61 and M62 are still caught |
+| 2026-12-28 | rtl_change | [report](../bug_report/vlsit_apb_i2s_rtl_change.md) | Step run | 16 bug(s), 0 pending, 16 closed |
+| 2026-12-28 | rtl_change | BUG-016 | New | Low, Specification ambiguity, found by rtl_change |
+| 2026-12-28 | rtl_change | BUG-016 | Decision | Pending -> Update document |
+| 2026-12-28 | rtl_change | BUG-016 | Status | Open -> Closed |
 
 <!-- VLSIT_BUG_SUMMARY_END -->

@@ -1745,7 +1745,7 @@ What the tests showed:
 
 1. **BUG-014, new RTL defect**: a slave starts one bit late when the frame sync comes more than one master clock cycle after the bit clock. It was corrected with plan version 8 (section 9.9).
 2. **Set-up time as slave transmitter**, measured at the codec without pads: half period less 31 ns at a 100 MHz master clock. At 3.3 V the codec works from the smallest ratio 8 on; at 1.1 V it needs a half period of 70 ns or more, ratio 14. Section 7.1 of the specification has the example.
-3. **Channel order, DIS-002**: the left-justified preset 2 puts the first word in the right channel of the TI parts. Preset 4 with two slots fits them. ASM-027 asks the IP owner for a decision.
+3. **Channel order, DIS-002**: the left-justified preset 2 puts the first word in the right channel of the TI parts. Preset 4 with two slots fits them. The IP owner decided on 2026-12-28 to describe this in the specification and the register text; the RTL is not changed (ASM-027).
 
 One test error was corrected: TEST-056 waited 9 frames for the last words, too short for a FIFO of 64 words (10 checks in the build `dual`). The wait now follows the depth; at depth 16 it is the same as before, so only the build `dual` was run again.
 
@@ -1766,7 +1766,7 @@ Test matrix of plan versions 6 and 7, checks failed / checks run, "-" for no che
 
 Remaining points:
 
-1. DIS-002 and the timing of the largest build need a decision. BUG-014 was corrected with plan version 8.
+1. The timing of the largest build needs a decision. DIS-002 was closed on 2026-12-28 in the documents. BUG-014 was corrected with plan version 8.
 2. The DMA handshake (LNK-06) and the interrupts, level and register values (LNK-07) still have no separate model (`verification/docs/model_register.json`).
 3. The review of the new tests and waveforms by a hardware verification engineer (R-284) is open.
 

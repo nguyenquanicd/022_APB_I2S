@@ -37,19 +37,20 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-013 | False start of a frame when a unit is enabled | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-014 | A slave starts one bit late when the frame sync comes after the bit clock | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-015 | A global soft reset can cause one frame sync error between two units on a shared clock | Low | Specification ambiguity | Update document | Update document | Closed |
+| BUG-016 | Preset 2 exchanges the channels with left-justified parts that have left while the frame sync is high | Low | Specification ambiguity | Update document | Update document | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 15 |
+| Bugs | 16 |
 | Critical | 1 |
 | High | 4 |
 | Medium | 3 |
-| Low | 7 |
+| Low | 8 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 15 |
-| Closed | 15 |
+| Engineer confirmed | 16 |
+| Closed | 16 |
 
 ## 3. Bugs
 
@@ -486,6 +487,35 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-28 |
 | Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: ASM-028, step S14, ERR-004, REQ-FUNC-025, the software reset text of section 7 and the row of TEST-051. N51-6 of TEST-051 now accepts the sync cause only when the reset reached the slave in an earlier cycle than the clock master, and then no second one; new check N51-9 runs the sequence of step S14 and accepts none. Group N in all 10 builds: 0 failed (`C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p10n.txt`); the injected bugs M52, M53, M54, M61 and M62 are still caught |
+| Status | Closed |
+
+### BUG-016 Preset 2 exchanges the channels with left-justified parts that have left while the frame sync is high
+
+| Field | Value |
+|---|---|
+| ID | BUG-016 |
+| Title | Preset 2 exchanges the channels with left-justified parts that have left while the frame sync is high |
+| Source ID | verification/docs/model_register.json#DIS-002 |
+| Found on | 2026-12-28 |
+| Level | block |
+| Found by | TEST-053 with the model of the codec TLV320AIC3104 |
+| Testcase | TEST-053, check P53-5, default build |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T053.log:90` (the check describes the exchanged order, so the test passes) |
+| Reproduction | `verificationbuild.sh p --group=P`; `Vtb_i2s +TEST=T053 +SEED=1`. Preset 2, two slots of 32 bits, 16-bit words, the IP is the clock master |
+| Symptom | The first word of a frame arrives in the right channel of the codec, the second in the left channel. No bit is wrong |
+| Expected | REQ-FUNC-005: the preset is the I2S preset without the early frame sync, so the frame sync is low for slot 0. The parts TLV320AIC3104 and PCM5102A have the left channel while it is high. The specification did not state the channel order (ASM-009, DEP-001) |
+| Root-cause analysis | `rtl/m_vlsit_i2s_frame.sv:367`: preset 2 has the active frame sync level 0, as the I2S preset. REF-006 defines only the I2S frame, so no standard decides the level of the left-justified frame |
+| Evidence | P53-5 passes only with exchanged channels. The same words arrive in the right channels with preset 4 and two slots, in all widths of TEST-053 and TEST-056 |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: the channels are exchanged only with preset 2 and parts of this kind; preset 4 with two slots fits them |
+| Proposed action | Update document: state the level of each channel at REQ-FUNC-005 and in the register text, and name preset 4 with two slots for these parts. P53-5 checks the described order |
+| Conclusion | The RTL follows the specification. The channel order of preset 2 was not described. |
+| Engineer Confirmation | Update document |
+| Engineer | IP owner (answer in the chat) |
+| Date | 2026-12-28 |
+| Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: REQ-FUNC-005, step S02 and ASM-027; description of the two `fmt` fields in `spec/I2S_CSR.xlsx` and `spec/I2S_CSR.json`. The RTL is not changed |
 | Status | Closed |
 
 ## 4. Closing rules

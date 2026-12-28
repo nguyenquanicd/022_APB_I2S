@@ -7,7 +7,7 @@ Do not edit these files by hand (rule R-073). Change the workbook and run `vlsit
 | Generator | CSR_Generation.py (project APB-CSR-Generator), SHA-256 6511d932875fcdebbe9050e8f07de87a2c7c0aa6a01c8567a6cf39f10b523dcd, option --vlsit-style |
 | Generator commit | not recorded: version 3.7 was used from a copy without Git history; the SHA-256 above identifies it |
 | Workbook | spec/I2S_CSR.xlsx |
-| Workbook SHA-256 | 2c4d25a4c834cde2615b2c83d0a13b1aa0fdfd70e2845cbfe26d84d795d64bbf |
+| Workbook SHA-256 | 94ccca6d672901e3d7604c4c940ea0e9eb84e8c003387df2eb11bee787271114 (2026-12-28: only the text of the two `fmt` fields changed; a new generation gives the same RTL code, so the files below were kept) |
 | Sheet | CSR |
 | Module | m_vlsit_csr_i2s |
 | Synchronizer module | m_vlsit_csr_sync (the generator calls it m_csr_sync; renamed for the m_vlsit_ prefix) |

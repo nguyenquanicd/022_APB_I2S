@@ -343,13 +343,13 @@
       ],
       "recommendation": "clarify_spec: no risk for existing software",
       "decision": {
-        "choice": "pending",
-        "by": "",
-        "date": "",
-        "reason": ""
+        "choice": "clarify_spec",
+        "by": "IP owner (answer in the chat)",
+        "date": "2026-12-28",
+        "reason": "Approved as recommended: no change for existing software, and preset 4 already serves these parts"
       },
-      "bug": "",
-      "closure": ""
+      "bug": "BUG-016",
+      "closure": "spec/VLSIT_APB_I2S_HDS.md version 0.2: REQ-FUNC-005, step S02, ASM-027; description of the fmt fields in spec/I2S_CSR.xlsx and I2S_CSR.json. P53-5 of TEST-053 checks the described order. RTL not changed"
     }
   ],
   "devices": [

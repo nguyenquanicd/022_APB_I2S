@@ -7,7 +7,7 @@ Status: `baseline_only` (no target was set by the designer). Metrics: line, bran
 | DUT own RTL (rtl/*.sv) | 497 / 500 = 99.4% | n/a | 7592 / 9324 = 81.4% |
 | generated CSR (APB-CSR-Generator) | 160 / 160 = 100.0% | n/a | 2853 / 4878 = 58.5% |
 | reused library (000_Common, 001, 010) | 181 / 197 = 91.9% | n/a | 4315 / 6606 = 65.3% |
-| testbench | 1823 / 2490 = 73.2% | n/a | 3600 / 6016 = 59.8% |
+| testbench | 1839 / 2524 = 72.9% | n/a | 3600 / 6016 = 59.8% |
 
 DUT own RTL, a point counted once and covered when any instance reaches it: line 364 / 366 = 99.5%, toggle 6573 / 7930 = 82.9%.
 
