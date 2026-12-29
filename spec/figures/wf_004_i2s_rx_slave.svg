@@ -157,5 +157,5 @@
 <polyline points="990.0,141.0 1026.0,141.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1026.0,141.0 1062.0,141.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1062.0,141.0 1098.0,141.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<text x="12" y="170" font-size="11" fill="#444">Cell = one bit clock, master clock 8 times the bit clock, two 8-bit slots, words 0xC3 and 0x5A. Inputs are synchronized in the master clock domain; the sample tick follows each rising bit clock edge by two master clocks (PARA_I2S_SYNC_DEPTH = 2); a word is pushed at the end of each slot.</text>
+<text x="12" y="170" font-size="11" fill="#444">Cell = one bit clock, master clock 8 times the bit clock, two 8-bit slots, words 0xC3 and 0x5A. Inputs are synchronized in the master clock domain; the sample tick follows each rising bit clock edge by two master clocks (PARA_I2S_SYNC_DEPTH = 2); a word is pushed after its last data bit, here the last bit of the slot.</text>
 </svg>

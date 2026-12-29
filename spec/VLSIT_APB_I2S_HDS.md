@@ -501,7 +501,7 @@ Fixed architectural choices (section 20): the CSR is the generated APB4 block wi
       "row": 2,
       "col": 2,
       "row_name": "u_rxdes (m_vlsit_i2s_rxdes)",
-      "function": "Receive deserializer. It samples each data line, assembles the word, aligns or packs it and pushes it at the end of each enabled slot.",
+      "function": "Receive deserializer. It samples each data line, assembles the word, aligns or packs it and pushes it after its last data bit, in every enabled slot.",
       "source": "Section 14.2, 5.1"
     },
     {
@@ -885,7 +885,7 @@ Fixed architectural choices (section 20): the CSR is the generated APB4 block wi
 
 **Transmit path.** Software writes the samples of a frame to the transmit data register; each write pushes a word, spread over the lines in the fixed order. At each enabled slot the serializer pops one word per line, takes the data_w valid bits (or two packed samples), shifts them out MSB first on the launch edge of the bit clock, and pads the rest of the slot with zeros. A masked slot is skipped. An empty FIFO sends zeros and raises the underrun cause; with automatic restart the check is made once, at the start of the frame, for all its words (REQ-FUNC-032).
 
-**Receive path.** At each enabled slot the deserializer samples each line on the sample edge of the bit clock, aligns the word, and pushes one word per line. A full FIFO drops the word and raises the overrun cause; with automatic restart a frame is stored or dropped as a whole (REQ-FUNC-032). Software reads the receive data register; each read pops a word in the same fixed order.
+**Receive path.** At each enabled slot the deserializer samples each line on the sample edge of the bit clock, aligns the word, and pushes one word per line. The push comes after the last data bit of the word, so a word shorter than the slot is in the FIFO before the slot ends (ASM-029); with packing it comes after the last data bit of the second sample. A full FIFO drops the word and raises the overrun cause; with automatic restart a frame is stored or dropped as a whole (REQ-FUNC-032). Software reads the receive data register; each read pops a word in the same fixed order.
 
 **Master and slave.** A master makes the bit clock and the frame sync from counters. A slave synchronizes the external bit clock and frame sync to the master clock, detects the edges, and uses the same frame engine. Either way the transmit and receive units have identical timing.
 
@@ -1231,7 +1231,7 @@ The IP has two finite-state machines. `frame` runs in each of the two frame engi
 
 | Mode/state | Entry condition | Behavior | Exit condition | Outputs / side effects |
 |---|---|---|---|---|
-| ENUM_ST_OFF | Reset, soft reset, or end of a stopped unit | Outputs idle; busy low; counters cleared | Enable bit set and the configuration snapshot received; with the group bit also the same condition in the other unit | Data low, output enables low, bit clock and frame sync low |
+| ENUM_ST_OFF | Reset, soft reset, or end of a stopped unit | Outputs idle; busy low; counters cleared | Enable bit set and the configuration snapshot received; with the group bit also the same condition in the other unit | Data low, output enables low, frame sync low. The bit clock output is low after a hardware reset and for a unit that is not a clock master; a clock master that has stopped keeps it at the launch level of its last configuration, high with `bpol` = 1, with the output enable low (ASM-030) |
 | ENUM_ST_ARM | Snapshot received, or end of a frame | Waits for the frame start: a master counts to the frame boundary and, with on-demand, waits for data or room; a slave waits for the active edge of the frame sync. Only an edge after the load of the configuration counts; a frame sync that is already active is no edge, so a slave that is enabled inside an active frame sync starts with the next one. A unit on a shared clock sees the inactive level while the clock master is in this state | Frame start | Busy high; the new slot mask is accepted here |
 | ENUM_ST_RUN | Frame start | Runs the slots of the frame: shifts or samples bits, pops or pushes one word per line at each enabled slot, except in a skipped frame | End of the last slot, the enable cleared, or with auto restart off an underrun or overrun: a slave leaves the frame at once, a master at the end of the frame | Frame-done event at the end |
 | ENUM_ST_ERR | Underrun or overrun with auto restart off; for a master at the end of the last frame whose frame sync has started | Transmit sends zeros, receive discards; the FIFO is not accessed | Flush written, or enable cleared | Underrun or overrun cause kept; zeros on the lines |
@@ -1306,7 +1306,7 @@ With auto restart on, an underrun or overrun causes no transition: the unit stay
 | OP-001 | Configuration written; enable bit set | The rising edge of the enable sends a snapshot of the configuration to the master domain; `frame` leaves OFF when it arrives. A unit that is still stopping gets the snapshot after its stop | Unit armed | Snapshot latency of the synchronizer, about 2 x PARA_I2S_SYNC_DEPTH cycles |
 | OP-002 | Enable bit cleared | The unit finishes the running frame and returns to OFF; busy falls | Unit stopped | End of the current frame |
 | OP-003 | Transmit unit running, master | Frame engine counts bits, makes bit clock and frame sync, serializer shifts words out MSB first on the launch edge, pads with zeros | Frame sent | One word per line at each enabled slot start |
-| OP-004 | Receive unit running, slave | Frame engine detects frame start from the external sync, deserializer samples on the sample edge, pushes one word per line at each enabled slot | Words in the FIFO | Word pushed at the end of each enabled slot |
+| OP-004 | Receive unit running, slave | Frame engine detects frame start from the external sync, deserializer samples on the sample edge, pushes one word per line at each enabled slot | Words in the FIFO | Word pushed after its last data bit, in every enabled slot (ASM-029) |
 | OP-005 | Format selected | The preset derives sync width, polarity and position from nslot and slot_w; custom uses the sync register | Frame sync shape of the format | At the next frame start |
 | OP-006 | Slot mask written | The mask crosses by handshake and is accepted at the next frame boundary | Slots enabled or skipped | At most one frame |
 | OP-007 | Transmit FIFO does not hold the words that are needed | Auto restart on: a whole frame of zeros is sent, no word is taken, cause set at the first such frame. Auto restart off: the slot sends zeros, cause set, the unit enters ERR (a master at the end of the frame, REQ-FUNC-027) | Stream recovers or waits for a flush | The next frame start at which the FIFO holds a whole frame; the bit clock and the frame sync do not stop |
@@ -1447,7 +1447,7 @@ Time base of the waveforms: the cell of each figure is named in its caption (one
   {"name": "w_rx_push", "wave": "00000000000100000001000000"}
  ],
  "head": {"text": "WF-004 OP-004 I2S receive frame, slave (success)"},
- "foot": {"text": "Cell = one bit clock, master clock 8 times the bit clock, two 8-bit slots, words 0xC3 and 0x5A. Inputs are synchronized in the master clock domain; the sample tick follows each rising bit clock edge by two master clocks (PARA_I2S_SYNC_DEPTH = 2); a word is pushed at the end of each slot."},
+ "foot": {"text": "Cell = one bit clock, master clock 8 times the bit clock, two 8-bit slots, words 0xC3 and 0x5A. Inputs are synchronized in the master clock domain; the sample tick follows each rising bit clock edge by two master clocks (PARA_I2S_SYNC_DEPTH = 2); a word is pushed after its last data bit, here the last bit of the slot."},
  "config": {"hscale": 1}}
 ```
 
@@ -2126,6 +2126,9 @@ Levels: block simulation of each module and of the top with a serial BFM that pl
 | TEST-057 | REQ-FUNC-003, REQ-FUNC-004, REQ-FUNC-009, REQ-FUNC-017, REQ-FUNC-036 | Models of two microphones SPH0645LM4H-B on one line, 24 and 32 bits, with sign extension | Every sample of both channels | Directed, device model | Receiver and a master |
 | TEST-058 | REQ-FUNC-002 to REQ-FUNC-004, REQ-FUNC-018, REQ-FUNC-022, REQ-FUNC-027 | I2S controller of Analog Devices (`axi_i2s_adi`, not part of this repository) as clock master; start at 12 places of a frame, stop and start of either side | Every word in both directions, right channel; sync error only when the frame was cut | Directed, other design | Both units; without the files the test is skipped |
 | TEST-059 | REQ-FUNC-004 to REQ-FUNC-008, REQ-FUNC-018, REQ-FUNC-022 | Start of a slave with a frame sync 0 to 45 % of the bit clock period after the launch edge, or 0.4 master clock cycles before it; all formats, both clock polarities, smallest legal ratio and ratio 24, 4 phases of the master clock | The first frame is taken from its first bit in both directions; no sync error | Directed sweep | All |
+| TEST-060 | REQ-FUNC-016, REQ-FUNC-028 to REQ-FUNC-030, REQ-IF-012, INV-006 | DMA of both units at the same time: random watermarks, burst lengths, single transfers and acknowledge lengths; APB period 7.3, 13 and 40 ns | Every word once and in order, no overrun, no empty read; models MDL-07 and MDL-08 judge every cycle | Constrained random | All with the DMA handshake |
+| TEST-061 | REQ-IF-003 to REQ-IF-006, REQ-IF-009, REQ-IF-010, REQ-IF-013, REQ-FUNC-024, REQ-REG-005 to REQ-REG-008 | Random register accesses with byte lanes, wrong addresses and both values of `i_slverr_en`; injection, clear and enable of causes while both units run; clear of the frame-done cause without a pause | Register values, error responses, interrupt pins; one interrupt for each frame; models MDL-07 and MDL-08 judge every cycle | Constrained random | All |
+| TEST-062 | REQ-FUNC-012 to REQ-FUNC-015, REQ-FUNC-022, REQ-FUNC-023, REQ-FUNC-025, REQ-FUNC-030, REQ-FUNC-032, REQ-FUNC-037, REQ-FUNC-038 | False frame sync, stopped bit clock, overrun of both FIFOs, silence, flush, soft reset and line change in random order | Cause and flag of the right unit; level 0 after the flush; words in order after the recovery; models MDL-07 and MDL-08 judge every cycle | Constrained random | All |
 
 Cover reset and release, minimum and maximum parameters, back-to-back frames, simultaneous push and pop, errors, invalid programming values and boundary FIFO levels in every test that applies.
 
@@ -2268,48 +2271,48 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | REQ-FUNC-009 | u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-003, TEST-004, TEST-053, TEST-057 | Simulation | All |
 | REQ-FUNC-010 | u_txser, u_rxdes | TEST-006 | Directed test | PARA_I2S_PACK_EN = 1 for packing |
 | REQ-FUNC-011 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-008, TEST-053, TEST-054 | Simulation | All (tri-state with PARA_I2S_TRI_EN) |
-| REQ-FUNC-012 | u_regctl, u_txfifo, u_rxfifo, u_txser, u_rxdes | TEST-007, TEST-033, TEST-050, TEST-051, TEST-052 | Simulation | PARA lines greater than 1 |
-| REQ-FUNC-013 | u_regctl, u_txfifo, u_rxfifo | TEST-007, TEST-052 | Simulation | All |
-| REQ-FUNC-014 | u_frame_0, u_txser, u_txfifo | TEST-009, TEST-046, TEST-047, TEST-056 | Simulation | Transmit unit |
-| REQ-FUNC-015 | u_frame_1, u_rxdes, u_rxfifo | TEST-010, TEST-046, TEST-047 | Simulation | Receive unit |
-| REQ-FUNC-016 | u_regctl, u_irq, u_dmahs_tx, u_dmahs_rx | TEST-011, TEST-049, TEST-052 | Simulation | All |
+| REQ-FUNC-012 | u_regctl, u_txfifo, u_rxfifo, u_txser, u_rxdes | TEST-007, TEST-033, TEST-050, TEST-051, TEST-052, TEST-062 | Simulation | PARA lines greater than 1 |
+| REQ-FUNC-013 | u_regctl, u_txfifo, u_rxfifo | TEST-007, TEST-052, TEST-062 | Simulation | All |
+| REQ-FUNC-014 | u_frame_0, u_txser, u_txfifo | TEST-009, TEST-046, TEST-047, TEST-056, TEST-062 | Simulation | Transmit unit |
+| REQ-FUNC-015 | u_frame_1, u_rxdes, u_rxfifo | TEST-010, TEST-046, TEST-047, TEST-062 | Simulation | Receive unit |
+| REQ-FUNC-016 | u_regctl, u_irq, u_dmahs_tx, u_dmahs_rx | TEST-011, TEST-049, TEST-052, TEST-060 | Simulation | All |
 | REQ-FUNC-017 | u_frame_0, u_frame_1 | TEST-013, TEST-053, TEST-056, TEST-057 | Simulation | PARA_I2S_MASTER_EN = 1 |
 | REQ-FUNC-018 | u_frame_0, u_frame_1 | TEST-004, TEST-050, TEST-055, TEST-058, TEST-059 | Simulation | All |
 | REQ-FUNC-019 | u_frame_0, u_frame_1, m_vlsit_apb_i2s_top | TEST-014, TEST-033, TEST-051, TEST-053 | Directed test | Both units |
 | REQ-FUNC-020 | u_frame_0, u_frame_1 | TEST-013 | Simulation | Master |
 | REQ-FUNC-021 | u_frame_0, u_frame_1, u_txfifo, u_rxfifo | TEST-015 | Simulation | PARA_I2S_ONDEM_EN = 1 |
-| REQ-FUNC-022 | u_frame_0, u_frame_1 | TEST-012, TEST-050, TEST-051, TEST-055, TEST-058, TEST-059 | Simulation | Slave |
-| REQ-FUNC-023 | u_frame_0, u_frame_1 | TEST-012 | Simulation | PARA_I2S_HUNG_EN = 1 |
-| REQ-FUNC-024 | u_irq, u_cfgsync_tx, u_cfgsync_rx | TEST-016 | Simulation | All |
-| REQ-FUNC-025 | u_regctl, u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1 | TEST-020, TEST-051, TEST-052 | Simulation | All |
+| REQ-FUNC-022 | u_frame_0, u_frame_1 | TEST-012, TEST-050, TEST-051, TEST-055, TEST-058, TEST-059, TEST-062 | Simulation | Slave |
+| REQ-FUNC-023 | u_frame_0, u_frame_1 | TEST-012, TEST-062 | Simulation | PARA_I2S_HUNG_EN = 1 |
+| REQ-FUNC-024 | u_irq, u_cfgsync_tx, u_cfgsync_rx | TEST-016, TEST-061 | Simulation | All |
+| REQ-FUNC-025 | u_regctl, u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1 | TEST-020, TEST-051, TEST-052, TEST-062 | Simulation | All |
 | REQ-FUNC-026 | u_frame_0, u_frame_1 | TEST-002 | Simulation | All |
 | REQ-FUNC-027 | u_frame_0, u_frame_1 | TEST-002, TEST-040, TEST-045, TEST-046, TEST-056, TEST-058 | Simulation | All |
-| REQ-FUNC-028 | u_dmahs_tx, u_dmahs_rx | TEST-017, TEST-052 | Simulation | PARA_I2S_DMA_EN = 1 |
-| REQ-FUNC-029 | u_dmahs_tx, u_dmahs_rx | TEST-017, TEST-049, TEST-052 | Simulation | PARA_I2S_DMA_EN = 1 |
-| REQ-FUNC-030 | u_regctl, u_txfifo, u_rxfifo | TEST-007, TEST-052 | Simulation | All |
+| REQ-FUNC-028 | u_dmahs_tx, u_dmahs_rx | TEST-017, TEST-052, TEST-060 | Simulation | PARA_I2S_DMA_EN = 1 |
+| REQ-FUNC-029 | u_dmahs_tx, u_dmahs_rx | TEST-017, TEST-049, TEST-052, TEST-060 | Simulation | PARA_I2S_DMA_EN = 1 |
+| REQ-FUNC-030 | u_regctl, u_txfifo, u_rxfifo | TEST-007, TEST-052, TEST-060, TEST-062 | Simulation | All |
 | REQ-FUNC-031 | All modules | TEST-014 | Simulation | Both units |
-| REQ-FUNC-032 | u_frame_0, u_frame_1, u_txser, u_rxdes, u_txfifo, u_rxfifo | TEST-024, TEST-025, TEST-027, TEST-056 | Simulation | All |
+| REQ-FUNC-032 | u_frame_0, u_frame_1, u_txser, u_rxdes, u_txfifo, u_rxfifo | TEST-024, TEST-025, TEST-027, TEST-056, TEST-062 | Simulation | All |
 | REQ-FUNC-033 | u_txser | TEST-008, TEST-026, TEST-054 | Simulation | PARA_I2S_TRI_EN = 1 |
 | REQ-FUNC-034 | u_cfgsync_tx, u_frame_0, u_txser | TEST-028 | Simulation | PARA_I2S_AUD_EN = 1 |
 | REQ-FUNC-035 | u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-030 | Simulation | PARA_I2S_AUD_EN = 1 |
 | REQ-FUNC-036 | u_rxdes | TEST-031, TEST-057 | Directed test | PARA_I2S_AUD_EN = 1 |
-| REQ-FUNC-037 | u_rxdes, u_irq | TEST-029 | Simulation | PARA_I2S_AUD_EN = 1 |
-| REQ-FUNC-038 | u_regctl, u_txfifo, u_rxfifo, u_txser, u_rxdes | TEST-032 | Simulation | PARA_I2S_LINE_EN = 1 |
+| REQ-FUNC-037 | u_rxdes, u_irq | TEST-029, TEST-062 | Simulation | PARA_I2S_AUD_EN = 1 |
+| REQ-FUNC-038 | u_regctl, u_txfifo, u_rxfifo, u_txser, u_rxdes | TEST-032, TEST-062 | Simulation | PARA_I2S_LINE_EN = 1 |
 | REQ-FUNC-039 | u_rxdes, u_txser, u_frame_0, u_frame_1 | TEST-033 | Simulation | PARA_I2S_LPBK_EN = 1, both units |
 | REQ-FUNC-040 | u_frame_0, u_frame_1 | TEST-034 | Simulation | Both units |
 | REQ-IF-001 | u_csr_i2s | TEST-018 | Protocol checker | All |
 | REQ-IF-002 | u_csr_i2s | TEST-018 | Simulation | All |
-| REQ-IF-003 | u_csr_i2s | TEST-018 | Protocol checker | All |
-| REQ-IF-004 | u_csr_i2s | TEST-018 | Simulation | All |
-| REQ-IF-005 | u_csr_i2s | TEST-018 | Simulation | All |
-| REQ-IF-006 | u_csr_i2s | TEST-018 | Inspection | All |
+| REQ-IF-003 | u_csr_i2s | TEST-018, TEST-061 | Protocol checker | All |
+| REQ-IF-004 | u_csr_i2s | TEST-018, TEST-061 | Simulation | All |
+| REQ-IF-005 | u_csr_i2s | TEST-018, TEST-061 | Simulation | All |
+| REQ-IF-006 | u_csr_i2s | TEST-018, TEST-061 | Inspection | All |
 | REQ-IF-007 | I2S_CSR.xlsx (workbook) | TEST-001 | Workbook check | Both units |
 | REQ-IF-008 | u_regctl, u_csr_i2s | TEST-019 | Simulation | All |
-| REQ-IF-009 | u_irq, u_csr_i2s | TEST-016 | Workbook check, simulation | All |
-| REQ-IF-010 | u_irq, u_csr_i2s | TEST-016 | Simulation | All |
+| REQ-IF-009 | u_irq, u_csr_i2s | TEST-016, TEST-061 | Workbook check, simulation | All |
+| REQ-IF-010 | u_irq, u_csr_i2s | TEST-016, TEST-061 | Simulation | All |
 | REQ-IF-011 | u_frame_0, u_frame_1, u_txser, u_rxdes | TEST-003 | Simulation, timing analysis | All |
-| REQ-IF-012 | u_dmahs_tx, u_dmahs_rx | TEST-017 | Inspection | PARA_I2S_DMA_EN = 1 |
-| REQ-IF-013 | u_irq | TEST-035 | Simulation | All |
+| REQ-IF-012 | u_dmahs_tx, u_dmahs_rx | TEST-017, TEST-060 | Inspection | PARA_I2S_DMA_EN = 1 |
+| REQ-IF-013 | u_irq | TEST-035, TEST-061 | Simulation | All |
 | REQ-CLK-001 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1, u_txfifo, u_rxfifo | TEST-021 | CDC analysis | All |
 | REQ-CLK-002 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1, u_txfifo, u_rxfifo | TEST-021 | Inspection, lint | All |
 | REQ-CLK-003 | u_cfgsync_tx, u_cfgsync_rx, u_frame_0, u_frame_1, u_txfifo, u_rxfifo | TEST-021 | Integration check | PARA_I2S_DMA_EN = 1 |
@@ -2326,10 +2329,10 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | REQ-REG-002 | I2S_CSR.xlsx (workbook), u_csr_i2s | TEST-001 | Workbook check | All |
 | REQ-REG-003 | I2S_CSR.xlsx (workbook), u_csr_i2s | TEST-001 | Workbook check | All |
 | REQ-REG-004 | I2S_CSR.xlsx (workbook), u_csr_i2s | TEST-001 | Workbook check | All |
-| REQ-REG-005 | I2S_CSR.xlsx (workbook), u_csr_i2s | TEST-001 | Reset/read test | All |
-| REQ-REG-006 | u_regctl | TEST-020 | Simulation | All |
-| REQ-REG-007 | u_csr_i2s, m_vlsit_apb_i2s_top | TEST-022 | Simulation | All |
-| REQ-REG-008 | I2S_CSR.xlsx (workbook), u_csr_i2s | TEST-001 | Reset test | CFG-FULL |
+| REQ-REG-005 | I2S_CSR.xlsx (workbook), u_csr_i2s | TEST-001, TEST-061 | Reset/read test | All |
+| REQ-REG-006 | u_regctl | TEST-020, TEST-061 | Simulation | All |
+| REQ-REG-007 | u_csr_i2s, m_vlsit_apb_i2s_top | TEST-022, TEST-061 | Simulation | All |
+| REQ-REG-008 | I2S_CSR.xlsx (workbook), u_csr_i2s | TEST-001, TEST-061 | Reset test | CFG-FULL |
 | REQ-ERR-001 | u_frame_0, u_frame_1, u_irq | TEST-009 | Simulation | All |
 | REQ-PERF-001 | u_txfifo, u_rxfifo, u_dmahs_tx, u_dmahs_rx | TEST-023 | Simulation, analysis | All |
 | REQ-RTL-001 | All modules | TEST-039 | Lint, rule check | All |
@@ -2409,6 +2412,8 @@ set_false_path -from [get_ports {i_protect_en i_slverr_en}]
 | ASM-026 | Resolved | A slave started its first frame one bit clock late when the frame sync arrived more than one master clock cycle after the bit clock edge (BUG-014). Example: the codec TLV320AIC3104 as clock master changes it up to 15 ns after the edge at 3.3 V; with a 100 MHz master clock 4 of 10 measured starts were wrong. | REQ-FUNC-018, ASM-014, sections 7.1 and 17.1.2, TEST-055, TEST-059. | Closed: RTL corrected with plan version 8 of `rtl_ip_report.md`, approved 2026-12-27; the accepted delay is in section 7.1. |
 | ASM-027 | Resolved | The left-justified preset 2 starts a frame with the frame sync low (REQ-FUNC-005). The TI parts TLV320AIC3104 and PCM5102A have the left channel while it is high, so with preset 2 the first word of a frame is their right channel. Preset 4 with two slots gives the frame that these parts expect. | REQ-FUNC-005, TEST-053 (P53-5), DIS-002 of `verification/docs/model_register.json`, BUG-016. | Closed: the IP owner decided on 2026-12-28 to describe it; the RTL is not changed. REQ-FUNC-005, step S02 and the description of the `fmt` fields state the channel order and name preset 4. |
 | ASM-028 | Known limitation | A global soft reset written while both units run on a shared clock can reach the slave one master clock cycle before the clock master (BUG-015). When the clock master starts a frame sync in that cycle, the slave starts with a frame that is then cut: the sync cause is set once, the receive FIFO can hold words of the cut frame, and the slave starts correctly with the next frame. | REQ-FUNC-022, REQ-FUNC-025, ERR-004, step S14, TEST-051. | Accepted by the IP owner on 2026-12-28 as a limitation; the RTL is not changed. Step S14 has the sequence without this error. |
+| ASM-029 | Resolved | A received word that is shorter than its slot is pushed after its last data bit and not at the end of the slot. The level, the watermark cause, the DMA request and an overrun can therefore come up to (slot width - data width) bit clocks before the end of the slot. The value of the word does not change. | Sections 5.1 and 5.3, OP-004, WF-004, DIS-003 of `verification/docs/model_register.json`, BUG-017. | Closed: the IP owner decided on 2026-12-29 to describe it; the RTL is not changed. |
+| ASM-030 | Resolved | The bit clock output of a clock master that has stopped stays at the launch level of its last configuration, so it is high with `bpol` = 1. The output enable is low, so the pad does not drive it. An integration that does not use the output enable sees this level. | State ENUM_ST_OFF, ASM-018, REQ-FUNC-020, DIS-004 of `verification/docs/model_register.json`, BUG-018. | Closed: the IP owner decided on 2026-12-29 to describe it; the RTL is not changed. |
 | TBD-001 | Resolved | Minimum master clock to bit clock ratio for slaves and the latency budget of the crossings. | Limits in section 7.1. | Closed by DEC-031, 2026-12-26. |
 | TBD-002 | Unresolved | TBD: area and power targets in the project library. | Sets the targets of section 13; decision from the project once the library is chosen. | Open; the frequency part is closed by DEC-034, 2026-12-26. |
 | TBD-003 | Unresolved | TBD: setup and hold budgets of the serial and APB pins. | Needed for the I/O constraints of section 17; decision from the SoC integrator and the codec data sheet. | Open; the times of three real parts were used in TEST-053 to TEST-057. |

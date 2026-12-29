@@ -21,7 +21,7 @@
   "text": "WF-004 OP-004 I2S receive frame, slave (success)"
  },
  "foot": {
-  "text": "Cell = one bit clock, master clock 8 times the bit clock, two 8-bit slots, words 0xC3 and 0x5A. Inputs are synchronized in the master clock domain; the sample tick follows each rising bit clock edge by two master clocks (PARA_I2S_SYNC_DEPTH = 2); a word is pushed at the end of each slot."
+  "text": "Cell = one bit clock, master clock 8 times the bit clock, two 8-bit slots, words 0xC3 and 0x5A. Inputs are synchronized in the master clock domain; the sample tick follows each rising bit clock edge by two master clocks (PARA_I2S_SYNC_DEPTH = 2); a word is pushed after its last data bit, here the last bit of the slot."
  },
  "config": {
   "hscale": 1

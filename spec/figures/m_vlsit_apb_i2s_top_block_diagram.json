@@ -181,7 +181,7 @@
       "row": 2,
       "col": 2,
       "row_name": "u_rxdes (m_vlsit_i2s_rxdes)",
-      "function": "Receive deserializer. It samples each data line, assembles the word, aligns or packs it and pushes it at the end of each enabled slot.",
+      "function": "Receive deserializer. It samples each data line, assembles the word, aligns or packs it and pushes it after its last data bit, in every enabled slot.",
       "source": "Section 14.2, 5.1"
     },
     {

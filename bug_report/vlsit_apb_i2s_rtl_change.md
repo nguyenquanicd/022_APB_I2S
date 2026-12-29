@@ -6,7 +6,7 @@
 | IP | VLSIT APB I2S |
 | Top module and RTL baseline | `m_vlsit_apb_i2s_top`; version 1.0 for BUG-001 to BUG-009, commit `91dfab2` for BUG-010 to BUG-012, the working tree of 2026-12-26 for BUG-013, the working tree of 2026-12-27 for BUG-014 and BUG-015 |
 | Version | 1.1 |
-| Date | 2026-12-27 |
+| Date | 2026-12-29 |
 | Author | AI agent (Claude Opus 5.6) |
 | Evidence documents | `rtl_ip_report.md`, `verification/docs/verificationREADME.md`, `spec/VLSIT_APB_I2S_HDS.md` |
 
@@ -38,19 +38,21 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-014 | A slave starts one bit late when the frame sync comes after the bit clock | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-015 | A global soft reset can cause one frame sync error between two units on a shared clock | Low | Specification ambiguity | Update document | Update document | Closed |
 | BUG-016 | Preset 2 exchanges the channels with left-justified parts that have left while the frame sync is high | Low | Specification ambiguity | Update document | Update document | Closed |
+| BUG-017 | A received word shorter than its slot is stored earlier than the specification says | Low | Specification ambiguity | Update document | Update document | Closed |
+| BUG-018 | The bit clock output of a stopped clock master with inverted polarity stays high | Low | Specification ambiguity | Update document | Update document | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 16 |
+| Bugs | 18 |
 | Critical | 1 |
 | High | 4 |
 | Medium | 3 |
-| Low | 8 |
+| Low | 10 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 16 |
-| Closed | 16 |
+| Engineer confirmed | 18 |
+| Closed | 18 |
 
 ## 3. Bugs
 
@@ -516,6 +518,64 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer | IP owner (answer in the chat) |
 | Date | 2026-12-28 |
 | Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: REQ-FUNC-005, step S02 and ASM-027; description of the two `fmt` fields in `spec/I2S_CSR.xlsx` and `spec/I2S_CSR.json`. The RTL is not changed |
+| Status | Closed |
+
+### BUG-017 A received word shorter than its slot is stored earlier than the specification says
+
+| Field | Value |
+|---|---|
+| ID | BUG-017 |
+| Title | A received word shorter than its slot is stored earlier than the specification says |
+| Source ID | verification/docs/model_register.json#DIS-003 |
+| Found on | 2026-12-28 |
+| Level | block |
+| Found by | Comparison with the independent model of the registers and the FIFO level (MDL-08, plan version 9) |
+| Testcase | TEST-RND, default build |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/t9b/full_H_s1.log:95` |
+| Reproduction | `verificationbuild.sh h --group=H`; `Vtb_i2s +TEST=ALL +SEED=1 +N=10`, with the independent model MDL-08 connected |
+| Symptom | The receive level is 1 while the model still expects 0. The word itself is right |
+| Expected | Section 5.1, OP-004 and WF-004: a word is pushed at the end of each enabled slot. REQ-FUNC-009 only says that later bits are ignored |
+| Root-cause analysis | `rtl/m_vlsit_i2s_rxdes.sv:123-128`: the push event `w_push_ev` comes with the last data bit (`i_smp_last`), not with the last bit of the slot. Both are the same bit when the data width is the slot width, as in WF-004 |
+| Evidence | The difference comes only with a data width below the slot width. A trial version of the model with the push after the last data bit agrees with the RTL in these cases |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: the word is available up to (slot width - data width) bit clocks earlier; no data is wrong |
+| Proposed action | Update document: name the last data bit as the time of the push. An RTL change would only delay the word |
+| Conclusion | The three places were written for a word as wide as its slot. The RTL gives the right data. |
+| Engineer Confirmation | Update document |
+| Engineer | IP owner (answer in the chat) |
+| Date | 2026-12-29 |
+| Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-29: sections 5.1 and 5.3, OP-004, WF-004 and ASM-029, with the figures of the top module and WF-004. The RTL is not changed |
+| Status | Closed |
+
+### BUG-018 The bit clock output of a stopped clock master with inverted polarity stays high
+
+| Field | Value |
+|---|---|
+| ID | BUG-018 |
+| Title | The bit clock output of a stopped clock master with inverted polarity stays high |
+| Source ID | verification/docs/model_register.json#DIS-004 |
+| Found on | 2026-12-28 |
+| Level | block |
+| Found by | Comparison with the independent model of the registers and the FIFO level (MDL-08, plan version 9) |
+| Testcase | TEST-RND, default build |
+| Seed | 1 |
+| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/t9b/full_H_s1.log:90` |
+| Reproduction | `verificationbuild.sh h --group=H`; `Vtb_i2s +TEST=ALL +SEED=1 +N=10`, with the independent model MDL-08 connected |
+| Symptom | `o_bclk_tx` or `o_bclk_rx` is 1 after the unit has stopped with `bpol` = 1. The output enable is 0 |
+| Expected | Section 10.1, state ENUM_ST_OFF: bit clock and frame sync low. ASM-018: the bit clock idles at the launch level. The two places do not agree |
+| Root-cause analysis | `rtl/m_vlsit_i2s_frame.sv:453-454`: the flop `reg_mbclk` takes the polarity bit while the master does not run; `rtl/m_vlsit_i2s_frame.sv:982` puts it on the output |
+| Evidence | The model prints the outputs {bclk,oe,ws,oe,sdo,oe} = 100000 of the stopped unit |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: the output enable is low, so the pad does not drive the level |
+| Proposed action | Update document: state the level at ENUM_ST_OFF. The present behavior has no extra clock edge at the start of the next run |
+| Conclusion | The RTL follows ASM-018; the state table was not exact for the inverted polarity. |
+| Engineer Confirmation | Update document |
+| Engineer | IP owner (answer in the chat) |
+| Date | 2026-12-29 |
+| Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-29: state ENUM_ST_OFF of section 10.1 and ASM-030. The RTL is not changed |
 | Status | Closed |
 
 ## 4. Closing rules
