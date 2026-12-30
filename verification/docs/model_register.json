@@ -274,7 +274,7 @@
       "model": "MDL-04",
       "test": "TEST-055, checks P55-7",
       "seed": "1",
-      "first_difference": "I2S, 3.3 V, start phase 6.5 ns to the master clock, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log",
+      "first_difference": "I2S, 3.3 V, start phase 6.5 ns to the master clock, work/logs/dt1/T055.log",
       "rtl_behaviour": "A slave unit whose frame sync arrives more than one master clock cycle after the bit clock edge starts its first frame one bit clock late. All words are wrong in both directions and the sync error cause is set",
       "model_behaviour": "The codec as clock master changes WCLK up to 15 ns (3.3 V) or 50 ns (1.1 V) after the falling edge of BCLK and expects the frame at that place",
       "spec_reference": "Section 17.1.2 and REF-006 Table 1: frame sync delay up to 0.8 of the bit clock period, set-up at least 0.2. ASM-014 (author's choice, not confirmed): one master clock cycle of skew",
@@ -308,14 +308,14 @@
         "reason": "Approved as recommended in section 8.18 of rtl_ip_report.md"
       },
       "bug": "BUG-014",
-      "closure": "RTL corrected in commit c4a2786. P55-7 of TEST-055 and TEST-059 fail before and pass after: C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log"
+      "closure": "RTL corrected in commit c4a2786. P55-7 of TEST-055 and TEST-059 fail before and pass after: work/logs/p9old/full_N_s1.log, work/logs/p9full/full_P_s1.log, work/logs/p9n/full_N_s1.log"
     },
     {
       "id": "DIS-002",
       "model": "MDL-04",
       "test": "TEST-053, check P53-5",
       "seed": "1",
-      "first_difference": "Left-justified, preset 2: the first word of a frame arrives in the right channel of the part, C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T053.log",
+      "first_difference": "Left-justified, preset 2: the first word of a frame arrives in the right channel of the part, work/logs/dt1/T053.log",
       "rtl_behaviour": "Preset 2 starts a frame with the frame sync low, as REQ-FUNC-005 says, so slot 0 is sent while the frame sync is low",
       "model_behaviour": "TLV320AIC3104 and PCM5102A take the left channel of the left-justified format while the frame sync is high",
       "spec_reference": "REQ-FUNC-005, REF-007 section 28.5.2; ASM-009: the exact shape of the preset is still to be confirmed (DEP-001)",

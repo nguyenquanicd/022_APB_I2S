@@ -68,7 +68,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Probe; TEST-024 |
 | Testcase | TEST-024, version 1.0, default build |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/run_b3_I_s1.log:97` |
+| Log | `work/logs/run_b3_I_s1.log:97` |
 | Reproduction | Master with `auto` = 1; let the transmit FIFO run empty once, then refill it |
 | Symptom | 5 of 8 frame starts were off the 128-cycle frame grid |
 | Expected | Restart at a frame boundary (REQ-FUNC-014, REQ-FUNC-015) |
@@ -97,7 +97,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Probe; TEST-026 |
 | Testcase | TEST-026, version 1.0, default build |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/run_b3_J_s1.log:97` |
+| Log | `work/logs/run_b3_J_s1.log:97` |
 | Reproduction | Set `tri` = 1 and watch the output enable while the unit waits or is in the error state |
 | Symptom | The output enable was high in 1000 of 1000 cycles without a frame |
 | Expected | The line is released when the unit does not own it (REQ-FUNC-020) |
@@ -126,7 +126,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Probe; TEST-027 |
 | Testcase | TEST-027, version 1.0, default build |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/run_b3_J_s1.log:105` |
+| Log | `work/logs/run_b3_J_s1.log:105` |
 | Reproduction | 32 slots, FIFO depth 16, on-demand mode; fill the FIFO |
 | Symptom | No frame starts although the FIFO is full; with 16 slots the frame starts |
 | Expected | A frame starts, or the limit is documented |
@@ -155,7 +155,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Source search; TEST-036 |
 | Testcase | TEST-036, 18 parameter sets |
 | Seed | not applicable |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p2/illegal.txt` |
+| Log | `work/logs/p2/illegal.txt` |
 | Reproduction | Elaborate the top module with an illegal parameter set |
 | Symptom | Version 1.0 accepts all 12 illegal sets |
 | Expected | Illegal parameters are rejected (REQ-PARAM-001) |
@@ -271,7 +271,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Probe; TEST-025 |
 | Testcase | TEST-025, version 1.0, default build |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/run_b3_I_s1.log:149` |
+| Log | `work/logs/run_b3_I_s1.log:149` |
 | Reproduction | `auto` = 1; underrun or overrun in the middle of a frame |
 | Symptom | Transmit: all 10 later samples in the wrong channel. Receive: 7 of 23 words in the wrong slot position |
 | Expected | The slot order is kept (INV-001, REQ-FUNC-012) |
@@ -329,7 +329,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | TEST-040 |
 | Testcase | TEST-040, RTL of commit `91dfab2`, default build |
 | Seed | 1, 2, 3 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/grpM/run_before2_s1.log:103` |
+| Log | `work/logs/grpM/run_before2_s1.log:103` |
 | Reproduction | `verificationbuild.sh` with `--group=M` and `--rtl=` and the folder with the RTL of commit `91dfab2`; disable a running unit, enable it with B, disable it and enable it with C before its frame ends |
 | Symptom | The unit runs with B (frame period 256 instead of 128 master clocks). With a fast APB clock the disable can be missed, and even one new configuration is not used |
 | Expected | Every enable latches the configuration (REQ-FUNC-002) |
@@ -343,7 +343,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-24 |
-| Resolution | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| Resolution | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `work/logs/p3full/full_M_s1.log`; complete regression passed |
 | Status | Closed |
 
 ### BUG-011 A frame sync is sent without its frame
@@ -358,7 +358,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Probe; TEST-045 |
 | Testcase | TEST-045, RTL of commit `91dfab2`, default build |
 | Seed | 1, 2, 3 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/grpM/run_before2_s1.log:176` |
+| Log | `work/logs/grpM/run_before2_s1.log:176` |
 | Reproduction | Master with an early format (0, 1, 3, 5); disable it during the last bit of a frame |
 | Symptom | 2 frame syncs but 34 bit clocks: the second frame is missing |
 | Expected | A frame follows every frame sync (REQ-FUNC-027 as extended) |
@@ -372,7 +372,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-24 |
-| Resolution | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| Resolution | Corrected in commit `41097ad`. Fails before: `logs/grpM/run_before2_s1.log`; passes after: `work/logs/p3full/full_M_s1.log`; complete regression passed |
 | Status | Closed |
 
 ### BUG-012 One frame sync too many after an overrun at the frame boundary
@@ -387,7 +387,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | TEST-045, observation without a check |
 | Testcase | TEST-046, default build |
 | Seed | 1, 2, 3 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3/run_before3_s1.log:115` |
+| Log | `work/logs/p3/run_before3_s1.log:115` |
 | Reproduction | Master with `auto` = 0, any format; let the transmit FIFO run empty or do not read the receive FIFO |
 | Symptom | The unit leaves the frame at once: the last frame is cut in 144 of 144 measured cases. At a frame boundary the next frame sync has already started (18 frame syncs for depth 16) |
 | Expected | Every frame sync that the master starts has a complete frame; the unit then waits for the flush. The 18th frame sync is legal when its frame is complete |
@@ -401,7 +401,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-25 |
-| Resolution | Corrected in commit `a4a365f`. Fails before: `logs/p3/run_before3_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p3full/full_M_s1.log`; complete regression passed |
+| Resolution | Corrected in commit `a4a365f`. Fails before: `logs/p3/run_before3_s1.log`; passes after: `work/logs/p3full/full_M_s1.log`; complete regression passed |
 | Status | Closed |
 
 ### BUG-013 False start of a frame when a unit is enabled
@@ -416,12 +416,12 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | TEST-033 after TEST-049 was added; probe judged by the serial device model `i2s_dev` |
 | Testcase | TEST-050, TEST-051 and TEST-033 with the four pin levels, default build. First seen with a probe in place of TEST-033. The first loopback probe gave the same result on version 1.1 (`0755517`) |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/bug13/cur.log:496` |
-| Reproduction | (a) Slave receiver, format 4, external master already running: set the enable bit while the frame sync is high. (b) `i_bclk_rx` and `i_ws_rx` high, shared clock or loopback: enable the receiver, then the transmitter. Script `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/scripts/q13b.sh` |
+| Log | `work/logs/bug13/cur.log:496` |
+| Reproduction | (a) Slave receiver, format 4, external master already running: set the enable bit while the frame sync is high. (b) `i_bclk_rx` and `i_ws_rx` high, shared clock or loopback: enable the receiver, then the transmitter. Script `work/scripts/q13b.sh` |
 | Symptom | (a) At 13 of 24 enable positions the words are not aligned to the frame in format 4, at 1 of 24 in formats 3 and 5, at none in formats 1 and 2. (b) All compared words are wrong in 58 of 400 cases; 8 of them are the known BUG-009 |
 | Expected | A slave waits in ARM for the active edge of the frame sync (state table of the frame engine, ENUM_ST_ARM; REQ-FUNC-019 for the shared clock). A level is not an edge |
 | Root-cause analysis | Two causes. **A**, `rtl/m_vlsit_i2s_frame.sv:801`: `reg_ws_lvl_d` samples the frame sync level also in OFF, with the source and the active level of the old configuration. The configuration load changes both, and `w_ws_edge` (`:499`) reads the change as an edge in the first cycle of ARM. **B**, `:478` and `:986`: when a master leaves OFF, its delayed frame sync still holds the 0 of the OFF state. For an active-low format a unit on the shared clock reads this as the active level |
-| Evidence | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/bug13/cur.log` and `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/bug13/fix.log`: with a trial correction of A and B 0 of 240 slave starts and 0 of 400 shared-clock cases are wrong. With A alone 6 of 120 shared-clock cases stay wrong. With the final tests: default build, seed 1: the old RTL fails 123 of 612 checks of group N (TEST-050, TEST-051) and 59 of 311 checks of group L (all in TEST-033); the corrected RTL fails none |
+| Evidence | `work/logs/bug13/cur.log` and `work/logs/bug13/fix.log`: with a trial correction of A and B 0 of 240 slave starts and 0 of 400 shared-clock cases are wrong. With A alone 6 of 120 shared-clock cases stay wrong. With the final tests: default build, seed 1: the old RTL fails 123 of 612 checks of group N (TEST-050, TEST-051) and 59 of 311 checks of group L (all in TEST-033); the corrected RTL fails none |
 | Classification | RTL defect |
 | Confidence | FACT |
 | Severity | High: a receiver that is enabled while the bus is running can deliver wrong samples in format 4, and loopback fails when the receive pins are high |
@@ -430,7 +430,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-26 |
-| Resolution | Corrected in commit `7edbe6c` (RTL hashes in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/rtl.sha256`). Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7d3/oldd2_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/old_L_s1.log`; passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7full/full_N_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p7l33/full_L_s1.log`; complete regression passed |
+| Resolution | Corrected in commit `7edbe6c` (RTL hashes in `work/logs/p7full/rtl.sha256`). Fails before: `work/logs/p7d3/oldd2_N_s1.log`, `work/logs/p7l33/old_L_s1.log`; passes after: `work/logs/p7full/full_N_s1.log`, `work/logs/p7l33/full_L_s1.log`; complete regression passed |
 | Status | Closed |
 
 ### BUG-014 A slave starts one bit late when the frame sync comes after the bit clock
@@ -445,12 +445,12 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | TEST-055 with the model of the codec TLV320AIC3104 (written from the TI datasheet) as clock master |
 | Testcase | TEST-055, checks P55-7, default build |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log:103` |
+| Log | `work/logs/dt1/T055.log:103` |
 | Reproduction | `verificationbuild.sh p --group=P -GLINES=1 -GDEPTH=16`; `Vtb_i2s +TEST=T055 +SEED=1 +N=40 +AFIFO_MSYNC_SEED=1 +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=1`. Master clock 100 MHz, bit clock period 200 ns, frame sync 15 ns (3.3 V) or 50 ns (1.1 V) after the falling edge of the bit clock |
 | Symptom | With 15 ns 4 of 10 starts are wrong, with 50 ns 10 of 10. All words are shifted by one bit in both directions, the sync error cause is set, and the unit does not recover while it runs |
 | Expected | Section 17.1.2 of the specification and Table 1 of the Philips I2S specification allow a delay of up to 0.8 of the bit clock period and ask for a set-up time of at least 0.2 before the sample edge; with a clock of equal halves the frame sync may therefore change up to 0.3 of the period after the launch edge, here 60 ns. ASM-014, which was never confirmed, allowed one master clock cycle (10 ns). The specification contradicted itself |
 | Root-cause analysis | `rtl/m_vlsit_i2s_frame.sv:547`: `w_start_s` accepts the frame sync edge only in the cycle of the launch tick or in the next one (`reg_tick_l_d`). A later edge sets `reg_ws_pend` (`:907` and `:908`), and the unit starts at the next launch tick, one bit clock too late |
-| Evidence | Before: 14 of 137 checks of TEST-055 fail, all in P55-7. With a trial correction on a copy outside the repository: all 329 checks of TEST-053 to TEST-058 pass, log `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt_b14/T055.log`. The file was not changed by plan version 6, and version 1.1 behaves the same. Earlier tests did not see it, because their serial model changes the bit clock and the frame sync at the same time |
+| Evidence | Before: 14 of 137 checks of TEST-055 fail, all in P55-7. With a trial correction on a copy outside the repository: all 329 checks of TEST-053 to TEST-058 pass, log `work/logs/dt_b14/T055.log`. The file was not changed by plan version 6, and version 1.1 behaves the same. Earlier tests did not see it, because their serial model changes the bit clock and the frame sync at the same time |
 | Classification | RTL defect |
 | Confidence | FACT |
 | Severity | High: the slave mode does not work reliably with a common codec when the master clock is fast. It is hidden when one master clock period is longer than the frame sync delay, for example at 24.576 MHz with 15 ns |
@@ -459,7 +459,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-27 |
-| Resolution | Corrected in commit `c4a2786`. Fails before: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T055.log` (P55-7, 14 checks), `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9full/full_P_s1.log`, `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log` (TEST-059 in it). The complete regression had 4 failed checks, all N51-6 of BUG-015, which is older than this change; after the decision on BUG-015 it has none. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
+| Resolution | Corrected in commit `c4a2786`. Fails before: `work/logs/dt1/T055.log` (P55-7, 14 checks), `work/logs/p9old/full_N_s1.log` (TEST-059, 79 of 144 checks). Passes after: `work/logs/p9full/full_P_s1.log`, `work/logs/p9n/full_N_s1.log` (TEST-059 in it). The complete regression had 4 failed checks, all N51-6 of BUG-015, which is older than this change; after the decision on BUG-015 it has none. Section 7.1, ASM-014 and ASM-026 of the specification state the accepted delay |
 | Status | Closed |
 
 ### BUG-015 A global soft reset can cause one frame sync error between two units on a shared clock
@@ -474,12 +474,12 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | TEST-051 in the regression of plan version 8, with the metastability model of the synchronizers |
 | Testcase | TEST-051, check N51-6, default build |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p9n/full_N_s1.log:92` |
+| Log | `work/logs/p9n/full_N_s1.log:92` |
 | Reproduction | `verificationbuild.sh n --group=N`; `Vtb_i2s +TEST=T051 +SEED=1 +N=10 +AFIFO_MSYNC_SEED=1 +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=1`. Both units run on the clock of the transmitter, divider 1; the global soft reset is written while they run |
 | Symptom | At 1 of 40 places in one of 12 settings the sync error cause of the receiver is set after the reset. The receiver goes back to ARM and starts correctly with the next frame. 3 of 6 seeds show it |
 | Expected | REQ-FUNC-025: the global soft reset resets the state, the FIFO and the status flags and keeps the configuration. The specification does not say that both units leave the reset in the same cycle, or that a frame sync error can follow |
 | Root-cause analysis | `rtl/m_vlsit_i2s_cfgsync.sv:346`: each unit has its own synchronizer `u_event_req` for the reset request, so the event can reach the units one master clock cycle apart. When the slave is reset first and the clock master, still running, starts a frame sync in that cycle, the slave starts with this frame. The clock master is reset one cycle later and starts a new frame, so the frame of the slave is cut |
-| Evidence | Trace of seed 1: reset of the slave at 5,973,615 ns, reset of the clock master at 5,973,625 ns, start of the slave at 5,973,635 ns, start of the clock master at 5,973,645 ns, unexpected frame sync at 5,973,675 ns, missing frame sync at 5,973,965 ns, correct start at 5,973,995 ns; `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/m53p/srst_new_p_1.txt`. The RTL before plan version 8 gives the same trace and the same results for seeds 1 to 6 (`C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/m53p/srst_old_p_1.txt`). Without the metastability model it was not seen |
+| Evidence | Trace of seed 1: reset of the slave at 5,973,615 ns, reset of the clock master at 5,973,625 ns, start of the slave at 5,973,635 ns, start of the clock master at 5,973,645 ns, unexpected frame sync at 5,973,675 ns, missing frame sync at 5,973,965 ns, correct start at 5,973,995 ns; `work/logs/m53p/srst_new_p_1.txt`. The RTL before plan version 8 gives the same trace and the same results for seeds 1 to 6 (`work/logs/m53p/srst_old_p_1.txt`). Without the metastability model it was not seen |
 | Classification | Specification ambiguity |
 | Confidence | FACT |
 | Severity | Low: it needs a global soft reset while both units run on a shared clock and one exact cycle, and the unit recovers by itself after one frame. The receive FIFO may hold the words of the cut frame (not measured) |
@@ -488,7 +488,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Update document |
 | Engineer | IP owner (approval in the chat) |
 | Date | 2026-12-28 |
-| Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: ASM-028, step S14, ERR-004, REQ-FUNC-025, the software reset text of section 7 and the row of TEST-051. N51-6 of TEST-051 now accepts the sync cause only when the reset reached the slave in an earlier cycle than the clock master, and then no second one; new check N51-9 runs the sequence of step S14 and accepts none. Group N in all 10 builds: 0 failed (`C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/p10n.txt`); the injected bugs M52, M53, M54, M61 and M62 are still caught |
+| Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-28: ASM-028, step S14, ERR-004, REQ-FUNC-025, the software reset text of section 7 and the row of TEST-051. N51-6 of TEST-051 now accepts the sync cause only when the reset reached the slave in an earlier cycle than the clock master, and then no second one; new check N51-9 runs the sequence of step S14 and accepts none. Group N in all 10 builds: 0 failed (`work/logs/p10n.txt`); the injected bugs M52, M53, M54, M61 and M62 are still caught |
 | Status | Closed |
 
 ### BUG-016 Preset 2 exchanges the channels with left-justified parts that have left while the frame sync is high
@@ -503,7 +503,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | TEST-053 with the model of the codec TLV320AIC3104 |
 | Testcase | TEST-053, check P53-5, default build |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/dt1/T053.log:90` (the check describes the exchanged order, so the test passes) |
+| Log | `work/logs/dt1/T053.log:90` (the check describes the exchanged order, so the test passes) |
 | Reproduction | `verificationbuild.sh p --group=P`; `Vtb_i2s +TEST=T053 +SEED=1`. Preset 2, two slots of 32 bits, 16-bit words, the IP is the clock master |
 | Symptom | The first word of a frame arrives in the right channel of the codec, the second in the left channel. No bit is wrong |
 | Expected | REQ-FUNC-005: the preset is the I2S preset without the early frame sync, so the frame sync is low for slot 0. The parts TLV320AIC3104 and PCM5102A have the left channel while it is high. The specification did not state the channel order (ASM-009, DEP-001) |
@@ -532,7 +532,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Comparison with the independent model of the registers and the FIFO level (MDL-08, plan version 9) |
 | Testcase | TEST-RND, default build |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/t9b/full_H_s1.log:95` |
+| Log | `work/logs/t9b/full_H_s1.log:95` |
 | Reproduction | `verificationbuild.sh h --group=H`; `Vtb_i2s +TEST=ALL +SEED=1 +N=10`, with the independent model MDL-08 connected |
 | Symptom | The receive level is 1 while the model still expects 0. The word itself is right |
 | Expected | Section 5.1, OP-004 and WF-004: a word is pushed at the end of each enabled slot. REQ-FUNC-009 only says that later bits are ignored |
@@ -561,7 +561,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Comparison with the independent model of the registers and the FIFO level (MDL-08, plan version 9) |
 | Testcase | TEST-RND, default build |
 | Seed | 1 |
-| Log | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/logs/t9b/full_H_s1.log:90` |
+| Log | `work/logs/t9b/full_H_s1.log:90` |
 | Reproduction | `verificationbuild.sh h --group=H`; `Vtb_i2s +TEST=ALL +SEED=1 +N=10`, with the independent model MDL-08 connected |
 | Symptom | `o_bclk_tx` or `o_bclk_rx` is 1 after the unit has stopped with `bpol` = 1. The output enable is 0 |
 | Expected | Section 10.1, state ENUM_ST_OFF: bit clock and frame sync low. ASM-018: the bit clock idles at the launch level. The two places do not agree |

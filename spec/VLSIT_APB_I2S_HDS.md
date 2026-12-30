@@ -181,7 +181,7 @@ Every row uses the product class chosen by the user on 2026-11-20 (audio SoC wit
 7. Resolve conflicts through an explicit product decision; do not guess or weaken a requirement.
 8. REF-006 defines only the Philips I2S frame. The other presets (left-justified, PCM short and long, TDM) are defined by this specification from REF-007 and REF-008 and are listed as open items in DEP-001.
 
-**Naming rule:** the default naming rule of `vlsit-rtl-generator`, VLSIT_RTL_Design_Rule.md v2, section 2, path `C:\Users\PC\.claude\skills\vlsit-asic-ip-microspec\reference\templates\VLSIT_RTL_Design_Rule.md`, version v2 (rule R-026, chosen by the user on 2026-11-20).
+**Naming rule:** the default naming rule of `vlsit-rtl-generator`, VLSIT_RTL_Design_Rule.md v2, section 2, path `tools/.claude/skills/vlsit-asic-ip-microspec/reference/templates/VLSIT_RTL_Design_Rule.md`, version v2 (rule R-026, chosen by the user on 2026-11-20).
 
 ### 2.3 Compliance declaration
 

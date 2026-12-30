@@ -16,7 +16,7 @@ Decision page for a quick reading: sections 8.3 (strategy), 8.7 (registers), 8.9
 | Top module | `m_vlsit_apb_i2s_top` |
 | Specification | `spec/VLSIT_APB_I2S_HDS.md` v0.1; register workbook `spec/I2S_CSR.xlsx` and `spec/I2S_CSR.json` |
 | Requirement source | User request of 2026-12-23 ("Plan all of it") for BUG-001 to BUG-007 and features F-01 to F-09 of `review/I2S_spec_rtl_review_and_feature_gap.md`; BUG-008 was found while this plan was prepared |
-| Task-start snapshot | `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/data/snapshot_v1_0` (repository commit efd0ff2) |
+| Task-start snapshot | `work/data/snapshot_v1_0` (repository commit efd0ff2) |
 | Tools available | Verilator 5.054 (simulation and lint); no CDC, synthesis or timing tool was used |
 | Analysis limits | Text-level scan: compiler directives and generate blocks are not elaborated. The library modules of `000_Common`, `001_AsyncGrayFIFO` and `010_Async4PhaseHandshake` were not reviewed |
 | Pre-existing working-tree changes | None in `rtl/`, `spec/` and `verification/` |
@@ -1539,7 +1539,7 @@ Other files: `spec/I2S_CSR.xlsx`, `spec/I2S_CSR.json`, `spec/VLSIT_APB_I2S_HDS.m
 | Specification | `vlsit_spec_tool.py check` | 4 findings, all present in version 1.0: a Mermaid diagram, the tie cells of the version fields, sections 13.1 and 13.2 | - |
 | CDC, RDC, synthesis, timing | - | NOT RUN (no tool provided) | - |
 
-The logs are in `C:/AIUsage/sessions/2026-12-23_i2s-feature-review/`. All results belong to the delivered RTL, except the row of version 1.0 and the comparisons of plan versions 1 and 2; its hashes are in `logs/p3full/rtl.sha256`. After these runs two comments of `m_vlsit_i2s_frame.sv` were wrapped at 100 characters (rule CMT-05); the code is identical line by line, groups M and J pass again on 3 seeds, and the delivered hashes are in `logs/p3full/rtl_final.sha256`.
+The logs are in `work/`. All results belong to the delivered RTL, except the row of version 1.0 and the comparisons of plan versions 1 and 2; its hashes are in `logs/p3full/rtl.sha256`. After these runs two comments of `m_vlsit_i2s_frame.sv` were wrapped at 100 characters (rule CMT-05); the code is identical line by line, groups M and J pass again on 3 seeds, and the delivered hashes are in `logs/p3full/rtl_final.sha256`.
 
 Test matrix, checks failed / checks run:
 

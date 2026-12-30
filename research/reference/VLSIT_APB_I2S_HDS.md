@@ -152,7 +152,7 @@ Every row uses the product class chosen by the user on 2026-11-20 (audio SoC wit
 7. Resolve conflicts through an explicit product decision; do not guess or weaken a requirement.
 8. Where REF-001 conflicts with items 3 to 5, the specification follows items 3 to 5 and records the deviation in section 20 (for example DEC-001, DEC-002, DEC-003).
 
-**Naming rule:** the default naming rule of `vlsit-rtl-generator`, VLSIT_RTL_Design_Rule.md v2, section 2, path `C:\Users\PC\.claude\skills\vlsit-asic-ip-microspec\reference\templates\VLSIT_RTL_Design_Rule.md`, version v2 (rule R-026, chosen by the user on 2026-11-20). Original databook names are kept only in the name map of section 6.2 (the last column of the port tables).
+**Naming rule:** the default naming rule of `vlsit-rtl-generator`, VLSIT_RTL_Design_Rule.md v2, section 2, path `tools/.claude/skills/vlsit-asic-ip-microspec/reference/templates/VLSIT_RTL_Design_Rule.md`, version v2 (rule R-026, chosen by the user on 2026-11-20). Original databook names are kept only in the name map of section 6.2 (the last column of the port tables).
 
 ### 2.3 Compliance declaration
 
