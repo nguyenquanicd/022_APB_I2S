@@ -1,0 +1,153 @@
+{
+ "design": "m_vlsit_apb_i2s_top",
+ "date": "2026-12-30",
+ "counts": {
+  "domains": 2,
+  "clocks": 2,
+  "crossings": 25,
+  "pulse": 3,
+  "level": 22,
+  "mechanisms": 6,
+  "claimed": 0,
+  "violations": 0,
+  "active": 0,
+  "waived": 0,
+  "groups": 3
+ },
+ "verdicts": {
+  "fix RTL": 0,
+  "fix SDC": 1,
+  "waive": 2,
+  "not CDC": 0
+ },
+ "mechanisms": [
+  {
+   "name": "sync_2ff",
+   "figure": "svg/01_2ff_synchroniser.svg",
+   "crossings": [
+    "X-07",
+    "X-08",
+    "X-12",
+    "X-13",
+    "X-15",
+    "X-16",
+    "X-17",
+    "X-18",
+    "X-19",
+    "X-22",
+    "X-23",
+    "X-24"
+   ]
+  },
+  {
+   "name": "pulse_toggle",
+   "figure": "svg/02_pulse_toggle.svg",
+   "crossings": [
+    "X-10",
+    "X-20",
+    "X-21"
+   ]
+  },
+  {
+   "name": "handshake",
+   "figure": "svg/03_handshake.svg",
+   "crossings": [
+    "X-11",
+    "X-14"
+   ]
+  },
+  {
+   "name": "async_fifo",
+   "figure": "svg/04_async_fifo.svg",
+   "crossings": [
+    "X-01",
+    "X-02",
+    "X-03",
+    "X-04",
+    "X-05",
+    "X-06"
+   ]
+  },
+  {
+   "name": "gray_counter",
+   "figure": "svg/05_gray_counter.svg",
+   "crossings": [
+    "X-09"
+   ]
+  },
+  {
+   "name": "mux_datapath",
+   "figure": "svg/06_mux_datapath.svg",
+   "crossings": [
+    "X-25"
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "id": "F-01",
+   "severity": "Medium",
+   "title": "Event crossings always have two synchronizer stages",
+   "root_cause": "Fixed two-stage event synchronizer, REQ-CDC-003 asks for PARA_I2S_SYNC_DEPTH stages",
+   "members": [
+    "X-10",
+    "X-20",
+    "X-21"
+   ],
+   "verdict": "waive",
+   "mechanism": "pulse_toggle",
+   "owner": "IP owner",
+   "risk": "at 600 MHz the first flop of the APB side has less than one period to settle, so the failure rate of these crossings is higher than that of the others at depth 3",
+   "invalidation": "the library data give too low a mean time between failures for two stages at the APB clock of the project",
+   "evidence": "m_vlsit_i2s_cfgsync.sv:348",
+   "traced": true,
+   "engineer_confirmation": "Waive",
+   "engineer": "Nguyen Quan (user, in chat)",
+   "date": "2026-12-30",
+   "resolution": "REQ-CDC-003 now names the two-stage events (BUG-022); the RTL is kept"
+  },
+  {
+   "id": "F-02",
+   "severity": "Low",
+   "title": "The delay limit of the crossings includes the clock latencies",
+   "root_cause": "set_max_delay without -ignore_clock_latency",
+   "members": [
+    "X-01..X-21"
+   ],
+   "verdict": "fix SDC",
+   "mechanism": "async_fifo",
+   "owner": "IP owner",
+   "risk": "",
+   "invalidation": "",
+   "evidence": "i2s_clocks.sdc:38",
+   "traced": true,
+   "engineer_confirmation": "Fix SDC",
+   "engineer": "Nguyen Quan (user, in chat)",
+   "date": "2026-12-30",
+   "resolution": "`-ignore_clock_latency` added to both commands in `sdc/i2s_clocks.sdc` (BUG-023)"
+  },
+  {
+   "id": "F-03",
+   "severity": "Low",
+   "title": "Enable, snapshot, mute and reset requests meet again in the frame engine",
+   "root_cause": "Related signals cross through separate synchronizers",
+   "members": [
+    "X-12",
+    "X-17",
+    "X-18",
+    "X-20"
+   ],
+   "verdict": "waive",
+   "mechanism": "sync_2ff",
+   "owner": "IP owner",
+   "risk": "two related signals arrive one or more master clock cycles apart",
+   "invalidation": "new logic of the master domain uses two of these signals in one decision without waiting for the snapshot",
+   "evidence": "m_vlsit_i2s_cfgsync.sv:197",
+   "traced": true,
+   "engineer_confirmation": "Waive",
+   "engineer": "Nguyen Quan (user, in chat)",
+   "date": "2026-12-30",
+   "resolution": "accepted; the waiver ends if new logic uses two of these signals in one decision without the snapshot"
+  }
+ ]
+}

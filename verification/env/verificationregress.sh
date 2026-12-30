@@ -3,7 +3,7 @@
 #   cdc     : metastability model with seeds 1, 2, 3 and the synthesis branch (logs/cdc/)
 #   matrix  : build configurations of the design parameters (logs/matrix/)
 #   illegal : illegal parameter sets are rejected at elaboration (logs/illegal.txt)
-# The test groups A to P are built and run separately, PAR of them at the same time. logs/summary.txt has one line per run;
+# The test groups A to Q are built and run separately, PAR of them at the same time. logs/summary.txt has one line per run;
 # the exit code is 0 only when every run passed. An assertion that a group does not reach is counted in the log of that
 # group as "never exercised"; another group may reach it. The builds stay in build/ (see the target clean).
 # Environment: see verificationbuild.sh; N = iterations of the random test (default 20); GRPS = test groups (default all);
@@ -21,7 +21,7 @@ if [ "$1" = "--job" ]; then   # --job DIR NAME GROUP SEEDS args...   one build a
     [ "$nm" = "full_syn" ] && MS=""
     "$OUT/build/${nm}_$g/Vtb_i2s" +TEST=ALL +SEED=$s +N=$N $MS > "$L" 2>&1
     v=FAILED
-    grep -q "failed checks: 0," "$L" && ! grep -qE "ASSERT FAIL|CHECK FAIL|^TIMEOUT" "$L" && v=PASSED
+    grep -q "failed checks: 0," "$L" && ! grep -qE "ASSERT FAIL|CHECK FAIL|MODEL FAIL|^TIMEOUT" "$L" && v=PASSED
     echo "$nm group $g seed $s : $v | $(grep -E '^checks:' "$L" | tail -1)" >> "$SUM"
   done
   exit 0
@@ -32,7 +32,7 @@ LIST="$OUT/logs/jobs.txt"
 : > "$LIST"
 cfg() {   # dir name seeds args...
   d=$1; nm=$2; sd=$3; shift 3
-  for g in ${GRPS:-A B C D E F G H I J K L M N O P}; do echo "$d $nm $g $sd $*" >> "$LIST"; done
+  for g in ${GRPS:-A B C D E F G H I J K L M N O P Q}; do echo "$d $nm $g $sd $*" >> "$LIST"; done
 }
 cfg cdc full 1,2,3
 cfg cdc full_syn 1 --syn

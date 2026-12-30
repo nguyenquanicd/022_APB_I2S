@@ -1303,6 +1303,8 @@ task automatic run_all(input string sel, input int wf);
 `endif
 `ifdef GRP_O
     if (all || sel == "T052") t_fifo_distance();
+    if (all || sel == "T063") t_stop_empty();
+    if (all || sel == "T064") t_one_reset();
 `endif
 `ifdef GRP_P
     if (all || sel == "T053") t_dev_codec_slave();
@@ -1311,6 +1313,11 @@ task automatic run_all(input string sel, input int wf);
     if (all || sel == "T056") t_dev_dac();
     if (all || sel == "T057") t_dev_mics();
     if (all || sel == "T058") t_dev_adi();
+`endif
+`ifdef GRP_Q
+    if (all || sel == "T060") t_dma_both();
+    if (all || sel == "T061") t_reg_random();
+    if (all || sel == "T062") t_err_random();
 `endif
   end
 endtask

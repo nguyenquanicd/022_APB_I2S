@@ -17,16 +17,16 @@ make -f verificationMakefile qual       # known answers for the verification mod
 make -f verificationMakefile wf         # 21 waveform scenarios and the comparison with the figures (waveforms_sim/)
 make -f verificationMakefile cov        # coverage build, three seeds, merged report (logs/coverage_report.md)
 make -f verificationMakefile adi        # convert the I2S controller of Analog Devices for TEST-058 (needs GHDL and the five VHDL files)
-make -f verificationMakefile mutants    # 60 injected-bug copies of the RTL, each with the test group of verificationmutants.txt (logs/mutants.txt)
+make -f verificationMakefile mutants    # 76 injected-bug copies of the RTL, each with the test group of verificationmutants.txt (logs/mutants.txt)
 ```
 
 Without `make`: `sh verificationregress.sh`, `sh verificationillegal.sh`, `sh verificationrun_wf.sh`, `sh verificationrun_mutants.sh`,
-`sh verificationbuild.sh <name> [--group=<A..P>] [--syn] [--cov] [--wave] [--rtl=<folder>] [-GPARAM=v]`. The environment variables `VERILATOR` and `PY` name the tools
+`sh verificationbuild.sh <name> [--group=<A..Q>] [--syn] [--cov] [--wave] [--rtl=<folder>] [-GPARAM=v]`. The environment variables `VERILATOR` and `PY` name the tools
 (default: from PATH) and `I2S_OUT` the output folder (default: `verification/env`). The shell scripts need LF line ends.
 One run of the executable: `$I2S_OUT/build/<name>/Vtb_i2s +TEST=<ALL|T001..|RND|FLOW> +SEED=<n> +N=<random iterations> +AFIFO_MSYNC_SEED=<n>
 +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=<n>`; the last line of a log is `assertion failures: <n>, assertions never exercised: <m>` (a single group does not reach every assertion) and
 the log carries `SIM-BRANCH: synthesis` or `SIM-BRANCH: metastable seed=<n>`. Simulator: Verilator 5.054 (`--binary --timing`).
-The scripts build and run the test groups A to P separately (`--group=<X>`), `PAR` of them at the same time (default 4); `GRPS="A B"` selects groups. A build
+The scripts build and run the test groups A to Q separately (`--group=<X>`), `PAR` of them at the same time (default 4); `GRPS="A B"` selects groups. A build
 with all groups is one C++ file of 23 MB, whose compilation was stopped after 35 minutes. The builds stay in `build/` (about 160 MB each, 19 GB for the target regress) until `make -f verificationMakefile clean`.
 
 ## Files
@@ -38,8 +38,12 @@ with all groups is one C++ file of 23 MB, whose compilation was stopped after 35
 | `legacy_tb/i2s_dev.sv` | serial device model (master or slave, capture or source) with 8 serial assertions |
 | `legacy_tb/i2s_scn.svh`, `legacy_tb/i2s_tests.svh`, `legacy_tb/i2s_feat.svh`, `legacy_tb/i2s_wf.svh` | scenario tasks, TEST-001 to TEST-023, the feature tests TEST-024 to TEST-049, the waveform scenarios |
 | `legacy_tb/i2s_start.svh` | TEST-050, TEST-051 and TEST-059 (group N): start of a unit |
-| `legacy_tb/i2s_fifo.svh` | TEST-052 (group O): FIFO accesses at the smallest APB distance |
+| `legacy_tb/i2s_fifo.svh` | TEST-052, TEST-063 and TEST-064 (group O): FIFO accesses at the smallest APB distance; underrun and overrun while a unit stops; recovery after a reset of one clock domain |
 | `legacy_tb/i2s_devs.svh` | TEST-053 to TEST-058 (group P): the IP with models of real parts |
+| `legacy_tb/i2s_models.svh` | TEST-060 to TEST-062 (group Q): DMA handshake, registers and interrupts, errors with flush and reset |
+| `legacy_tb/i2s_reg_model.sv`, `i2s_dma_model.sv` | independent models MDL-08 and MDL-07, always on in every test; written from the specification without access to the RTL or the testbench |
+| `legacy_tb/i2s_reg_tab.svh` | register table of MDL-08, made from `spec/I2S_CSR.json` by `legacy_tools/reg_tab.py` |
+| `legacy_tb/tb_i2s_model_qual.sv`, `qual_literal.sv`, `qual_cases.svh`, `stream_maker.sv` | qualification of MDL-07 and MDL-08, without the design |
 | `legacy_tb/dev_tlv320aic3104.sv`, `dev_pcm5102a.sv`, `dev_sph0645lm4h.sv` | models of a TI codec, a TI converter and a Knowles microphone, written from the datasheets; not models of the manufacturers |
 | `legacy_tb/tb_dev_qual.sv` | qualification of the three device models with known and wrong patterns |
 | `verificationadi.sh` | checks the hashes of the five `axi_i2s_adi` files and converts them with GHDL; the files are GPL-2.0 or ADI BSD and are not stored in this repository |
@@ -77,13 +81,42 @@ TEST-047 slave with automatic restart, error inside a frame larger than the FIFO
 TEST-048 resets in scan mode and TEST-049 level, DMA request and DMA single right after a transfer (group L);
 TEST-050 slave enabled inside a running frame and TEST-051 start on a shared clock (group N, BUG-013);
 TEST-059 slave start with a frame sync before or after the launch edge of the bit clock (group N, BUG-014);
-TEST-052 FIFO accesses at the smallest APB distance (group O, DEC-035).
+TEST-052 FIFO accesses at the smallest APB distance (group O, DEC-035);
+TEST-063 underrun and overrun in the last frame of a unit that is stopping (group O, BUG-019);
+TEST-064 recovery after a reset of one clock domain, with the sequence of section 7.2 (group O, BUG-024).
+
+Tests for the independent models (group Q): TEST-060 DMA handshake and level; TEST-061 random register accesses and interrupt causes; TEST-062
+errors, flush, soft reset and line change in random order. A decision of MDL-07 or MDL-08 that is wrong prints `MODEL FAIL` and makes the run fail; the table at the end of a log gives the
+right, wrong and "either value accepted" decisions of each check.
 
 Tests with models of real parts (group P): TEST-053 codec TLV320AIC3104 as slave, I2S and left-justified; TEST-054 the same in DSP mode and two codecs on a TDM bus;
 TEST-055 the same as clock master, with a sweep of the bit clock and a late frame sync (BUG-014); TEST-056 converter PCM5102A; TEST-057 two microphones
 SPH0645LM4H-B on one line; TEST-058 I2S controller of Analog Devices as clock master, real RTL of another company. TEST-058 needs `ADI_I2S_V=<file made by verificationadi.sh>`;
 without it the build has no controller and the test is skipped, which is not a pass. To run the suite on version 1.0, add
 `+define+BASE_V10` and `--rtl=<folder of version 1.0>`.
+
+## Seeds, branches and configurations (plan versions 9 and 10, 2026-12-30)
+
+BUG-019 is corrected; the independent models MDL-07 and MDL-08 judge every run.
+
+| Run | Groups A to O | Group P (models of real parts) | Group Q (tests for the independent models) |
+|---|---|---|---|
+| default build, metastability seeds 1, 2, 3 | PASS, 11,560 checks | PASS, 987 checks | PASS, 589 checks |
+| default build, synthesis branch | PASS, 3,654 checks | PASS, 329 checks | PASS, 184 checks |
+| `lines2` | PASS, 4,361 checks | PASS, 329 checks | PASS, 207 checks |
+| `dual` | PASS, 6,250 checks | PASS, 329 checks | PASS, 205 checks |
+| `off` | PASS, 3,202 checks | PASS, 326 checks | PASS, 192 checks |
+| `mic` | PASS, 2,390 checks | no check: receiver without a clock master | PASS, 128 checks |
+| `min` | PASS, 1,303 checks | PASS, 129 checks | PASS, 126 checks |
+| `rxonly` | PASS, 1,767 checks | PASS, 30 checks | PASS, 130 checks |
+| `txonly` | PASS, 1,771 checks | PASS, 24 checks | PASS, 92 checks |
+| `sync3` | PASS, 3,654 checks | PASS, 309 checks | PASS, 194 checks |
+
+Together 204 runs, 44,751 checks, 0 failed, 0 assertion failures, 0 wrong decisions of the models. TEST-036: 18 parameter sets, 0 failed.
+
+TEST-064 (recovery after a reset of one clock domain, BUG-024) was added after this regression and ran apart in all ten builds: 6,687 checks, 0 failed.
+
+Waveforms: [TEST-060](wf_test_060.svg), [TEST-061](wf_test_061.svg), [TEST-062](wf_test_062.svg), [TEST-063](wf_test_063.svg), [TEST-064](wf_test_064.svg). The review of the tests and waveforms by a hardware verification engineer (R-284) is open.
 
 ## Seeds, branches and configurations (plan version 8, 2026-12-28)
 
@@ -232,6 +265,8 @@ deviation of the generated CSR, APB-19), the DMA request returning two cycles af
 
 ## Coverage
 
+Plan versions 9 and 10, 2026-12-30, default build, seeds 1, 2, 3, groups A to Q: design RTL, a point reached in any instance: line 364 / 366 = 99.5 %, toggle 6829 / 7930 = 86.1 %. Line points that no test reaches: `m_vlsit_i2s_dmahs.sv:70` and `m_vlsit_i2s_frame.sv:685`. No target is set. The full table is [coverage_report_v1_1.md](coverage_report_v1_1.md).
+
 Plan version 8, 2026-12-28, default build, seeds 1, 2, 3, groups A to P: design RTL, a point reached in any instance: line 364 / 366 = 99.5%, toggle 6573 / 7930 = 82.9%. Line points that no test reaches: the default branches `m_vlsit_i2s_dmahs.sv:70` and `m_vlsit_i2s_frame.sv:685`. No target is set. The full table is [coverage_report_v1_1.md](coverage_report_v1_1.md). The line counts below for plan versions 6 and 7 (424 points) are too high: the merged files came from two states of `m_vlsit_i2s_regctl.sv` with shifted line numbers, and shifted points were counted twice. All files of this run have one state of the RTL (366 points); the rate stays the same.
 
 Plan versions 6 and 7, 2026-12-27, default build, seeds 1, 2, 3, groups A to P: design RTL, a point reached in any instance: line 422 / 424 = 99.5%, toggle 6575 / 7932 = 82.9%. Line points that no test reaches: the default branches `m_vlsit_i2s_dmahs.sv:70` and `m_vlsit_i2s_frame.sv:687`. No target is set. The full table is [coverage_report_v1_1.md](coverage_report_v1_1.md). A failed check does not lower the coverage: the lines of BUG-014 are reached and fail.
@@ -258,6 +293,11 @@ The largest toggle gaps are the upper bits of wide values that the tests keep sm
 receive slot mask, watermark and level, register address. Code for more than one data line is not in the default build; the builds `lines2` and `dual` check it without coverage.
 
 The functional coverage goals COV-001 to COV-007 of the specification are not measured: the testbench has no cover groups.
+
+## Injected bugs (mutation, plan versions 9 to 11, 2026-12-30)
+
+76 copies of the RTL with one bug each: 75 caught; M08 is not caught, as before (equivalent as long as the DMA controller follows the handshake). M63 to M74 belong to the independent models, M75 undoes the correction of BUG-019 and M76 breaks the recovery after a reset of one clock domain (TEST-064). The models MDL-07 and MDL-08 catch 65 of the first 75 bugs; M68 and M71 are caught by a model only.
+M56 to M59 run a second time in a build with 4 lines and depth 64 (group O). M59 is not seen there, only in the default build.
 
 ## Injected bugs (mutation, plan version 8, 2026-12-28)
 
@@ -311,9 +351,13 @@ Result: 16 of 17 caught, 1 equivalent.
 | F-10 | a master without auto restart leaves its frame at once when an underrun or overrun occurs, so the last frame sync has no complete frame; first seen as one extra frame sync after an overrun at the frame boundary | cause: RTL (BUG-012 of `rtl_ip_report.md`), measured in 144 of 144 cases | corrected on 2026-12-25; TEST-046, M43 to M46 |
 | F-11 | a slave starts one bit clock late when the frame sync of the clock master comes more than one master clock cycle after the bit clock edge; found with the codec model of TEST-055 | cause: RTL, also before plan version 6 (BUG-014) | corrected with plan version 8 (section 9.9 of `rtl_ip_report.md`); TEST-055, TEST-059, M61, M62 |
 | F-12 | after a global soft reset with two units on a shared clock, a slave can report one frame sync error; it is in step again one frame later | cause: RTL, also before plan version 8 (BUG-015): the reset request crosses to each unit in its own synchronizer, so one unit can restart one cycle before the other | closed 2026-12-28: documented as limitation ASM-028 with a software sequence in step S14; N51-6 accepts only this case, N51-9 checks the sequence |
+| F-13 | a slave without auto restart that is stopping sends old FIFO data after an underrun; the receiver stores words after an overrun; found by MDL-08 | cause: RTL (BUG-019) | corrected with plan version 10 (section 9.11 of `rtl_ip_report.md`); TEST-063, M75 |
+| F-14 | the reset of one clock domain alone can set event causes although no event happened | cause: the toggles of the event crossings have two reset domains (BUG-024); the integration must reset both domains or use the sequence | sequence in section 7.2 of the specification; TEST-064, M76 |
 
 ## Not verified
 
-TEST-023 service-latency sweep and performance (PERF) targets; formal proof; CDC and RDC tool runs (only the simulation branches); synthesis and timing;
-gate-level simulation; coverage target (none set); a slave with a bit clock slower than the minimum ratio; I2S formats other than Philips have no standard
+The service-latency sweep of REQ-PERF-001 (the specification calls it TEST-023; the source uses this number for another test); formal proof; commercial CDC and
+RDC tools (reviews with open tools are in `review/`); timing with the project library and after layout; simulation of the netlist with delays, with scan, or of
+other builds than the default (`rtl_ip_report.md` section 9.12 has the runs that were made); the review of tests and waveforms by the engineer
+(`review/r284_2026-12-30/`); coverage target (none set); a slave with a bit clock slower than the minimum ratio; I2S formats other than Philips have no standard
 in the converted collection (only the specification text and the databook-derived rules).

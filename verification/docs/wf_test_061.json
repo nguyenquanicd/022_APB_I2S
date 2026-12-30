@@ -1,0 +1,41 @@
+{
+ "signal": [
+  {
+   "name": "i_apb_psel",
+   "wave": "0..........1..01..01..01..01..01..01..01..01..01..01..01..01..01..01.."
+  },
+  {
+   "name": "i_apb_penable",
+   "wave": "0...........1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1."
+  },
+  {
+   "name": "i_apb_pwrite",
+   "wave": "0..........1..0....1..0....1..0....1..0....1..0....1..0....1..0....1.."
+  },
+  {
+   "name": "o_apb_pslverr",
+   "wave": "0....................................................................."
+  },
+  {
+   "name": "o_irq",
+   "wave": "0.............1......................................................."
+  },
+  {
+   "name": "o_irq_tx",
+   "wave": "0.............1......................................................."
+  },
+  {
+   "name": "o_irq_rx",
+   "wave": "0......................1.............................................."
+  }
+ ],
+ "head": {
+  "text": "TEST-061 interrupt pins with random causes and enables"
+ },
+ "foot": {
+  "text": "Cell = one APB clock cycle. Software sets the enable register, clears and injects a cause, and compares the pins with the masked status register."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

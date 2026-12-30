@@ -5,7 +5,7 @@
 // Plusargs: +TEST=<name|ALL> +SEED=<n> +N=<random iterations> +APB_PS=<apb period in ps>
 //           +WF=<n> (waveform scenario, writes waveforms_sim/<stem>.vcd) +PROTECT=<0|1>
 // The macro BASE_V10 builds the testbench for the RTL of version 1.0 (before/after runs). The macros GRP_A to
-// GRP_P select test groups for small parallel builds; without one of them every group is built.
+// GRP_Q select test groups for small parallel builds; without one of them every group is built.
 `ifndef GRP_SEL
   `define GRP_A
   `define GRP_B
@@ -23,6 +23,7 @@
   `define GRP_N
   `define GRP_O
   `define GRP_P
+  `define GRP_Q
   `define GRP_W
 `endif
 module tb_i2s #(
@@ -146,6 +147,52 @@ module tb_i2s #(
     .protect_en(protect_en), .slverr_en(slverr_en)
   );
 
+`ifndef BASE_V10
+  // ---------------------------------------------------------------- independent models MDL-08 and MDL-07, always on
+  // They see the pins of the IP only. Each wrong decision prints MODEL FAIL and makes the run fail.
+  int   m_tlo, m_thi, m_rlo, m_rhi, m_tcap, m_rcap, m_twm, m_rwm;
+  logic m_ten, m_ren, m_tkn, m_rkn;
+  i2s_reg_model #(
+    .TX_EN(TX_EN), .RX_EN(RX_EN), .TX_LINES(LINES), .RX_LINES(LINES), .DEPTH(DEPTH), .MAX_SLOTS(MAX_SLOTS),
+    .FMT_EXT_EN(FMT_EXT_EN), .PACK_EN(PACK_EN), .MASTER_EN(MASTER_EN), .ONDEM_EN(ONDEM_EN), .TRI_EN(TRI_EN),
+    .HUNG_EN(HUNG_EN), .DMA_EN(DMA_EN), .LINE_EN(LINE_EN), .AUD_EN(AUD_EN), .LPBK_EN(LPBK_EN), .SYNC_DEPTH(SYNC_DEPTH)
+  ) mreg (
+    .i_clk_apb(clk_apb), .i_rst_n_apb(rst_n_apb), .i_clk_mclk(clk_mclk), .i_rst_n_mclk(rst_n_mclk),
+    .i_apb_psel(psel), .i_apb_penable(penable), .i_apb_pwrite(pwrite), .i_apb_paddr(paddr), .i_apb_pwdata(pwdata),
+    .i_apb_pstrb(pstrb), .i_apb_pprot(pprot), .o_apb_pready(pready), .o_apb_pslverr(pslverr), .o_apb_prdata(prdata),
+    .i_protect_en(protect_en), .i_slverr_en(slverr_en),
+    .o_bclk_tx(bclk_tx), .o_bclk_tx_oe(bclk_tx_oe), .i_bclk_tx(ext_on ? ext_bclk : pin_tx_bc),
+    .o_ws_tx(ws_tx), .o_ws_tx_oe(ws_tx_oe), .i_ws_tx(ext_on ? ext_ws : pin_tx_ws),
+    .o_sdo({sdo3, sdo2, sdo1, sdo0}), .o_sdo_oe(sdo_oe),
+    .o_bclk_rx(bclk_rx), .o_bclk_rx_oe(bclk_rx_oe), .i_bclk_rx(ext_on ? ext_bclk : pin_rx_bc),
+    .o_ws_rx(ws_rx), .o_ws_rx_oe(ws_rx_oe), .i_ws_rx(ext_on ? ext_ws : pin_rx_ws),
+    .i_sdi(ext_on ? {3'b000, ext_sd} : dev_rx_sd),
+    .o_int_i2s(irq), .o_int_i2s_tx(irq_tx), .o_int_i2s_rx(irq_rx),
+    .tx_lvl_lo(m_tlo), .tx_lvl_hi(m_thi), .rx_lvl_lo(m_rlo), .rx_lvl_hi(m_rhi), .tx_cap(m_tcap), .rx_cap(m_rcap),
+    .tx_wm(m_twm), .rx_wm(m_rwm), .tx_dma_en(m_ten), .rx_dma_en(m_ren), .tx_lvl_known(m_tkn), .rx_lvl_known(m_rkn)
+  );
+  i2s_dma_model #(.DIR(0), .DMA_EN(DMA_EN), .UNIT_EN(TX_EN)) mdtx (
+    .clk(clk_apb), .rst_n(rst_n_apb), .dma_en(m_ten), .wm(m_twm), .cap(m_tcap), .lvl_lo(m_tlo), .lvl_hi(m_thi),
+    .lvl_known(m_tkn), .req(dma_tx_req), .single(dma_tx_single), .ack(dma_tx_ack)
+  );
+  i2s_dma_model #(.DIR(1), .DMA_EN(DMA_EN), .UNIT_EN(RX_EN)) mdrx (
+    .clk(clk_apb), .rst_n(rst_n_apb), .dma_en(m_ren), .wm(m_rwm), .cap(m_rcap), .lvl_lo(m_rlo), .lvl_hi(m_rhi),
+    .lvl_known(m_rkn), .req(dma_rx_req), .single(dma_rx_single), .ack(dma_rx_ack)
+  );
+`endif
+  // prints the table of the models and gives the number of wrong decisions
+  function automatic int models_report();
+    models_report = 0;
+`ifndef BASE_V10
+    $display("==== independent models (right / wrong / either value accepted)");
+    for (int i = 1; i <= mreg.NCHK; i++) $display("  MODEL %s: ok=%0d bad=%0d open=%0d", mreg.nm[i], mreg.n_ok[i], mreg.n_bad[i], mreg.n_open[i]);
+    for (int i = 1; i <= mdtx.NCHK; i++) $display("  MODEL tx %s: ok=%0d bad=%0d open=%0d", mdtx.nm[i], mdtx.n_ok[i], mdtx.n_bad[i], mdtx.n_open[i]);
+    for (int i = 1; i <= mdrx.NCHK; i++) $display("  MODEL rx %s: ok=%0d bad=%0d open=%0d", mdrx.nm[i], mdrx.n_ok[i], mdrx.n_bad[i], mdrx.n_open[i]);
+    models_report = mreg.total_bad() + mdtx.total_bad() + mdrx.total_bad();
+    $display("independent models: wrong decisions: %0d", models_report);
+`endif
+  endfunction
+
   // ---------------------------------------------------------------- results bookkeeping
   int n_checks = 0, n_fail = 0;
   string cur_test = "";
@@ -266,13 +313,17 @@ module tb_i2s #(
   function automatic [15:0] U(input int u, input [15:0] off);
     return (u == 0 ? TX_BASE : RX_BASE) + off;
   endfunction
+  bit keep_rst = 0;                       // TEST-064: hw_reset() prepares the devices but leaves the reset pins high
   task automatic hw_reset();
     begin
       dtx.run = 0; drx.run = 0;
       wait_m(2);
-      rst_n_apb = 0; rst_n_mclk = 0;
-      wait_apb(6); wait_m(6);
-      @(posedge clk_apb); #1 rst_n_apb = 1; @(posedge clk_mclk); #1 rst_n_mclk = 1;
+      #1;                                  // not at a clock edge: the models take the pins at the edge
+      if (!keep_rst) begin
+        rst_n_apb = 0; rst_n_mclk = 0;
+        wait_apb(6); wait_m(6);
+        @(posedge clk_apb); #1 rst_n_apb = 1; @(posedge clk_mclk); #1 rst_n_mclk = 1;
+      end
       wait_apb(8); wait_m(12);
       dtx.reset_tracker(); drx.reset_tracker(); dtx.clear_results(); drx.clear_results();
       rx_follow_tx = 0; tx_follow_rx = 0; dma_tx_ack = 0; dma_rx_ack = 0;
@@ -372,6 +423,9 @@ module tb_i2s #(
 `ifdef GRP_P
   `include "i2s_devs.svh"
 `endif
+`ifdef GRP_Q
+  `include "i2s_models.svh"
+`endif
 
   // ---------------------------------------------------------------- DMA protocol checks (SVA-006)
   int dma_hit [1:6];
@@ -454,7 +508,7 @@ module tb_i2s #(
       $display("  %-92s hits=%0d fails=%0d", sb_nm[i], sb_hit[i], sb_bad[i]);
     end
     for (int i = 1; i <= 6; i++) $display("  %-92s hits=%0d fails=%0d", dma_nm[i], dma_hit[i], dma_bad[i]);
-    fails = a_failed + d_failed;
+    fails = a_failed + d_failed + models_report();
     for (int i = 1; i <= 12; i++) if (sb_bad[i] != 0) fails++;
     for (int i = 1; i <= 6; i++) if (dma_bad[i] != 0) fails++;
     // assertions that this run could not reach are named, not hidden

@@ -1,0 +1,56 @@
+{
+ "signal": [
+  {
+   "name": "o_dma_tx_req",
+   "wave": "0..........................................................................."
+  },
+  {
+   "name": "o_dma_tx_single",
+   "wave": "1..........................................................................."
+  },
+  {
+   "name": "i_dma_tx_ack",
+   "wave": "0..........................................................................."
+  },
+  {
+   "name": "transmit level",
+   "wave": "=...........................................................................",
+   "data": [
+    "13"
+   ]
+  },
+  {
+   "name": "o_dma_rx_req",
+   "wave": "0.........1......0.........................................................."
+  },
+  {
+   "name": "o_dma_rx_single",
+   "wave": "1................0.................1......0...1......0...1....0............."
+  },
+  {
+   "name": "i_dma_rx_ack",
+   "wave": "0...............1.................0......1...0......1...0......1...0........"
+  },
+  {
+   "name": "receive level",
+   "wave": "=........=.....=........................=..........=..........=.............",
+   "data": [
+    "3",
+    "4",
+    "3",
+    "2",
+    "1",
+    "0"
+   ]
+  }
+ ],
+ "head": {
+  "text": "TEST-060 DMA handshake: one burst, then single transfers"
+ },
+ "foot": {
+  "text": "Cell = one APB clock cycle. A request stays high until the acknowledge comes. Each output falls one cycle after the acknowledge rises. The last single falls because the FIFO is empty. It can come again only after the acknowledge has ended. The transmit FIFO is above its watermark here, so only its single output is high."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

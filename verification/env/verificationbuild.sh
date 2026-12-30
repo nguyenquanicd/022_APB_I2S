@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: verificationbuild.sh NAME [--group=<A..P>] [--syn] [--cov] [--wave] [--rtl=<folder>] [verilator args such as -GLINES=2]
+# usage: verificationbuild.sh NAME [--group=<A..Q>] [--syn] [--cov] [--wave] [--rtl=<folder>] [verilator args such as -GLINES=2]
 # Builds tb_i2s with the design files of rtl/filelist.f; the testbench files are never in filelist.f. Run from any folder;
 # the result is $I2S_OUT/build/NAME/Vtb_i2s and the log $I2S_OUT/logs/build_NAME.log.
 #   --group= one test group only. A build with every group is one C++ file of 23 MB, which takes the compiler very long;
@@ -37,7 +37,7 @@ rm -rf "$OUT/build/$NAME"
 cd "$RTL" || exit 1
 "$VERILATOR" --binary --timing --assert -Wno-fatal -Wno-lint -Wno-style -j "${JOBS:-2}" --output-split 4000 \
   --output-split-cfuncs 400 -O1 -MAKEFLAGS "OPT_FAST=${CXXOPT:--O0} OPT_SLOW=-O0 OPT_GLOBAL=-O1" --top-module tb_i2s --Mdir "$OUT/build/$NAME" $EXTRA \
-  -f filelist.f -I"$TB" "$TB/i2s_apb_chk.sv" "$TB/i2s_dev.sv" $TB/dev_*.sv $ADI "$TB/tb_i2s.sv" "$@" \
+  -f filelist.f -I"$TB" "$TB/i2s_apb_chk.sv" "$TB/i2s_dev.sv" "$TB/i2s_reg_model.sv" "$TB/i2s_dma_model.sv" $TB/dev_*.sv $ADI "$TB/tb_i2s.sv" "$@" \
   > "$OUT/logs/build_$NAME.log" 2>&1
 RC=$?
 grep -E "^%Error" "$OUT/logs/build_$NAME.log" | head -20

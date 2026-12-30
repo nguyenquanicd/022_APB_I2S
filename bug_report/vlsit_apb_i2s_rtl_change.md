@@ -40,19 +40,22 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-016 | Preset 2 exchanges the channels with left-justified parts that have left while the frame sync is high | Low | Specification ambiguity | Update document | Update document | Closed |
 | BUG-017 | A received word shorter than its slot is stored earlier than the specification says | Low | Specification ambiguity | Update document | Update document | Closed |
 | BUG-018 | The bit clock output of a stopped clock master with inverted polarity stays high | Low | Specification ambiguity | Update document | Update document | Closed |
+| BUG-019 | Slave that is stopping sends old FIFO data after an underrun | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-020 | A DMA request waits for the acknowledge of a single transfer, which the specification did not say | Low | Specification ambiguity | Update document | Update document | Closed |
+| BUG-021 | The specification did not name the instant at which a receiver with auto restart decides about a frame | Low | Specification ambiguity | Update document | Update document | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 18 |
+| Bugs | 21 |
 | Critical | 1 |
 | High | 4 |
-| Medium | 3 |
-| Low | 10 |
+| Medium | 4 |
+| Low | 12 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 18 |
-| Closed | 18 |
+| Engineer confirmed | 21 |
+| Closed | 21 |
 
 ## 3. Bugs
 
@@ -576,6 +579,93 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer | IP owner (answer in the chat) |
 | Date | 2026-12-29 |
 | Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-29: state ENUM_ST_OFF of section 10.1 and ASM-030. The RTL is not changed |
+| Status | Closed |
+
+### BUG-019 Slave that is stopping sends old FIFO data after an underrun
+
+| Field | Value |
+|---|---|
+| ID | BUG-019 |
+| Title | Slave that is stopping sends old FIFO data after an underrun |
+| Source ID | verification/docs/model_register.json#DIS-005 |
+| Found on | 2026-12-29 |
+| Level | block |
+| Found by | RM-09 of the independent model MDL-08 (plan version 9), full regression |
+| Testcase | TEST-RND, default build, 40 iterations |
+| Seed | 1 |
+| Log | `work/logs/r9/full_H_s1.log:90` |
+| Reproduction | `verificationbuild.sh h --group=H`; `Vtb_i2s +TEST=ALL +SEED=1 +N=40 +AFIFO_MSYNC_SEED=1 +AFIFO_MSYNC_EN=1 +RSTSYNC_MSYNC_SEED=1` |
+| Symptom | Slot 1 of the second frame carries `25bd82`. Software wrote one word only, `15ea4b7d`, and the first frame sent it; the status register reads empty (`00000003`) |
+| Expected | REQ-FUNC-014: a transmit slot that needs a word while the FIFO is empty sends zeros. REQ-FUNC-015 for the receiver: after an overrun with auto restart off, data are discarded until a flush |
+| Root-cause analysis | The underrun `w_und` is high only at the first bit of the slot (`rtl/m_vlsit_i2s_txser.sv:99-103`), so the other bits need the state ERR or the skip flag to be zero. `rtl/m_vlsit_i2s_frame.sv:667` goes to ERR only from ENUM_ST_RUN, and `:765` sets the skip flag only with auto restart or for a master. A slave with auto restart off in ENUM_ST_STOP gets neither: bit 0 is zero, the later bits are the old content of the FIFO memory. The receiver uses the same module: after an overrun in ENUM_ST_STOP it stores later words of the frame again when software has made room (shown by TEST-063, check O63-7) |
+| Evidence | Trace `work/logs/trt_ALL.log`, 235 to 244 us: disable written at 236.607 us in the masked slot 0, state 4 (STOP), data on the line in slot 1. With the proposed change on a copy of the RTL the same run passes (`work/logs/f19/full_H_s1.log`) |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: up to one frame of old samples is sent when a slave transmitter is disabled inside a frame and the FIFO runs empty in that frame; audible as a click. No wrong data while the unit is enabled, with auto restart or as a master |
+| Proposed action | Fix RTL: set the skip flag in ENUM_ST_STOP too, one line in `rtl/m_vlsit_i2s_frame.sv`. TEST-063 fails before and passes after; plan version 10 in `rtl_ip_report.md`, section 8.20 |
+| Conclusion | The zero data of an underrun are missing in one state of the frame engine. A one-line change is recommended |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner (answer in the chat) |
+| Date | 2026-12-29 |
+| Resolution | `rtl/m_vlsit_i2s_frame.sv`, flag `reg_skip` (working tree, commit pending). TEST-063 before the change: `work/logs/t63o`, 11 of 110 checks failed in the default build; after: `work/logs/t63n`, 110 checks, 0 failed. Full regression with the corrected RTL: `work/logs/r11`, 204 runs, 44,751 checks, 0 failed. M75 undoes the change and is caught |
+| Status | Closed |
+
+### BUG-020 A DMA request waits for the acknowledge of a single transfer, which the specification did not say
+
+| Field | Value |
+|---|---|
+| ID | BUG-020 |
+| Title | A DMA request waits for the acknowledge of a single transfer, which the specification did not say |
+| Source ID | verification/docs/model_register.json#DIS-006 |
+| Found on | 2026-12-29 |
+| Level | block |
+| Found by | Comparison with the independent model MDL-07 in the regression of plan versions 9 and 10 |
+| Testcase | TEST-052, builds lines2, dual and mic |
+| Seed | 1 |
+| Log | `work/logs/r10/lines2_O_s1.log:107` |
+| Reproduction | `verificationbuild.sh`, build lines2 (`-GLINES=2 -GDEPTH=8`), `--group=O`, seed 1, with the models of 2026-12-29 |
+| Symptom | `o_dma_rx_req` stays 0 while the DMA is enabled, the level is at the watermark and `i_dma_rx_ack` is still 1 from a single transfer |
+| Expected | Section 10.1, state ENUM_ST_IDLE of `dmahs`: exit when the DMA is enabled and the condition holds. The acknowledge was not named |
+| Root-cause analysis | `rtl/m_vlsit_i2s_dmahs.sv:57`: the state ENUM_ST_IDLE is left only with `!i_dma_ack` |
+| Evidence | The model prints the state, the level, the watermark and the acknowledge. The result is the same with the RTL before BUG-019 (`work/logs/cmp19`) |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: no data is lost; the request follows one cycle after the acknowledge is sampled low |
+| Proposed action | Update document: add the low acknowledge to REQ-FUNC-028, to the state table and to figure 10-2 |
+| Conclusion | The RTL keeps the four-phase handshake: a request under a high acknowledge would be taken as acknowledged at once. |
+| Engineer Confirmation | Update document |
+| Engineer | IP owner (answer in the chat) |
+| Date | 2026-12-30 |
+| Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-30: REQ-FUNC-028, state ENUM_ST_IDLE of `dmahs`, figure 10-2 and ASM-031. The model follows the new text and was qualified again. The RTL is not changed |
+| Status | Closed |
+
+### BUG-021 The specification did not name the instant at which a receiver with auto restart decides about a frame
+
+| Field | Value |
+|---|---|
+| ID | BUG-021 |
+| Title | The specification did not name the instant at which a receiver with auto restart decides about a frame |
+| Source ID | verification/docs/model_register.json#DIS-007 |
+| Found on | 2026-12-29 |
+| Level | block |
+| Found by | Comparison with the independent model MDL-08 in the regression of plan versions 9 and 10 |
+| Testcase | TEST-025, builds lines2 and mic; TEST-010, build dual |
+| Seed | 1 |
+| Log | `work/logs/r10/lines2_I_s1.log:109` |
+| Reproduction | `verificationbuild.sh`, build lines2 (`-GLINES=2 -GDEPTH=8`), `--group=I`, seed 1, with the models of 2026-12-29 |
+| Symptom | A frame is stored that the model expects to be dropped, because a word is read between the launch edge and the first sample edge of the frame |
+| Expected | REQ-FUNC-032: at each frame start. The launch edge and the sample edge of the first bit are both possible readings |
+| Root-cause analysis | `rtl/m_vlsit_i2s_frame.sv`: the room for the frame is checked with `w_first_s`, the first sample edge |
+| Evidence | The model prints both level bounds and the cause. The result is the same with the RTL before BUG-019 (`work/logs/cmp19`) |
+| Classification | Specification ambiguity |
+| Confidence | FACT |
+| Severity | Low: no word is lost or moved to another slot |
+| Proposed action | Update document: name the first sample edge in REQ-FUNC-032 |
+| Conclusion | The later decision is safe, because the first word is stored only after its last data bit. |
+| Engineer Confirmation | Update document |
+| Engineer | IP owner (answer in the chat) |
+| Date | 2026-12-30 |
+| Resolution | `spec/VLSIT_APB_I2S_HDS.md` version 0.2, revision of 2026-12-30: REQ-FUNC-032 and ASM-032. The model follows the new text and was qualified again. The RTL is not changed |
 | Status | Closed |
 
 ## 4. Closing rules

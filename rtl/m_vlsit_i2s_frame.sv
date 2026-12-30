@@ -746,6 +746,8 @@ module m_vlsit_i2s_frame #(
 
   // Mono flops, and the values that hold for one frame: the word count, the mute level and the skip
   // flag. An error or a flush inside a frame skips the rest of it, so later words start a frame.
+  // A slave without auto restart leaves the frame at an error, but not while it stops: it finishes
+  // the frame, so the rest is skipped there too (BUG-019).
   always_ff @(posedge i_clk_mclk, negedge i_rst_n_mclk) begin : p_ff_admit
     if (!i_rst_n_mclk) begin
       reg_rep   <= 1'b0;
@@ -762,7 +764,8 @@ module m_vlsit_i2s_frame #(
         reg_words <= w_words;
         reg_mute  <= i_mute;
       end
-      reg_skip <= w_skip_c | ((reg_auto | w_master) & i_err) | (reg_auto & i_flush_ev);
+      reg_skip <= w_skip_c | (reg_auto & i_flush_ev) |
+                  ((reg_auto | w_master | (reg_fsm_frame_current_state == ENUM_ST_STOP)) & i_err);
     end
   end
 

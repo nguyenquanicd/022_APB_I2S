@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1305" height="487" viewBox="15 -1 1305 487" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="15" y="-1" width="1305" height="487" fill="#FFFFFF"/>
+<rect x="180" y="180" width="270" height="90" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="315" y="232" text-anchor="middle">binary counter A</text>
+<rect x="630" y="180" width="270" height="90" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="765" y="232" text-anchor="middle">gray encode</text>
+<rect x="1050" y="180" width="240" height="90" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1170" y="232" text-anchor="middle">gray decode B</text>
+<text x="49" y="50" text-anchor="start">CDC mechanism: gray_counter</text>
+<text x="49" y="83" text-anchor="start">crossings: X-09</text>
+<text x="49" y="449" text-anchor="start">only one bit changes per step, so a two-flop synchroniser cannot capture a mixed value</text>
+<path d="M 450 225 L 630 225" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="630,225 618,231 618,219" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 900 225 L 1050 225" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1050,225 1038,231 1038,219" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

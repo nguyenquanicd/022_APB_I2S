@@ -76,6 +76,20 @@ MUT = [
     ("M60", "m_vlsit_i2s_regctl.sv", "reg_rx_line_sel <= w_rx_line_sel;", "reg_rx_line_sel <= reg_rx_pop ? w_rx_line_sel : reg_rx_line_sel;", "DEC-035: the line selection follows a write of the line register"),
     ("M61", "m_vlsit_i2s_frame.sv", "(w_ws_edge & (w_src_bclk == reg_bpol))", "(w_ws_edge & w_tick_l)", "BUG-014 E1: a frame sync edge after the launch edge starts the unit"),
     ("M62", "m_vlsit_i2s_frame.sv", "else if (w_ws_edge && (w_src_bclk != reg_bpol))", "else if (1'b0)", "BUG-014 E2: a frame sync edge before the launch edge is held"),
+    ("M63", "m_vlsit_i2s_dmahs.sv", "else if (!i_dma_en)", "else if (!i_dma_en || !i_wm_cond)", "REQ-FUNC-028 request kept until the acknowledge although the level changes"),
+    ("M64", "m_vlsit_i2s_dmahs.sv", "else if (!i_dma_en)", "else if (1'b0)", "REQ-FUNC-028 request falls when the DMA is disabled"),
+    ("M65", "m_vlsit_i2s_dmahs.sv", "ENUM_ST_WAIT: begin\n        if (!i_dma_ack)\n          w_fsm_dmahs_nxt_state = ENUM_ST_IDLE;", "ENUM_ST_WAIT: begin\n        if (!i_dma_ack)\n          w_fsm_dmahs_nxt_state = i_dma_en ? ENUM_ST_REQ : ENUM_ST_IDLE;", "REQ-FUNC-028 no new request without the condition"),
+    ("M66", "m_vlsit_i2s_dmahs.sv", "i_dma_en & i_one_cond & ~i_dma_ack;", "i_dma_en & i_one_cond;", "REQ-FUNC-029 single low while the acknowledge is high"),
+    ("M67", "csr/m_vlsit_csr_i2s.sv", "assign w_i2s_irq_raw_frm_nxt = (i_hw_we_i2s_irq_raw_frm) ?", "assign w_i2s_irq_raw_frm_nxt = (i_hw_we_i2s_irq_raw_frm & ~w_we_i2s_irq_raw) ?", "Section 11.4 hardware set wins over a software clear"),
+    ("M68", "m_vlsit_i2s_irq.sv", "assign w_inj_rise = i_inj & ~reg_inj_d;", "assign w_inj_rise = i_inj;", "REQ-IF-010 injection on the rising edge only"),
+    ("M69", "m_vlsit_i2s_irq.sv", "(i_frm_sel ? i_ev_rx[3] : i_ev_tx[3])", "(i_frm_sel ? i_ev_tx[3] : i_ev_tx[3])", "REQ-FUNC-024 frame-done of the selected unit"),
+    ("M70", "m_vlsit_i2s_irq.sv", "32'h1F8", "32'h178", "REQ-IF-013 frame-done drives the receive output too"),
+    ("M71", "m_vlsit_apb_i2s_top.sv", ".i_i2s_cap_tri                 (LPARA_CAP_TRI[0]),", ".i_i2s_cap_tri                 (1'b0),", "REQ-REG-005 capability bit"),
+    ("M72", "csr/m_vlsit_csr_i2s.sv", "= {8{reg_wstrb[gen_lane]}};", "= {8{1'b1}};", "Section 11.4 byte lanes with i_slverr_en = 0"),
+    ("M73", "m_vlsit_i2s_regctl.sv", "reg_rx_line_req <= w_rx_line_ev |", "reg_rx_line_req <= 1'b0 |", "REQ-FUNC-038 line write empties the receive FIFO"),
+    ("M74", "m_vlsit_apb_i2s_top.sv", ".i_hw_we_i2s_tx_sts_sync       (w_tx_flag_we[0]),", ".i_hw_we_i2s_tx_sts_sync       (w_rx_flag_we[0]),", "REQ-FUNC-022 sync flag of the right unit"),
+    ("M75", "m_vlsit_i2s_frame.sv", "(reg_auto | w_master | (reg_fsm_frame_current_state == ENUM_ST_STOP)) & i_err", "(reg_auto | w_master) & i_err", "REQ-FUNC-014, 015 zeros and no store after an error while the unit stops (BUG-019)"),
+    ("M76", "m_vlsit_i2s_rxfifo.sv", "w_rcnt_nxt     = reg_push_words;", "w_rcnt_nxt     = '0;", "DEC-007 receive level after the global soft reset that follows a reset of the APB domain alone (BUG-024)"),
 ]
 
 
@@ -94,7 +108,7 @@ def make():
     shutil.rmtree(OUT, ignore_errors=True)
     for mid, fname, old, new, req in MUT:
         d = os.path.join(OUT, mid, "rtl")
-        os.makedirs(d)
+        os.makedirs(os.path.dirname(os.path.join(d, fname)))
         shutil.copy(os.path.join(RTL, fname), os.path.join(d, fname))
         p = os.path.join(d, fname)
         s = open(p, encoding="utf-8", newline="").read()

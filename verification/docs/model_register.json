@@ -136,6 +136,60 @@
         "REQ-FUNC-036"
       ],
       "qualification": "verification/env/legacy_tb/tb_dev_qual.sv, run with verificationqual.sh: 24 bits with the MSB at the second rising edge, then released; wrong frame length and clock period reported"
+    },
+    {
+      "id": "MDL-07",
+      "name": "DMA handshake of both directions, 10 checks (DM-01 to DM-10)",
+      "language": "SystemVerilog",
+      "origin": "self-written",
+      "sources": [
+        "verification/env/legacy_tb/i2s_dma_model.sv"
+      ],
+      "derived_from": [
+        "VLSIT_APB_I2S_HDS.md, REQ-FUNC-016 and WF-013 to WF-015"
+      ],
+      "requirements": [
+        "REQ-FUNC-016"
+      ],
+      "qualification": "verification/env/legacy_tb/tb_i2s_model_qual.sv with qual_literal.sv and stream_maker.sv, run with verificationqual.sh: known answers calculated by hand, wrong streams for each check"
+    },
+    {
+      "id": "MDL-08",
+      "name": "APB response, registers, interrupt causes and pins, FIFO level, serial output, clock and frame sync, 18 checks (RM-01 to RM-18)",
+      "language": "SystemVerilog",
+      "origin": "self-written",
+      "sources": [
+        "verification/env/legacy_tb/i2s_reg_model.sv",
+        "verification/env/legacy_tb/i2s_reg_tab.svh"
+      ],
+      "derived_from": [
+        "VLSIT_APB_I2S_HDS.md, sections 6, 7, 10 and 11",
+        "spec/I2S_CSR.json, register table made by reg_tab.py"
+      ],
+      "requirements": [
+        "REQ-IF-004",
+        "REQ-IF-005",
+        "REQ-FUNC-003",
+        "REQ-FUNC-014",
+        "REQ-FUNC-016",
+        "REQ-FUNC-017",
+        "REQ-FUNC-018",
+        "REQ-FUNC-021",
+        "REQ-FUNC-022",
+        "REQ-FUNC-023",
+        "REQ-FUNC-024",
+        "REQ-FUNC-025",
+        "REQ-FUNC-026",
+        "REQ-FUNC-027",
+        "REQ-FUNC-030",
+        "REQ-FUNC-032",
+        "REQ-FUNC-033",
+        "REQ-FUNC-037",
+        "REQ-FUNC-038",
+        "REQ-FUNC-039",
+        "REQ-FUNC-040"
+      ],
+      "qualification": "verification/env/legacy_tb/tb_i2s_model_qual.sv with qual_literal.sv and stream_maker.sv, run with verificationqual.sh: known answers calculated by hand, wrong streams for each check, both ends of 16 time windows, random streams"
     }
   ],
   "links": [
@@ -201,23 +255,27 @@
     },
     {
       "id": "LNK-06",
-      "function": "DMA handshake. GAP: 6 assertions and directed tests, no separate model",
+      "function": "DMA handshake",
       "dut": "dut",
       "peer": "DMA controller tasks of tb_i2s",
       "peer_kind": "bfm",
-      "models": [],
-      "compared": "Order of request, acknowledge and single (DMA-01 to DMA-06)",
-      "sampled_at": "tb_i2s on the DMA pins"
+      "models": [
+        "MDL-07"
+      ],
+      "compared": "Request, single and acknowledge in every APB cycle against the watermark and the level of MDL-08; assertions DMA-01 to DMA-06 in addition",
+      "sampled_at": "i2s_dma_model mdtx and mdrx on the DMA pins"
     },
     {
       "id": "LNK-07",
-      "function": "Interrupts, status, FIFO level and register values. GAP: expected values are calculated inside each test, no separate model",
+      "function": "Interrupts, status, FIFO level and register values",
       "dut": "dut",
       "peer": "none",
       "peer_kind": "none",
-      "models": [],
-      "compared": "Causes, enables, level and reset values (SB-02 to SB-12)",
-      "sampled_at": "APB read data and interrupt pins"
+      "models": [
+        "MDL-08"
+      ],
+      "compared": "Read data and response of every APB access, the three interrupt pins in every APB cycle, causes, busy and level; expected values of the tests (SB-02 to SB-12) in addition",
+      "sampled_at": "i2s_reg_model mreg on the APB, serial and interrupt pins"
     },
     {
       "id": "LNK-08",
@@ -350,6 +408,206 @@
       },
       "bug": "BUG-016",
       "closure": "spec/VLSIT_APB_I2S_HDS.md version 0.2: REQ-FUNC-005, step S02, ASM-027; description of the fmt fields in spec/I2S_CSR.xlsx and I2S_CSR.json. P53-5 of TEST-053 checks the described order. RTL not changed"
+    },
+    {
+      "id": "DIS-003",
+      "model": "MDL-08",
+      "test": "TEST-RND",
+      "seed": "1",
+      "first_difference": "Receive level 1 where the model expects 0, data width below the slot width, work/logs/t9b/full_H_s1.log:95",
+      "rtl_behaviour": "The word is pushed after its last data bit",
+      "model_behaviour": "The word was pushed at the end of the slot",
+      "spec_reference": "Section 5.1, OP-004, WF-004; REQ-FUNC-009",
+      "spec_status": "ambiguous",
+      "analysis": "The three places describe a word as wide as its slot. The value of the word is the same in both cases",
+      "verdict": "undecided",
+      "argument_for_rtl": "REQ-FUNC-009 only says that later bits are ignored, and the word is available earlier",
+      "argument_for_model": "Three places name the end of the slot",
+      "options": [
+        {
+          "choice": "fix_rtl",
+          "change": "Hold the word until the last bit of the slot",
+          "impact": "Later words and new flops; no benefit"
+        },
+        {
+          "choice": "fix_model",
+          "change": "None without leaving the text of the specification",
+          "impact": "The difference would stay hidden"
+        },
+        {
+          "choice": "clarify_spec",
+          "change": "Name the last data bit as the time of the push",
+          "impact": "Text and two figures only"
+        }
+      ],
+      "recommendation": "clarify_spec: no function changes",
+      "decision": {
+        "choice": "clarify_spec",
+        "by": "IP owner (answer in the chat)",
+        "date": "2026-12-29",
+        "reason": "Approved as recommended: the data is right and the RTL stays as it is"
+      },
+      "bug": "BUG-017",
+      "closure": "spec/VLSIT_APB_I2S_HDS.md version 0.2: sections 5.1 and 5.3, OP-004, WF-004, ASM-029. The model follows the new text and was qualified again. RTL not changed"
+    },
+    {
+      "id": "DIS-004",
+      "model": "MDL-08",
+      "test": "TEST-RND",
+      "seed": "1",
+      "first_difference": "Bit clock output 1 for a stopped master with inverted polarity, work/logs/t9b/full_H_s1.log:90",
+      "rtl_behaviour": "The output stays at the launch level of the last configuration, with the output enable low",
+      "model_behaviour": "The output is low in the state OFF",
+      "spec_reference": "Section 10.1 ENUM_ST_OFF against ASM-018",
+      "spec_status": "ambiguous",
+      "analysis": "The state table says low, ASM-018 says launch level; only bpol = 1 differs",
+      "verdict": "undecided",
+      "argument_for_rtl": "ASM-018, and no extra clock edge at the next start",
+      "argument_for_model": "The state table names the pin and the state",
+      "options": [
+        {
+          "choice": "fix_rtl",
+          "change": "Force the output low in OFF",
+          "impact": "An extra edge at the start and stop with inverted polarity"
+        },
+        {
+          "choice": "fix_model",
+          "change": "None without a decision on the two texts",
+          "impact": "The difference would stay hidden"
+        },
+        {
+          "choice": "clarify_spec",
+          "change": "State the level at ENUM_ST_OFF",
+          "impact": "Text only"
+        }
+      ],
+      "recommendation": "clarify_spec: the pad is not driven in this state",
+      "decision": {
+        "choice": "clarify_spec",
+        "by": "IP owner (answer in the chat)",
+        "date": "2026-12-29",
+        "reason": "Approved as recommended: the data is right and the RTL stays as it is"
+      },
+      "bug": "BUG-018",
+      "closure": "spec/VLSIT_APB_I2S_HDS.md version 0.2: state ENUM_ST_OFF and ASM-030. The model follows the new text and was qualified again. RTL not changed"
+    },
+    {
+      "id": "DIS-005",
+      "model": "MDL-08",
+      "test": "TEST-RND",
+      "seed": "1",
+      "first_difference": "Slot 1 of the last frame carries 25bd82, the model expects 0, work/logs/r9/full_H_s1.log:90",
+      "rtl_behaviour": "A slave with auto restart off that is stopping sends old FIFO memory after an underrun; its receiver stores words again after an overrun",
+      "model_behaviour": "Zeros in a slot without a word; no word stored after an overrun until a flush",
+      "spec_reference": "REQ-FUNC-014 and REQ-FUNC-015",
+      "spec_status": "clear",
+      "analysis": "rtl/m_vlsit_i2s_frame.sv: the skip flag was not set by an error in ENUM_ST_STOP, and the state ERR is entered only from ENUM_ST_RUN",
+      "verdict": "rtl_wrong",
+      "argument_for_rtl": "None: both requirements name no exception for a unit that stops",
+      "argument_for_model": "The requirements are clear; a master and a unit with auto restart already behave so",
+      "options": [
+        {
+          "choice": "fix_rtl",
+          "change": "Set the skip flag in ENUM_ST_STOP too",
+          "impact": "One line, no new flop, no software change"
+        },
+        {
+          "choice": "fix_model",
+          "change": "Accept any data after the error",
+          "impact": "A real fault would stay hidden"
+        }
+      ],
+      "recommendation": "fix_rtl: one line in the frame engine",
+      "decision": {
+        "choice": "fix_rtl",
+        "by": "IP owner (answer in the chat)",
+        "date": "2026-12-29",
+        "reason": "Plan version 10 approved"
+      },
+      "bug": "BUG-019",
+      "closure": "rtl/m_vlsit_i2s_frame.sv; TEST-063 fails before (work/logs/t63o) and passes after (work/logs/t63n)"
+    },
+    {
+      "id": "DIS-006",
+      "model": "MDL-07",
+      "test": "TEST-052",
+      "seed": "1",
+      "first_difference": "Receive request stays low while the level is at the watermark and the acknowledge is high, work/logs/r10/lines2_O_s1.log:107; also the builds dual and mic",
+      "rtl_behaviour": "In ENUM_ST_IDLE no request is raised while the acknowledge is high; the request follows after the acknowledge fell",
+      "model_behaviour": "In ENUM_ST_IDLE the request rises when the DMA is enabled and the watermark condition holds, whatever the acknowledge is",
+      "spec_reference": "Section 10.1 FSM dmahs (enable & level) against REQ-FUNC-028 and the interface table IF-004 (acknowledge without request: ignored)",
+      "spec_status": "ambiguous",
+      "analysis": "The acknowledge belongs to a single transfer. rtl/m_vlsit_i2s_dmahs.sv:57 waits for its fall; the state table does not name this condition. The same result with the RTL before BUG-019",
+      "verdict": "undecided",
+      "argument_for_rtl": "A request raised under an acknowledge that is already high would be taken as acknowledged at once: it would fall after one cycle and no burst would be moved",
+      "argument_for_model": "The state table gives two conditions only",
+      "options": [
+        {
+          "choice": "fix_rtl",
+          "change": "Raise the request without a look at the acknowledge",
+          "impact": "One-cycle requests that the DMA controller can miss; not recommended"
+        },
+        {
+          "choice": "fix_model",
+          "change": "None without a decision on the text",
+          "impact": "The difference would stay hidden"
+        },
+        {
+          "choice": "clarify_spec",
+          "change": "Add \"acknowledge low\" to the exit condition of ENUM_ST_IDLE and to REQ-FUNC-028",
+          "impact": "Text and figure 10-2 only"
+        }
+      ],
+      "recommendation": "clarify_spec: the RTL keeps the four-phase handshake",
+      "decision": {
+        "choice": "clarify_spec",
+        "by": "IP owner (answer in the chat)",
+        "date": "2026-12-30",
+        "reason": "Approved as recommended: the RTL stays as it is"
+      },
+      "bug": "BUG-020",
+      "closure": "spec/VLSIT_APB_I2S_HDS.md version 0.2: REQ-FUNC-028, state ENUM_ST_IDLE of dmahs, figure 10-2 and ASM-031. The model follows the new text and was qualified again. RTL not changed"
+    },
+    {
+      "id": "DIS-007",
+      "model": "MDL-08",
+      "test": "TEST-025",
+      "seed": "1",
+      "first_difference": "A frame is stored that the model expects to be dropped, work/logs/r10/lines2_I_s1.log:109; also mic group I, and the overrun cause in work/logs/r10/dual_D_s1.log:207",
+      "rtl_behaviour": "A receiver with auto restart decides at the first sample edge of a frame whether the frame fits, half a bit after the launch edge; the cause is set at that time",
+      "model_behaviour": "The decision is taken at the launch edge of the first bit",
+      "spec_reference": "REQ-FUNC-032 (at each frame start)",
+      "spec_status": "ambiguous",
+      "analysis": "rtl/m_vlsit_i2s_frame.sv: w_first_s. A word that is read in this half bit makes room in the RTL. No word is lost or moved to another slot. The same result with the RTL before BUG-019",
+      "verdict": "undecided",
+      "argument_for_rtl": "The later decision is safe, because the first word is stored only after its last data bit, and it saves a frame that fits",
+      "argument_for_model": "The frame starts with the launch edge of its first bit",
+      "options": [
+        {
+          "choice": "fix_rtl",
+          "change": "Decide at the launch edge",
+          "impact": "The last word of the frame before may still be on its way into the FIFO; more frames dropped"
+        },
+        {
+          "choice": "fix_model",
+          "change": "None without a decision on the text",
+          "impact": "The difference would stay hidden"
+        },
+        {
+          "choice": "clarify_spec",
+          "change": "State the first sample edge for the receiver in REQ-FUNC-032",
+          "impact": "Text only"
+        }
+      ],
+      "recommendation": "clarify_spec: no effect on data or software",
+      "decision": {
+        "choice": "clarify_spec",
+        "by": "IP owner (answer in the chat)",
+        "date": "2026-12-30",
+        "reason": "Approved as recommended: the RTL stays as it is"
+      },
+      "bug": "BUG-021",
+      "closure": "spec/VLSIT_APB_I2S_HDS.md version 0.2: REQ-FUNC-032 and ASM-032. The model follows the new text and was qualified again. RTL not changed"
     }
   ],
   "devices": [

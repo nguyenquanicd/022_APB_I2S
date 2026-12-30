@@ -1,0 +1,55 @@
+{
+ "signal": [
+  {
+   "name": "i_rst_n_mclk",
+   "wave": "1.....0.1......................................................."
+  },
+  {
+   "name": "i_apb_psel",
+   "wave": "0..................................1.......0....1.0....1........"
+  },
+  {
+   "name": "i_apb_pwrite",
+   "wave": "0....................................1.....0.............1.0...."
+  },
+  {
+   "name": "transmit unit: state",
+   "wave": "=.....=.........................................................",
+   "data": [
+    "RUN",
+    "OFF"
+   ]
+  },
+  {
+   "name": "transmit level (hex)",
+   "wave": "=..=....=...................................=...................",
+   "data": [
+    "2",
+    "1",
+    "6",
+    "0"
+   ]
+  },
+  {
+   "name": "raw cause tx_und",
+   "wave": "0.......1.................................................0....."
+  },
+  {
+   "name": "raw cause frm",
+   "wave": "0.......1.................................................0....."
+  },
+  {
+   "name": "soft reset event",
+   "wave": "0..........................................10..................."
+  }
+ ],
+ "head": {
+  "text": "TEST-064 reset of the master clock domain alone while both units run (BUG-024)"
+ },
+ "foot": {
+  "text": "Cell = two APB clock cycles. The reset sets the underrun cause although the transmit FIFO was not empty, and the level is wrong after it. The sequence of section 7.2 follows: clear both unit controls, global soft reset, wait until it ends, clear the raw causes."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

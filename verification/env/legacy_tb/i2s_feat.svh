@@ -496,13 +496,15 @@ task automatic t_level_fresh();
       hw_reset(); dev_cfg(1, 1, 2, 16, 16, 0, 1, 0, 1, 32'hFFFFFFFF); neg = 0;
       drx.src_en = 1; drx.master = 1; drx.hp_ps = 8 * TM_PS;
       for (int i = 0; i < 400; i++) drx.src_q.push_back(32'h100 + i);
-      cfg_unit(1, 1, 2, 16, 16, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 3);
+      // watermark above every level of this loop: a level that wraps below 0 sets the watermark cause, which stays set
+      cfg_unit(1, 1, 2, 16, 16, 0, 0, 32'hFFFFFFFF, 2, 0, 1, 0, 1, 3 * LINES); wait_apb(4); wr32(R_IRAW, 32'h8);
       unit_en(1, 0); wait_apb(20); drx.run = 1;
       fork
         repeat (1500) rd32(U(1, R_DATA), v);
         repeat (3000) begin @(posedge clk_apb); #1 if (dut.w_rx_level > 2 * LINES) neg++; end
       join
       check(neg == 0, $sformatf("receive: level out of range in %0d cycles while words are read without a check", neg));
+      rd32(R_IRAW, v); check(!v[3], "receive: no watermark cause while the level stays below the watermark");
       unit_dis(1); drx.run = 0;
     end
     end_test();

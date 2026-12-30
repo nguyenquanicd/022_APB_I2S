@@ -1,6 +1,7 @@
 #!/bin/sh
 # Qualifies the verification models with known answers and wrong patterns, without the design: tb_i2s_dev_qual (i2s_dev,
-# lpbk_predict) and tb_dev_qual (models of real parts, dev_*.sv).
+# lpbk_predict), tb_dev_qual (models of real parts, dev_*.sv) and
+# tb_i2s_model_qual (MDL-07 DMA handshake, MDL-08 registers, interrupts and levels).
 # Output: $I2S_OUT/logs/qual.log; the exit code is 0 only when every check passed. Environment: see verificationbuild.sh.
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=${I2S_OUT:-$HERE}
@@ -16,5 +17,6 @@ one() {   # top module, model files
 : > "$OUT/logs/qual.log"
 one tb_i2s_dev_qual "$HERE/legacy_tb/i2s_dev.sv"
 one tb_dev_qual "$HERE"/legacy_tb/dev_*.sv
+one tb_i2s_model_qual "$HERE/legacy_tb/i2s_reg_model.sv" "$HERE/legacy_tb/i2s_dma_model.sv" "$HERE/legacy_tb/stream_maker.sv" "$HERE/legacy_tb/qual_literal.sv"
 cat "$OUT/logs/qual.log"
-[ "$(grep -c "failed: 0" "$OUT/logs/qual.log")" -eq 2 ] && ! grep -q "QUAL FAIL" "$OUT/logs/qual.log"
+[ "$(grep -c "failed: 0" "$OUT/logs/qual.log")" -eq 3 ] && ! grep -q "QUAL FAIL" "$OUT/logs/qual.log"

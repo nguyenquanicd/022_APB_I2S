@@ -1,0 +1,51 @@
+{
+ "signal": [
+  {
+   "name": "frame sync at the receiver",
+   "wave": "0.1...0...1...0...1...0...1...0...1...0...1...0...1...0...1...0...1...0...1."
+  },
+  {
+   "name": "receive unit: state",
+   "wave": "=..............................................................=......=.=...",
+   "data": [
+    "RUN",
+    "STOP",
+    "OFF",
+    "ARM"
+   ]
+  },
+  {
+   "name": "receive level",
+   "wave": "=.=...=...=...=...=...=...=...=........................................=....",
+   "data": [
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "0"
+   ]
+  },
+  {
+   "name": "o_ovr_q (overrun)",
+   "wave": "0.............................10............................................"
+  },
+  {
+   "name": "reg_skip",
+   "wave": "0.............................1............................................."
+  }
+ ],
+ "head": {
+  "text": "TEST-062 errors and recoveries in random order"
+ },
+ "foot": {
+  "text": "Cell = 40 master clock cycles, 32 bit clocks in each frame. The receive FIFO has no room for a whole frame (overrun): reg_skip drops the whole frame and the level stays. Software then empties the unit with a flush or a reset, and it arms again."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

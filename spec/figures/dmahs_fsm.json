@@ -19,7 +19,7 @@
     {
       "src": "ENUM_ST_IDLE",
       "dst": "ENUM_ST_REQ",
-      "label": "enable & level"
+      "label": "enable & level & !ack"
     },
     {
       "src": "ENUM_ST_REQ",
